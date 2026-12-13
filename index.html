@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Generator zamknięcia klienta — Astrix Web</title>
+<title>Generator zamknięcia klienta - Astrix Web</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -94,7 +94,7 @@
   <p class="sub">Astrix Web · wpisz dane raz, skopiuj / zapisz PDF, wyślij z telefonu</p>
 
   <div class="warnbar">
-    <b>Prywatne.</b> Ten generator zawiera Twój PESEL i numer konta. Nie udostępniaj linku do niego nikomu. Jeśli wolisz, wyczyść pole PESEL w „Moje dane" — reszta i tak zadziała.
+    <b>Prywatne.</b> Ten generator zawiera Twój PESEL i numer konta. Nie udostępniaj linku do niego nikomu. Jeśli wolisz, wyczyść pole PESEL w „Moje dane", reszta i tak zadziała.
   </div>
 
   <!-- MOJE DANE -->
@@ -124,7 +124,7 @@
     <div class="body">
       <label>Imię (do maila, np. Ania)</label>
       <input id="cFirst" placeholder="np. Ania">
-      <label>Pełna nazwa (Zamawiający — jak w CEIDG)</label>
+      <label>Pełna nazwa (Zamawiający, jak w CEIDG)</label>
       <input id="cName" placeholder="np. Jan Kowalski Sklep XYZ">
       <div class="row">
         <div><label>NIP</label><input id="cNip" placeholder="np. 1234567890"></div>
@@ -140,7 +140,7 @@
         <div><label>Miejscowość zawarcia umowy</label><input id="cPlace" placeholder="np. miasto klienta"></div>
         <div><label>Platforma</label><input id="cPlat" value="Shoper"></div>
       </div>
-      <p class="hint">Jeśli klient to osoba fizyczna bez firmy: wpisz imię i nazwisko, zostaw NIP/REGON puste (umowa dalej działa, zmienia się tylko rozliczenie podatku — patrz notka pod generatorem).</p>
+      <p class="hint">Jeśli klient to osoba fizyczna bez firmy: wpisz imię i nazwisko, zostaw NIP/REGON puste (umowa dalej działa, zmienia się tylko rozliczenie podatku, patrz notka pod generatorem).</p>
     </div>
   </details>
 
@@ -281,11 +281,11 @@ function scopeShort(d){return d.scope[0]?d.scope[0].replace(/^./,c=>c.toUpperCas
 // ========== TEMPLATES ==========
 function T_mail1(d){
   const termin = d.pub ? ("publikacja do "+d.pub) : ("termin realizacji do "+d.days+" dni roboczych od otrzymania dostępów i zaksięgowania zaliczki");
-  const t=`Temat: ${d.cName.split("(")[0].trim()} — umowa, rachunek i start
+  const t=`Temat: ${d.cName.split("(")[0].trim()} - optymalizacja strony produktu
 
 Hej ${d.cFirst},
 
-Super, robimy. Poniżej wszystko, czego potrzebujesz, żeby ruszyć.
+Cieszę się, że zaczynamy działać. Poniżej załączam wszystkie niezbędne informacje.
 
 Co ustaliliśmy:
 • ${scopeShort(d)} na ${d.cPlat}
@@ -311,28 +311,28 @@ Reszta (data startu, teksty, zdjęcia) wchodzi w umowę i dogramy to po drodze, 
 Jak zaliczka wpadnie i będę miał dostępy, startuję i wrzucam Ci podgląd w trakcie prac.
 
 Kacper
-${d.wMail} · ${d.wWeb}`;
+${d.wMail}`;
   return {text:t,html:`<div class="preview mail">${esc(t)}</div>`};
 }
 
 function T_mail2(d){
-  const t=`Temat: ${d.cName.split("(")[0].trim()} — gotowe, odbiór i rozliczenie
+  const t=`Temat: ${d.cName.split("(")[0].trim()} - gotowe, odbiór i rozliczenie
 
 Hej ${d.cFirst},
 
 Projekt gotowy i opublikowany. W załączniku dwie rzeczy do domknięcia:
 
-• Protokół odbioru dzieła — do podpisu (potwierdza, że oddane zgodnie z ustaleniami)
+• Protokół odbioru dzieła, do podpisu (potwierdza, że oddane zgodnie z ustaleniami)
 • Rachunek końcowy na ${money(d.bal)}
   tytuł przelewu: „Wynagrodzenie końcowe, umowa z dnia ${d.date}"
   termin płatności: 7 dni
   konto: ${d.wBank}
 
-Po zaksięgowaniu całości przechodzą na Ciebie majątkowe prawa autorskie do projektu. Masz jeszcze ${d.fix} tygodnie poprawek w cenie, więc gdyby coś wymagało dopięcia — pisz śmiało.
+Po zaksięgowaniu całości przechodzą na Ciebie majątkowe prawa autorskie do projektu. Masz jeszcze ${d.fix} tygodnie poprawek w cenie, więc gdyby coś wymagało dopięcia, pisz śmiało.
 
 Dzięki za współpracę,
 Kacper
-${d.wMail} · ${d.wWeb}`;
+${d.wMail}`;
   return {text:t,html:`<div class="preview mail">${esc(t)}</div>`};
 }
 
@@ -384,11 +384,11 @@ function T_umowa(d){
     <p>Wykonawca nie odpowiada za błędy istniejące na witrynie Zamawiającego przed podjęciem prac ani za działanie elementów podmiotów trzecich (w tym platformy ${d.cPlat}). Nowe elementy powstają w osobnym środowisku i nie modyfikują bezpośrednio działającej witryny Zamawiającego do momentu publikacji, dzięki czemu sklep działa w trakcie prac.</p>
 
     <h3>§8 Postanowienia końcowe</h3>
-    <p>Zmiany umowy wymagają formy pisemnej lub elektronicznej (e-mail, podpis elektroniczny) pod rygorem nieważności. W sprawach nieuregulowanych stosuje się Kodeks Cywilny. Spory strony rozwiązują polubownie, a w razie braku porozumienia — przed sądem właściwym dla miejsca zamieszkania Wykonawcy. Umowę sporządzono w dwóch egzemplarzach lub podpisano elektronicznie.</p>
+    <p>Zmiany umowy wymagają formy pisemnej lub elektronicznej (e-mail, podpis elektroniczny) pod rygorem nieważności. W sprawach nieuregulowanych stosuje się Kodeks Cywilny. Spory strony rozwiązują polubownie, a w razie braku porozumienia, przed sądem właściwym dla miejsca zamieszkania Wykonawcy. Umowę sporządzono w dwóch egzemplarzach lub podpisano elektronicznie.</p>
 
     <div class="sig"><div>Podpis Zamawiającego</div><div>Podpis Wykonawcy</div></div>
 
-    <h3>Załącznik nr 1 — szczegółowy zakres</h3>
+    <h3>Załącznik nr 1: szczegółowy zakres</h3>
     <p><b>Technologia:</b> ${d.cPlat}, publikacja na platformie Zamawiającego.</p>
     <p><b>W zakresie:</b></p>
     <ul>${d.scope.map(x=>`<li>${x}</li>`).join("")}</ul>
