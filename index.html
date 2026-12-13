@@ -188,11 +188,8 @@ stała obsługa i utrzymanie strony po oddaniu projektu
 obsługa logiki koszyka, checkoutu i procesowania płatności</textarea>
 
       <label>Czego potrzebuję do startu (trafia do maila i protokołu przekazania)</label>
-      <textarea id="dNeed">dostęp do Google Tag Manager jako użytkownik z prawem publikacji (przez GTM wdrażam wszystkie komponenty bez ingerencji w kod sklepu; jeśli GTM nie jest jeszcze wdrożony, zakładamy konto i wklejamy kontener do szablonu, wtedy potrzebuję jednorazowego dostępu do panelu {PLAT})
-dostęp do Google Analytics 4 i Microsoft Clarity (jeśli któregoś brakuje, zakładamy wspólnie)
-tabela wymiarów produktów do widgetu rozmiarówki: plik (Excel, PDF) albo wskazanie podstrony, na której już się znajduje
-zgoda na redakcję istniejących tekstów i wykorzystanie zdjęć produktowych ze sklepu klienta
-planowana data startu, od której liczymy termin realizacji</textarea>
+      <textarea id="dNeed">dostępy do Google Tag Manager, Google Analytics 4 i Microsoft Clarity (jeśli któregoś nie masz, zakładamy razem; jednorazowo wejdę też do panelu {PLAT}, żeby wpiąć kontener GTM w szablon)
+tabela wymiarów ubrań do widgetu rozmiarówki (plik Excel/PDF albo link do podstrony, jeśli już ją masz)</textarea>
     </div>
   </details>
 
@@ -296,15 +293,22 @@ Co ustaliliśmy:
 • Termin: ${termin}
 
 Do podpisu i opłaty (w załączniku):
-• Umowa o dzieło — podpis online (wyślę link do podpisu / PDF)
+• Umowa o dzieło (podpis online, wyślę link / PDF)
 • Rachunek zaliczkowy na ${money(d.adv)}
   tytuł przelewu: „Zaliczka, umowa z dnia ${d.date}"
   konto: ${d.wBank}
 
+Co mnie wiąże w umowie:
+• termin ${d.days} dni roboczych od otrzymania dostępów i zaliczki, kara umowna za każdy dzień opóźnienia
+• status i progres co 48h przez cały czas prac
+• ${d.fix} tygodnie poprawek po publikacji w cenie
+
 Czego potrzebuję od Ciebie do startu:
 ${d.need.map(x=>"• "+x).join("\n")}
 
-Jak tylko zaliczka wpadnie i będę miał dostęp, startuję i wrzucam Ci podgląd w trakcie prac.
+Reszta (data startu, teksty, zdjęcia) wchodzi w umowę i dogramy to po drodze, nic więcej teraz nie musisz robić.
+
+Jak zaliczka wpadnie i będę miał dostępy, startuję i wrzucam Ci podgląd w trakcie prac.
 
 Kacper
 ${d.wMail} · ${d.wWeb}`;
