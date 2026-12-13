@@ -90,8 +90,15 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Generator zamknięcia klienta</h1>
-  <p class="sub">Astrix Web · wpisz dane raz, skopiuj / zapisz PDF, wyślij z telefonu</p>
+  <div class="row" style="align-items:center">
+    <div>
+      <h1>Generator zamknięcia klienta</h1>
+      <p class="sub">Astrix Web · wpisz dane raz, skopiuj / zapisz PDF, wyślij z telefonu</p>
+    </div>
+    <div style="text-align:right">
+      <button class="btn ghost" onclick="resetAll()" style="white-space:nowrap">🗑️ Wyczyść zapisane dane</button>
+    </div>
+  </div>
 
   <div class="warnbar">
     <b>Prywatne.</b> Ten generator zawiera Twój PESEL i numer konta. Nie udostępniaj linku do niego nikomu. Jeśli wolisz, wyczyść pole PESEL w „Moje dane", reszta i tak zadziała.
@@ -229,6 +236,11 @@ const KEY="astrix_closer_v1";
 function save(){const o={};IDS.forEach(i=>o[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify(o));}
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||"{}");
   Object.keys(o).forEach(k=>{if($(k)!=null)$(k).value=o[k];});}catch(e){}}
+function resetAll(){
+  if(!confirm("Na pewno wyczyścić wszystkie wpisane dane (Twoje dane, dane klienta, warunki zlecenia)? Tej operacji nie da się cofnąć."))return;
+  localStorage.removeItem(KEY);
+  location.reload(true);
+}
 
 // ---- helpers ----
 const MIES=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca",
