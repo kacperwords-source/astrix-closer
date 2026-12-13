@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
+<script>
+// Omija cache GitHub Pages: przy kazdym otwarciu bez znacznika "v" doklejany jest
+// nowy znacznik czasu i strona laduje sie ponownie pod "nowym" adresem, przez co
+// serwer zawsze oddaje najswiezsza wersje zamiast wersji z cache.
+(function(){
+  var p = new URLSearchParams(location.search);
+  if(!p.has('v')){
+    p.set('v', Date.now());
+    location.replace(location.pathname + '?' + p.toString());
+  }
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Generator zamknięcia klienta - Astrix Web</title>
