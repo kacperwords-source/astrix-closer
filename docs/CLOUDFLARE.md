@@ -34,7 +34,7 @@ Identyfikator `database_id` z wyniku trafia do `wrangler.jsonc` (to nie jest sek
 npm run deploy
 ```
 
-Wynik podaje adres, np. `https://astrix-closer.<twoja-subdomena>.workers.dev`. Do kroku 4 strona pokazuje się, ale `/api/*` odpowiada „Logowanie nie jest skonfigurowane” (serwer domyślnie odmawia).
+Wynik podaje adres, np. `https://astrix-closer.astrix-closer.workers.dev`. Do kroku 4 strona pokazuje się, ale `/api/*` odpowiada „Logowanie nie jest skonfigurowane” (serwer domyślnie odmawia).
 
 ## 3. Logowanie: Cloudflare Access [Kacper]
 
@@ -75,7 +75,7 @@ Uprawnienie do szkiców (`gmail.compose`) Google zalicza do „ograniczonych”.
 2. **APIs & Services → Library → Gmail API → Enable**.
 3. **Google Auth Platform → Branding / Audience**: przy typie użytkowników wybierz **Personal** (aplikacja tylko dla Twojego konta, bez ekranu „niezweryfikowana aplikacja” i bez wygasania po 7 dniach). Ten wybór jest jednorazowy dla projektu. Jeśli opcji Personal nie ma: wybierz **External**, dodaj się jako użytkownika testowego, potem **Publish app** (status „In production”). Przy łączeniu zobaczysz ostrzeżenie o niezweryfikowanej aplikacji, kliknij „Advanced → Go to …”. W trybie „Testing” połączenie wygasa po 7 dniach.
 4. **Data Access → Add scopes**: `https://www.googleapis.com/auth/gmail.compose`.
-5. **Clients → Create client → Web application**. Authorized redirect URI: `https://astrix-closer.<twoja-subdomena>.workers.dev/api/gmail/callback`
+5. **Clients → Create client → Web application**. Authorized redirect URI: `https://astrix-closer.astrix-closer.workers.dev/api/gmail/callback`
 6. Client ID i Client secret do Bitwardena, potem:
 
 ```powershell

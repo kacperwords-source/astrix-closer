@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "astrix-closer",
-      "database_id": "UZUPELNIJ_PO_WRANGLER_D1_CREATE",
+      "database_id": "eb039b1c-39ef-496e-a031-429b0128ed6e",
       "migrations_dir": "migrations"
     }
   ],
