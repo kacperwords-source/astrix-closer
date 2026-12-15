@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "astrix-closer",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "astrix-closer",
+      "database_id": "UZUPELNIJ_PO_WRANGLER_D1_CREATE",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
+  // Sekrety (wrangler secret put NAZWA, nigdy w tym pliku):
+  // ACCESS_TEAM_DOMAIN  https://<zespół>.cloudflareaccess.com
+  // ACCESS_AUD          tag AUD aplikacji w Cloudflare Access
+  // ALLOWED_EMAILS      adresy z dostępem, po przecinku
+  // TOKEN_KEY           32 losowe bajty w base64 (szyfrowanie tokenu Gmaila)
+  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   klient OAuth z Google Cloud (typ Personal)
+}

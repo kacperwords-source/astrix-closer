@@ -1,0 +1,215 @@
+// Astrix Closer: Worker na Cloudflare. Pliki strony serwuje Cloudflare z dist/, ten kod obsługuje tylko /api/*.
+// Cała domena jest za Cloudflare Access, a każde zapytanie do /api/* dodatkowo sprawdza token Access tutaj.
+import { verifyAccessJwt, emailAllowed, encryptText, decryptText, buildMime, validDay, formatNumber, validId, bytesToB64url } from "./lib.js";
+
+const JSON_H = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: JSON_H });
+const err = (status, code, msg) => json({ error: code, message: msg }, status);
+const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.compose";
+
+// ---------- logowanie ----------
+let JWKS = { at: 0, keys: [] };
+async function accessKeys(env, force) {
+  if (!force && JWKS.keys.length && Date.now() - JWKS.at < 600000) return JWKS.keys;
+  const r = await fetch(env.ACCESS_TEAM_DOMAIN.replace(/\/$/, "") + "/cdn-cgi/access/certs");
+  if (!r.ok) throw new Error("nie udało się pobrać kluczy Access");
+  JWKS = { at: Date.now(), keys: (await r.json()).keys || [] };
+  return JWKS.keys;
+}
+async function identity(req, env) {
+  const host = new URL(req.url).hostname;
+  if (env.DEV_EMAIL && (host === "localhost" || host === "127.0.0.1")) return env.DEV_EMAIL; // tylko lokalny test (.dev.vars)
+  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD || !env.ALLOWED_EMAILS) throw Object.assign(new Error("Logowanie nie jest skonfigurowane."), { status: 503 });
+  const token = req.headers.get("cf-access-jwt-assertion");
+  const opts = { issuer: env.ACCESS_TEAM_DOMAIN.replace(/\/$/, ""), audience: env.ACCESS_AUD };
+  let email;
+  try { email = await verifyAccessJwt(token, { ...opts, keys: await accessKeys(env) }); }
+  catch (e) {
+    if (e.message !== "nieznany klucz") throw Object.assign(new Error("Brak ważnego logowania."), { status: 401 });
+    email = await verifyAccessJwt(token, { ...opts, keys: await accessKeys(env, true) }).catch(() => null);
+    if (!email) throw Object.assign(new Error("Brak ważnego logowania."), { status: 401 });
+  }
+  if (!emailAllowed(email, env.ALLOWED_EMAILS)) throw Object.assign(new Error("To konto nie ma dostępu."), { status: 403 });
+  return email;
+}
+
+// ---------- dane ----------
+async function readBody(req, max = 3_000_000) {
+  const t = await req.text();
+  if (t.length > max) throw Object.assign(new Error("Za duże zapytanie."), { status: 413 });
+  try { return JSON.parse(t || "{}"); } catch { throw Object.assign(new Error("Zły JSON."), { status: 400 }); }
+}
+async function getState(env) {
+  const p = await env.DB.prepare("SELECT data, updated_at FROM profile WHERE id = 1").first();
+  const { results } = await env.DB.prepare(
+    "SELECT id, brand, updated_at FROM clients WHERE archived = 0 ORDER BY updated_at DESC LIMIT 500").all();
+  return { profile: p ? { data: JSON.parse(p.data), updated_at: p.updated_at } : null, clients: results };
+}
+// zapis z kontrolą wersji: base = updated_at, który zna przeglądarka (0 = nowy rekord)
+async function putProfile(env, body) {
+  const base = +body.base || 0, data = JSON.stringify(body.data || {});
+  const now = Math.max(Date.now(), base + 1);
+  const r = base
+    ? await env.DB.prepare("UPDATE profile SET data = ?1, updated_at = ?2 WHERE id = 1 AND updated_at = ?3").bind(data, now, base).run()
+    : await env.DB.prepare("INSERT INTO profile (id, data, updated_at) VALUES (1, ?1, ?2) ON CONFLICT(id) DO NOTHING").bind(data, now).run();
+  if (!r.meta.changes) return conflict(env, "SELECT data, updated_at FROM profile WHERE id = 1", []);
+  return json({ updated_at: now });
+}
+async function getClient(env, id) {
+  const c = await env.DB.prepare("SELECT data, updated_at FROM clients WHERE id = ?1 AND archived = 0").bind(id).first();
+  return c ? json({ data: JSON.parse(c.data), updated_at: c.updated_at }) : err(404, "not_found", "Nie ma takiego klienta.");
+}
+async function putClient(env, id, body) {
+  const base = +body.base || 0, data = JSON.stringify(body.data || {});
+  const brand = String(body.brand || "").slice(0, 120);
+  const now = Math.max(Date.now(), base + 1);
+  const r = base
+    ? await env.DB.prepare("UPDATE clients SET data = ?1, brand = ?2, updated_at = ?3 WHERE id = ?4 AND updated_at = ?5 AND archived = 0")
+        .bind(data, brand, now, id, base).run()
+    : await env.DB.prepare("INSERT INTO clients (id, brand, data, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO NOTHING")
+        .bind(id, brand, data, now).run();
+  if (!r.meta.changes) return conflict(env, "SELECT data, updated_at FROM clients WHERE id = ?1", [id]);
+  return json({ updated_at: now });
+}
+async function conflict(env, sql, binds) {
+  const row = await env.DB.prepare(sql).bind(...binds).first();
+  return json({ error: "conflict", message: "Na innym urządzeniu zapisano nowszą wersję.",
+    server: row ? { data: JSON.parse(row.data), updated_at: row.updated_at } : null }, 409);
+}
+async function archiveClient(env, id) {
+  await env.DB.prepare("UPDATE clients SET archived = 1, updated_at = ?2 WHERE id = ?1").bind(id, Date.now()).run();
+  return json({ ok: true });
+}
+
+// numer AW/RRRRMMDD/NN: jedna instrukcja SQL, więc dwa urządzenia nie dostaną tego samego numeru;
+// ten sam klient i rodzaj dokumentu zawsze dostaje ten sam numer (ponowne kliknięcie nic nie zużywa)
+async function issueNumber(env, body) {
+  const day = String(body.day || ""), kind = String(body.kind || ""), client = String(body.client_id || "");
+  if (!validDay(day)) return err(400, "bad_day", "Zła data wystawienia.");
+  if (kind !== "adv" && kind !== "final") return err(400, "bad_kind", "Zły rodzaj dokumentu.");
+  if (!validId(client)) return err(400, "bad_client", "Zły identyfikator klienta.");
+  const row = await env.DB.prepare(
+    `INSERT INTO numbers (day, seq, kind, client_id, issued_at)
+     SELECT ?1, COALESCE(MAX(seq), 0) + 1, ?2, ?3, ?4 FROM numbers WHERE day = ?1
+     ON CONFLICT(client_id, kind) DO NOTHING RETURNING day, seq`).bind(day, kind, client, Date.now()).first();
+  if (row) return json({ number: formatNumber(row.day, row.seq), day: row.day, new: true });
+  const old = await env.DB.prepare("SELECT day, seq FROM numbers WHERE client_id = ?1 AND kind = ?2").bind(client, kind).first();
+  return json({ number: formatNumber(old.day, old.seq), day: old.day, new: false });
+}
+
+// ---------- Gmail ----------
+async function kvGet(env, k) {
+  const r = await env.DB.prepare("SELECT v, expires_at FROM kv WHERE k = ?1").bind(k).first();
+  if (!r || (r.expires_at && r.expires_at < Date.now())) return null;
+  return r.v;
+}
+const kvPut = (env, k, v, ttlMs) => env.DB.prepare(
+  "INSERT INTO kv (k, v, expires_at) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = ?2, expires_at = ?3")
+  .bind(k, v, ttlMs ? Date.now() + ttlMs : null).run();
+const kvDel = (env, k) => env.DB.prepare("DELETE FROM kv WHERE k = ?1").bind(k).run();
+const gmailReady = env => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.TOKEN_KEY);
+const redirectUri = req => new URL("/api/gmail/callback", req.url).href;
+
+async function gmailConnect(req, env) {
+  if (!gmailReady(env)) return err(503, "gmail_not_configured", "Gmail nie jest skonfigurowany (sekrety GOOGLE_* i TOKEN_KEY).");
+  const state = crypto.randomUUID();
+  await kvPut(env, "oauth_state:" + state, "1", 600000);
+  const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  u.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirectUri(req), response_type: "code",
+    scope: GMAIL_SCOPE, access_type: "offline", prompt: "consent", include_granted_scopes: "false", state }).toString();
+  return Response.redirect(u.href, 302);
+}
+async function gmailCallback(req, env) {
+  const url = new URL(req.url), state = url.searchParams.get("state") || "", code = url.searchParams.get("code");
+  const back = msg => Response.redirect(new URL("/?gmail=" + msg, req.url).href, 302);
+  if (!state || !(await kvGet(env, "oauth_state:" + state))) return back("zly_stan");
+  await kvDel(env, "oauth_state:" + state);
+  if (!code) return back("odmowa");
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: redirectUri(req), grant_type: "authorization_code" }) });
+  const t = await r.json().catch(() => ({}));
+  if (!r.ok || !t.refresh_token) return back("blad_tokenu");
+  if (!String(t.scope || "").split(" ").includes(GMAIL_SCOPE)) return back("brak_uprawnien");
+  await kvPut(env, "gmail_refresh", await encryptText(t.refresh_token, env.TOKEN_KEY));
+  return back("ok");
+}
+let ACCESS_TOKEN = { v: "", exp: 0 };
+async function gmailAccessToken(env) {
+  if (ACCESS_TOKEN.v && ACCESS_TOKEN.exp > Date.now() + 60000) return ACCESS_TOKEN.v;
+  const blob = await kvGet(env, "gmail_refresh");
+  if (!blob) throw Object.assign(new Error("Gmail nie jest połączony."), { status: 409, code: "gmail_reconnect" });
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+      refresh_token: await decryptText(blob, env.TOKEN_KEY), grant_type: "refresh_token" }) });
+  const t = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (t.error === "invalid_grant") await kvDel(env, "gmail_refresh");
+    throw Object.assign(new Error("Połączenie z Gmailem wygasło. Połącz ponownie."), { status: 409, code: "gmail_reconnect" });
+  }
+  ACCESS_TOKEN = { v: t.access_token, exp: Date.now() + (t.expires_in || 3000) * 1000 };
+  return ACCESS_TOKEN.v;
+}
+async function gmailDraft(env, body) {
+  let raw;
+  try { raw = buildMime({ to: body.to, subject: body.subject, body: body.body, attachments: (body.attachments || []).slice(0, 5) }); }
+  catch (e) { return err(400, "bad_message", "Nie da się zbudować maila: " + e.message + "."); }
+  const token = await gmailAccessToken(env);
+  const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/drafts", { method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: { raw: bytesToB64url(new TextEncoder().encode(raw)) } }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return err(502, "gmail_error", "Gmail odrzucił szkic: " + (d.error?.message || r.status));
+  return json({ id: d.id, message_id: d.message?.id, url: "https://mail.google.com/mail/u/0/#drafts?compose=" + encodeURIComponent(d.message?.id || "") });
+}
+async function gmailDisconnect(env) {
+  const blob = await kvGet(env, "gmail_refresh");
+  if (blob) {
+    try { await fetch("https://oauth2.googleapis.com/revoke", { method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token: await decryptText(blob, env.TOKEN_KEY) }) }); } catch {}
+    await kvDel(env, "gmail_refresh");
+  }
+  ACCESS_TOKEN = { v: "", exp: 0 };
+  return json({ ok: true });
+}
+
+// ---------- routing ----------
+async function api(req, env) {
+  const url = new URL(req.url), p = url.pathname, m = req.method;
+  const email = await identity(req, env);
+  // zapisy tylko z nagłówkiem X-Astrix: inna strona nie może go wysłać bez zgody CORS, której tu nie ma
+  if (m !== "GET" && req.headers.get("x-astrix") !== "1") return err(403, "csrf", "Brak nagłówka X-Astrix.");
+  if (p === "/api/me" && m === "GET")
+    return json({ email, gmail: { configured: gmailReady(env), connected: !!(await kvGet(env, "gmail_refresh")) } });
+  if (p === "/api/state" && m === "GET") return json(await getState(env));
+  if (p === "/api/profile" && m === "PUT") return putProfile(env, await readBody(req));
+  const cm = p.match(/^\/api\/clients\/([^/]+)$/);
+  if (cm) {
+    const id = decodeURIComponent(cm[1]);
+    if (!validId(id)) return err(400, "bad_client", "Zły identyfikator klienta.");
+    if (m === "GET") return getClient(env, id);
+    if (m === "PUT") return putClient(env, id, await readBody(req));
+    if (m === "DELETE") return archiveClient(env, id);
+  }
+  if (p === "/api/numbers" && m === "POST") return issueNumber(env, await readBody(req));
+  if (p === "/api/gmail/connect" && m === "GET") return gmailConnect(req, env);
+  if (p === "/api/gmail/callback" && m === "GET") return gmailCallback(req, env);
+  if (p === "/api/gmail/draft" && m === "POST") return gmailDraft(env, await readBody(req, 8_000_000));
+  if (p === "/api/gmail/disconnect" && m === "POST") return gmailDisconnect(env);
+  return err(404, "not_found", "Nie ma takiej ścieżki.");
+}
+
+export default {
+  async fetch(req, env) {
+    if (!new URL(req.url).pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    try { return await api(req, env); }
+    catch (e) {
+      const status = e.status || 500;
+      if (status === 500) console.error("api", e && e.message); // bez treści zapytania i tokenów
+      return err(status, e.code || "error", status === 500 ? "Błąd serwera." : e.message);
+    }
+  },
+};

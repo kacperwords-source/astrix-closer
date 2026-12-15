@@ -125,9 +125,16 @@
   .doc .alert{border:1px solid #c0392b;background:#fdecea;padding:6px 8px;font-size:12px}
   .hint{color:var(--mut);font-size:12px;margin:2px 0 0}
   .pak ol{margin:6px 0 10px;padding-left:20px;font-size:14px}
-  .pak .stale{background:#2a1b1b;border:1px solid var(--danger);color:#ffd9d6;padding:8px 10px;border-radius:8px;font-size:13px;margin:8px 0}
+  .stale{background:#2a1b1b;border:1px solid var(--danger);color:#ffd9d6;padding:8px 10px;border-radius:8px;font-size:13px;margin:8px 0}
   .pak .ready{margin:8px 0}
   .btn:disabled{opacity:.45;cursor:not-allowed}
+  .srv{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+  .srv[hidden],#srvConflict[hidden]{display:none}
+  .srvrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0}
+  .srvrow select{flex:1;min-width:0;width:auto;min-height:40px;padding:6px 8px}
+  .srvst{color:var(--mut)}.srvst.err{color:var(--danger)}
+  .nipbox{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
+  .nipbox .acts{margin-top:6px}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
     background:var(--good);color:#06281c;padding:10px 18px;border-radius:999px;
     font-weight:600;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
@@ -159,8 +166,17 @@
     </div>
   </div>
 
-  <div class="warnbar">
+  <div class="warnbar" id="privBar">
     <b>Prywatne.</b> Twoje dane (PESEL, numer konta, adres) i dane klientów zapisują się tylko w tej przeglądarce, na tym urządzeniu. Nie trafiają do repozytorium.
+  </div>
+  <div class="srv" id="srvBar" hidden>
+    <div class="srvrow"><span id="srvWho"></span><span id="srvSync" class="srvst"></span></div>
+    <div class="srvrow">
+      <select id="srvClients" aria-label="Zapisani klienci"></select>
+      <button class="minibtn" id="srvArchive">Usuń z listy</button>
+    </div>
+    <div class="srvrow"><span id="srvGmail"></span></div>
+    <div id="srvConflict" class="stale" hidden></div>
   </div>
   <div class="infobar" id="draftBar"></div>
 
@@ -239,6 +255,8 @@
         <div><label>NIP</label><input class="f cl" id="cNip" inputmode="numeric" placeholder="10 cyfr"><div class="fieldst" id="stNip"></div></div>
         <div><label>REGON</label><input class="f cl" id="cRegon" inputmode="numeric" placeholder="9 lub 14 cyfr"><div class="fieldst" id="stRegon"></div></div>
       </div>
+      <button class="minibtn" id="nipBtn" onclick="nipLookup()">🔎 Pobierz dane po NIP (Biała lista VAT)</button>
+      <div id="nipRes"></div>
       <label>Adres siedziby / wykonywania działalności</label>
       <input class="f cl" id="cAddr" placeholder="np. ul. Przykładowa 1, 00-000 Miasto">
       <label>Reprezentacja (tylko spółki, np. „Jan Kowalski, Prezes Zarządu”)</label>
@@ -447,6 +465,7 @@ let ST={f:{},scope:{},comp:{},chk:{},cta:{sel:null,edits:{},def:null}};
 function save(){
   FIELDS.forEach(el=>ST.f[el.id]=el.type==="checkbox"?el.checked:el.value);
   localStorage.setItem(KEY2,JSON.stringify(ST));
+  if(SRV)schedulePush();
 }
 function load(){
   const raw=localStorage.getItem(KEY2);
@@ -460,8 +479,10 @@ function load(){
   FIELDS.forEach(el=>{if(el.id in ST.f){if(el.type==="checkbox")el.checked=!!ST.f[el.id];else el.value=ST.f[el.id];}});
   if(!$("dDate").value)$("dDate").value=todayWaw();
 }
-function newClient(){
-  if(!confirm("Zacząć nowego klienta? Dane klienta, warunki, zakres i przebieg wrócą do domyślnych. Twoje dane i ustawienia zostają."))return;
+async function newClient(ask=true){
+  if(ask&&!confirm("Zacząć nowego klienta? Dane klienta, warunki, zakres i przebieg wrócą do domyślnych. Twoje dane i ustawienia zostają."+(SRV?" Obecny klient zostaje zapisany na liście.":"")))return;
+  if(SRV){await push();if(CONFLICT){toast("Najpierw rozwiąż konflikt wersji");return;}ST.id=newId();ST.rev=0;ST.snapC=null;}
+  PAK=null;$("nipRes").innerHTML="";
   FIELDS.forEach(el=>{if(el.classList.contains("cl")){if(el.type==="checkbox")el.checked=DEF[el.id];else el.value=DEF[el.id];}});
   ST.scope={};ST.comp={};ST.chk={};
   $("dDate").value=todayWaw();
@@ -572,9 +593,14 @@ function buildChk(){
 }
 function statusNow(){const n=new Date();n.setMinutes(n.getMinutes()-n.getTimezoneOffset());
   $("eLastStatus").value=n.toISOString().slice(0,16);render();}
-function suggestNo(target,dateId){const d=v(dateId);
+async function suggestNo(target,dateId){const d=v(dateId);
   if(!d){toast("Najpierw wpisz datę wystawienia");return;}
-  $(target).value="AW/"+d.replace(/-/g,"")+"/01";render();}
+  const day=d.replace(/-/g,"");
+  if(!SRV||v("sTest")){$(target).value="AW/"+day+"/01";render();if(SRV)toast("Tryb testowy: numer próbny, nic nie zużyte");return;}
+  const r=await apiCall("numbers",{method:"POST",body:JSON.stringify({day,kind:target==="eAdvNo"?"adv":"final",client_id:ST.id})}).catch(()=>null);
+  if(!r||!r.ok){toast((r&&r.body.message)||"Nie udało się nadać numeru");return;}
+  $(target).value=r.body.number;render();
+  toast(r.body.new?"Nadano numer "+r.body.number:"Ten dokument ma już numer "+r.body.number+(r.body.day!==day?" (nadany z inną datą)":""));}
 
 // ---------- dane ----------
 function data(){
@@ -1146,7 +1172,7 @@ async function downloadK(k,btn){
 
 // ---------- pakiet startowy ----------
 let PAK=null;
-function pakKey(){return [CUR.mail1.text,CUR.umowa.html,CUR.r1.html].join("\u0000");}
+function pakKey(){return [v("cMail"),CUR.mail1.text,CUR.umowa.html,CUR.r1.html].join("\u0000");}
 function pakBlock(d){
   const errs=checks(d).filter(x=>x[0]==="err");
   if(d.test)return "";
@@ -1169,7 +1195,10 @@ function renderPak(d){
       <button class="btn" id="pakMake" ${block?"disabled":""}>📦 ${PAK?"Przygotuj ponownie":"Przygotuj pakiet"}</button>
       ${canShare?`<button class="btn ok" id="pakShare">📤 Udostępnij (Gmail, Poczta)</button>`:""}
       ${PAK&&!stale?`<button class="btn ghost" id="pakDl">⬇️ Pobierz oba PDF-y</button>`:""}
+      ${PAK&&!stale&&SRV&&SRV.gmail.connected?`<button class="btn ok" id="pakGmail">✉️ Utwórz szkic w Gmailu</button>`:""}
     </div>
+    ${PAK&&!stale&&PAK.draft?`<div class="ready ok">Szkic jest w Gmailu (do: ${esc(PAK.to||"bez adresu")}). <a href="${esc(PAK.draft)}" target="_blank" rel="noopener">Otwórz szkic</a>, sprawdź i wyślij sam.</div>`:""}
+    ${PAK&&!stale&&SRV&&!SRV.gmail.connected?`<p class="hint">Szkic w Gmailu: połącz Gmaila w pasku u góry strony.</p>`:""}
     <div class="acts">
       <button class="btn ghost" onclick="copyK('mail1','subject')">📋 Kopiuj temat</button>
       <button class="btn ghost" onclick="copyK('mail1','body')">📋 Kopiuj treść</button>
@@ -1177,6 +1206,7 @@ function renderPak(d){
   </div>`;
   $("pakMake").onclick=makePak;
   if($("pakShare"))$("pakShare").onclick=sharePak;
+  if($("pakGmail"))$("pakGmail").onclick=()=>gmailDraftPak($("pakGmail"));
   if($("pakDl"))$("pakDl").onclick=()=>{PAK.files.forEach((f,i)=>setTimeout(()=>saveFile(f),i*400));};
 }
 async function makePak(){
@@ -1184,7 +1214,7 @@ async function makePak(){
   try{
     const key=pakKey();
     const files=[await pdfFile("umowa"),await pdfFile("r1")];
-    PAK={key,files,subject:CUR.mail1.subject,body:CUR.mail1.body,
+    PAK={key,files,subject:CUR.mail1.subject,body:CUR.mail1.body,to:v("cMail"),
       at:new Date().toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"})};
     if(!ST.chk.c_pack){ST.chk.c_pack=new Date().toISOString();buildChk();}
     render();toast("Pakiet gotowy");
@@ -1193,6 +1223,195 @@ async function makePak(){
 async function sharePak(){
   try{await navigator.share({files:PAK.files,title:PAK.subject,text:PAK.body});}
   catch(e){if(e.name!=="AbortError")alert("Udostępnianie nie zadziałało: "+e.message+". Użyj „Pobierz oba PDF-y”.");}
+}
+
+// ---------- konto i synchronizacja (tylko na Cloudflare, gdzie działa /api; na GitHub Pages wszystko zostaje lokalne) ----------
+let SRV=null,CONFLICT=null,pushT=null,pushing=false,retryT=null;
+function newId(){return "c_"+crypto.randomUUID().replace(/-/g,"").slice(0,20);}
+async function apiCall(path,opt={}){
+  const r=await fetch("api/"+path,{...opt,credentials:"same-origin",redirect:"manual",
+    headers:{"content-type":"application/json","x-astrix":"1",...(opt.headers||{})}});
+  if(r.type==="opaqueredirect"||r.status===0)throw Object.assign(new Error("Sesja logowania wygasła. Odśwież stronę."),{session:true});
+  let body={};try{body=await r.json();}catch(e){}
+  return {status:r.status,ok:r.ok,body};
+}
+const isCl=el=>el.classList.contains("cl");
+function clientPart(){const f={};FIELDS.filter(isCl).forEach(el=>f[el.id]=el.type==="checkbox"?el.checked:el.value);
+  return {f,scope:ST.scope,comp:ST.comp,chk:ST.chk};}
+function profilePart(){const f={};FIELDS.filter(el=>!isCl(el)).forEach(el=>f[el.id]=el.type==="checkbox"?el.checked:el.value);
+  return {f,cta:ST.cta};}
+function setField(el,val){if(el.type==="checkbox")el.checked=!!val;else el.value=val==null?"":val;}
+function applyClient(d){FIELDS.filter(isCl).forEach(el=>setField(el,d.f&&el.id in d.f?d.f[el.id]:DEF[el.id]));
+  ST.scope=d.scope||{};ST.comp=d.comp||{};ST.chk=d.chk||{};PAK=null;$("nipRes").innerHTML="";buildItems();buildChk();}
+function applyProfile(d,onlyEmpty){FIELDS.filter(el=>!isCl(el)).forEach(el=>{
+    if(!d.f||!(el.id in d.f))return;
+    if(onlyEmpty&&el.type!=="checkbox"&&el.value.trim()&&el.value!==DEF[el.id])return;
+    setField(el,d.f[el.id]);});
+  if(d.cta)ST.cta={...ST.cta,...d.cta};}
+const hasClientData=()=>!!(v("cBrand")||v("cName")||v("cMail")||Object.keys(ST.chk).length);
+function syncSt(t,bad){const el=$("srvSync");el.textContent=t;el.className="srvst"+(bad?" err":"");}
+function schedulePush(){clearTimeout(pushT);pushT=setTimeout(push,1500);}
+async function push(){
+  if(!SRV||CONFLICT)return;
+  if(pushing){schedulePush();return;}
+  pushing=true;clearTimeout(pushT);clearTimeout(retryT);
+  try{
+    const c=JSON.stringify(clientPart()),p=JSON.stringify(profilePart());
+    if(c!==ST.snapC&&(ST.rev||hasClientData())){
+      syncSt("Zapisuję…");
+      const r=await apiCall("clients/"+ST.id,{method:"PUT",body:JSON.stringify({base:ST.rev||0,brand:v("cBrand")||v("cName"),data:JSON.parse(c)})});
+      if(r.status===409){showConflict("c",r.body.server);return;}
+      if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
+      ST.rev=r.body.updated_at;ST.snapC=c;refreshList();
+    }
+    if(p!==ST.snapP){
+      syncSt("Zapisuję…");
+      const r=await apiCall("profile",{method:"PUT",body:JSON.stringify({base:ST.prev||0,data:JSON.parse(p)})});
+      if(r.status===409){showConflict("p",r.body.server);return;}
+      if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
+      ST.prev=r.body.updated_at;ST.snapP=p;
+    }
+    localStorage.setItem(KEY2,JSON.stringify(ST));
+    syncSt("Zapisane na serwerze "+new Date().toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"}));
+  }catch(e){
+    syncSt((e.session?e.message:"Nie zapisano na serwerze ("+e.message+").")+" Dane są w tej przeglądarce, ponowię za 20 s.",true);
+    retryT=setTimeout(push,20000);
+  }finally{pushing=false;}
+}
+function showConflict(kind,server){
+  CONFLICT={kind,server};const box=$("srvConflict");box.hidden=false;
+  const what=kind==="c"?"tego klienta":"Twoich danych i ustawień";
+  const when=server?new Date(server.updated_at).toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"}):"";
+  box.innerHTML=`Na innym urządzeniu zapisano nowszą wersję ${what}${when?" ("+when+")":""}. Wybierz, która zostaje:
+    <div class="acts"><button class="btn" id="cfTheirs">Wczytaj wersję z serwera</button><button class="btn ghost" id="cfMine">Zostaw moją i nadpisz</button></div>`;
+  $("cfTheirs").onclick=()=>resolveConflict(true);$("cfMine").onclick=()=>resolveConflict(false);
+  syncSt("Konflikt wersji, wybierz niżej.",true);
+}
+function resolveConflict(theirs){
+  const {kind,server}=CONFLICT;CONFLICT=null;$("srvConflict").hidden=true;
+  if(!server){if(kind==="c"){ST.id=newId();ST.rev=0;}else ST.prev=0;push();return;}
+  if(kind==="c"){ST.rev=server.updated_at;if(theirs){applyClient(server.data);ST.snapC=JSON.stringify(clientPart());}}
+  else{ST.prev=server.updated_at;if(theirs){applyProfile(server.data);ST.snapP=JSON.stringify(profilePart());}}
+  render();if(!theirs)push();
+}
+let LIST=[];
+async function refreshList(){
+  try{const r=await apiCall("state");if(r.ok){LIST=r.body.clients;renderList();}return r.ok?r.body:null;}catch(e){return null;}
+}
+function renderList(){
+  const sel=$("srvClients");const cur=LIST.find(c=>c.id===ST.id);
+  const opts=[`<option value="">${cur?"Zapisani klienci ("+LIST.length+")":"Nowy klient (jeszcze nie zapisany)"}</option>`];
+  LIST.forEach(c=>opts.push(`<option value="${esc(c.id)}"${c.id===ST.id?" selected":""}>${esc(c.brand||"bez nazwy")} · ${new Date(c.updated_at).toLocaleDateString("pl-PL")}</option>`));
+  sel.innerHTML=opts.join("");$("srvArchive").disabled=!cur;
+}
+async function switchClient(id){
+  if(!id||id===ST.id)return;
+  await push();if(CONFLICT){renderList();toast("Najpierw rozwiąż konflikt wersji");return;}
+  try{const r=await apiCall("clients/"+encodeURIComponent(id));if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
+    ST.id=id;ST.rev=r.body.updated_at;applyClient(r.body.data);ST.snapC=JSON.stringify(clientPart());render();renderList();
+    toast("Wczytano: "+(v("cBrand")||"klient"));
+  }catch(e){toast("Nie udało się wczytać: "+e.message);renderList();}
+}
+async function archiveCurrent(){
+  const cur=LIST.find(c=>c.id===ST.id);if(!cur)return;
+  if(!confirm("Usunąć „"+(cur.brand||"bez nazwy")+"” z listy zapisanych klientów? Zniknie z listy na wszystkich urządzeniach, nadane numery dokumentów zostają zarezerwowane."))return;
+  const r=await apiCall("clients/"+encodeURIComponent(ST.id),{method:"DELETE"}).catch(()=>null);
+  if(!r||!r.ok){toast("Nie udało się usunąć");return;}
+  ST.snapC=JSON.stringify(clientPart());await newClient(false);await refreshList();toast("Usunięto z listy");
+}
+function renderSrv(){
+  const g=SRV.gmail,el=$("srvGmail");
+  el.innerHTML=!g.configured?"Gmail: jeszcze nie skonfigurowany (instrukcja w docs/CLOUDFLARE.md).":
+    g.connected?`Gmail połączony ✓ <button class="minibtn" id="gmOff">Odłącz</button>`:
+    `Gmail niepołączony. <button class="minibtn" id="gmOn">Połącz Gmaila</button>`;
+  if($("gmOn"))$("gmOn").onclick=()=>{location.href="api/gmail/connect";};
+  if($("gmOff"))$("gmOff").onclick=async()=>{if(!confirm("Odłączyć Gmaila? Apka straci możliwość tworzenia szkiców, dopóki nie połączysz go ponownie."))return;
+    const r=await apiCall("gmail/disconnect",{method:"POST"}).catch(()=>null);if(r&&r.ok){g.connected=false;renderSrv();render();}};
+}
+async function srvInit(){
+  if(location.hostname.endsWith("github.io")||location.protocol==="file:")return; // tam nie ma serwera
+  let me;try{me=await apiCall("me");}catch(e){return;}
+  if(!me.ok||!me.body.email)return;
+  SRV=me.body;
+  $("srvBar").hidden=false;$("srvWho").textContent="Zalogowano: "+SRV.email+" ·";
+  $("privBar").innerHTML="<b>Prywatne.</b> Dane zapisują się w tej przeglądarce i na Twoim serwerze Cloudflare (tylko po zalogowaniu), więc telefon i komputer widzą to samo.";
+  document.querySelectorAll('[onclick^="suggestNo"]').forEach(b=>b.textContent="Nadaj numer");
+  $("srvClients").onchange=e=>switchClient(e.target.value);$("srvArchive").onclick=archiveCurrent;
+  renderSrv();
+  const q=new URLSearchParams(location.search).get("gmail");
+  if(q){toast(q==="ok"?"Gmail połączony":"Gmail: nie udało się połączyć ("+q+")");history.replaceState(null,"",location.pathname);}
+  if(!ST.id){ST.id=newId();ST.rev=0;}
+  const s=await refreshList();if(!s){syncSt("Nie udało się pobrać danych z serwera.",true);return;}
+  // dane i ustawienia
+  const pLocal=JSON.stringify(profilePart()),pDirty=pLocal!==ST.snapP;
+  if(s.profile&&s.profile.updated_at>(ST.prev||0)){
+    if(!ST.prev){applyProfile(s.profile.data,true);ST.prev=s.profile.updated_at;ST.snapP=JSON.stringify(s.profile.data);}
+    else if(!pDirty){applyProfile(s.profile.data);ST.prev=s.profile.updated_at;ST.snapP=JSON.stringify(profilePart());}
+    else showConflict("p",s.profile);
+  }
+  // bieżący klient
+  const cur=LIST.find(c=>c.id===ST.id),cDirty=JSON.stringify(clientPart())!==ST.snapC;
+  if(cur&&cur.updated_at>(ST.rev||0)){
+    if(!cDirty||!ST.rev){const r=await apiCall("clients/"+encodeURIComponent(ST.id));
+      if(r.ok){ST.rev=r.body.updated_at;applyClient(r.body.data);ST.snapC=JSON.stringify(clientPart());}}
+    else if(!CONFLICT){const r=await apiCall("clients/"+encodeURIComponent(ST.id));showConflict("c",r.ok?r.body:null);}
+  }else if(!cur&&ST.rev){ST.id=newId();ST.rev=0;}
+  renderList();render();push();
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")srvRefresh();});
+}
+// po powrocie do karty: wczytaj zmiany z innego urządzenia, jeśli tu nic nie zmieniono
+async function srvRefresh(){
+  if(!SRV||CONFLICT||pushing)return;
+  const s=await refreshList();if(!s)return;
+  const cur=LIST.find(c=>c.id===ST.id);
+  if(cur&&cur.updated_at>(ST.rev||0)&&JSON.stringify(clientPart())===ST.snapC){
+    const r=await apiCall("clients/"+encodeURIComponent(ST.id)).catch(()=>null);
+    if(r&&r.ok){ST.rev=r.body.updated_at;applyClient(r.body.data);ST.snapC=JSON.stringify(clientPart());render();toast("Wczytano zmiany z innego urządzenia");}
+  }
+  if(s.profile&&s.profile.updated_at>(ST.prev||0)&&JSON.stringify(profilePart())===ST.snapP){
+    applyProfile(s.profile.data);ST.prev=s.profile.updated_at;ST.snapP=JSON.stringify(profilePart());render();
+  }
+}
+
+// ---------- szkic w Gmailu ----------
+function b64OfBytes(u){let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(s);}
+async function gmailDraftPak(btn){
+  btn.disabled=true;btn.textContent="⏳ Tworzę szkic…";
+  try{
+    const attachments=await Promise.all(PAK.files.map(async f=>({name:f.name,type:f.type,b64:b64OfBytes(new Uint8Array(await f.arrayBuffer()))})));
+    const r=await apiCall("gmail/draft",{method:"POST",body:JSON.stringify({to:PAK.to,subject:PAK.subject,body:PAK.body,attachments})});
+    if(r.body.error==="gmail_reconnect"){SRV.gmail.connected=false;renderSrv();}
+    if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
+    PAK.draft=r.body.url;toast("Szkic gotowy w Gmailu");
+  }catch(e){alert("Szkic nie powstał: "+e.message);}
+  render();
+}
+
+// ---------- NIP: Wykaz podatników VAT (Ministerstwo Finansów, bez klucza, prosto z przeglądarki) ----------
+let NIPHIT=null;
+async function nipLookup(){
+  const nip=digits(v("cNip")),box=$("nipRes");NIPHIT=null;
+  if(!nipOk(nip)){box.innerHTML='<div class="nipbox">Najpierw wpisz poprawny NIP (10 cyfr).</div>';return;}
+  box.innerHTML='<div class="nipbox">Sprawdzam w wykazie podatników VAT…</div>';
+  try{
+    const r=await fetch("https://wykazpodatnikowvat.mf.gov.pl/api/search/nip/"+nip+"?date="+todayWaw(),{credentials:"omit",referrerPolicy:"no-referrer"});
+    const b=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(b.message||"błąd "+r.status);
+    const s=b.result&&b.result.subject;
+    if(!s){box.innerHTML='<div class="nipbox">Tego NIP nie ma w wykazie podatników VAT. Małe firmy zwolnione z VAT często tam nie są: dane przepisz z CEIDG.</div>';return;}
+    NIPHIT={name:s.name||"",addr:s.workingAddress||s.residenceAddress||"",regon:s.regon||""};
+    box.innerHTML=`<div class="nipbox"><b>${esc(NIPHIT.name)}</b><br>${esc(NIPHIT.addr||"adres niepodany w wykazie")}<br>
+      REGON: ${esc(NIPHIT.regon||"brak")} · status VAT: ${esc(s.statusVat||"?")}${s.krs?" · KRS "+esc(s.krs):""}
+      <div class="acts"><button class="btn" onclick="nipApply()">Wstaw te dane</button><button class="btn ghost" onclick="$('nipRes').innerHTML=''">Zamknij</button></div>
+      <p class="hint">Źródło: Wykaz podatników VAT. Nazwa bywa zapisana wielkimi literami: popraw ją, jeśli w umowie ma wyglądać inaczej.</p></div>`;
+  }catch(e){box.innerHTML='<div class="nipbox">Nie udało się sprawdzić NIP ('+esc(e.message)+'). Wpisz dane ręcznie.</div>';}
+}
+function nipApply(){
+  if(!NIPHIT)return;
+  if(NIPHIT.name)$("cName").value=NIPHIT.name;
+  if(NIPHIT.addr)$("cAddr").value=NIPHIT.addr;
+  if(NIPHIT.regon)$("cRegon").value=NIPHIT.regon;
+  $("nipRes").innerHTML="";render();toast("Wstawiono dane z wykazu");
 }
 
 // ---------- akcje ----------
@@ -1238,6 +1457,7 @@ buildItems();buildChk();
 FIELDS.forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",render));
 $("wBank").addEventListener("blur",()=>{const t=nrbNorm(v("wBank"));if(nrbOk(t)){$("wBank").value=nrbFmt(t);render();}});
 render();
+srvInit();
 </script>
 </body>
 </html>
