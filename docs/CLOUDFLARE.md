@@ -67,16 +67,21 @@ node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64
 
 Sprawdzenie: otwórz adres z kroku 2. Najpierw pojawi się logowanie Cloudflare, po nim apka z paskiem „Zalogowano: …”.
 
-## 5. Gmail: projekt w Google Cloud [Kacper]
+## 5. Gmail: 7 skrzynek jednej organizacji Workspace [Kacper]
 
-Uprawnienie do szkiców (`gmail.compose`) Google zalicza do „ograniczonych”. Żeby nie przechodzić weryfikacji aplikacji i żeby połączenie nie wygasało co 7 dni:
+Apka łączy każdą skrzynkę osobno i trzyma osobny, zaszyfrowany token dla każdej. Po wpisaniu maila klienta szuka rozmowy we wszystkich skrzynkach naraz i tworzy szkic odpowiedzi w tym wątku, z tej skrzynki, z oboma PDF-ami. Nigdy nic nie wysyła.
 
-1. https://console.cloud.google.com → **nowy projekt** (np. „Astrix Closer”). Nie używaj starego projektu ze starego komputera.
-2. **APIs & Services → Library → Gmail API → Enable**.
-3. **Google Auth Platform → Branding / Audience**: przy typie użytkowników wybierz **Personal** (aplikacja tylko dla Twojego konta, bez ekranu „niezweryfikowana aplikacja” i bez wygasania po 7 dniach). Ten wybór jest jednorazowy dla projektu. Jeśli opcji Personal nie ma: wybierz **External**, dodaj się jako użytkownika testowego, potem **Publish app** (status „In production”). Przy łączeniu zobaczysz ostrzeżenie o niezweryfikowanej aplikacji, kliknij „Advanced → Go to …”. W trybie „Testing” połączenie wygasa po 7 dniach.
-4. **Data Access → Add scopes**: `https://www.googleapis.com/auth/gmail.compose`.
-5. **Clients → Create client → Web application**. Authorized redirect URI: `https://astrix-closer.astrix-closer.workers.dev/api/gmail/callback`
-6. Client ID i Client secret do Bitwardena, potem:
+Uprawnienia: `gmail.readonly` (szukanie wątku, tylko nagłówki: od, do, temat, data; treści maili apka nie czyta ani nie zapisuje; też podpis skrzynki) i `gmail.compose` (tworzenie szkiców). Oba Google zalicza do „ograniczonych”, ale aplikacja typu **Internal** w Twojej organizacji nie wymaga weryfikacji ani ekranu ostrzeżenia, a połączenie nie wygasa po 7 dniach.
+
+Typ **Personal** (poprzedni projekt) działa tylko dla jednego konta, a typu nie da się zmienić, dlatego potrzebny jest nowy projekt.
+
+1. Zaloguj się do https://console.cloud.google.com **kontem administratora Workspace** (tym, w którym zarządzasz 7 skrzynkami).
+2. **Nowy projekt** (np. „Astrix Closer Mail”). W polu **Organizacja / Lokalizacja** wybierz swoją domenę, nie „Brak organizacji”. Bez tego opcja Internal się nie pojawi.
+3. **APIs & Services → Library → Gmail API → Enable**.
+4. **Google Auth Platform → Get started**: nazwa aplikacji „Astrix Closer”, mail pomocy, przy **Audience** wybierz **Internal**.
+5. **Data Access → Add or remove scopes**: zaznacz `https://www.googleapis.com/auth/gmail.readonly` i `https://www.googleapis.com/auth/gmail.compose` → Update → Save.
+6. **Clients → Create client → Web application**. Authorized redirect URI: `https://astrix-closer.astrix-closer.workers.dev/api/gmail/callback`
+7. Client ID i Client secret do Bitwardena, potem nadpisz stare sekrety (te same nazwy):
 
 ```powershell
 npx.cmd wrangler secret put GOOGLE_CLIENT_ID
@@ -86,7 +91,18 @@ npx.cmd wrangler secret put GOOGLE_CLIENT_ID
 npx.cmd wrangler secret put GOOGLE_CLIENT_SECRET
 ```
 
-7. W apce: pasek u góry → **Połącz Gmaila** → zgoda Google. Od teraz w zakładce „Pakiet startowy” jest przycisk **Utwórz szkic w Gmailu**.
+8. Jeśli w konsoli administratora (admin.google.com) masz ograniczony dostęp aplikacji do danych: **Security → Access and data control → API controls → Manage app access → Configure new app**, wpisz Client ID, wybierz całą organizację, ustaw **Trusted**. Bez ograniczeń ten krok możesz pominąć; wróć do niego, jeśli Google przy łączeniu pokaże, że aplikacja jest zablokowana.
+9. W apce: pasek u góry → **Dodaj skrzynkę** → wybierz konto → zaznacz oba uprawnienia → zgoda. Powtórz dla każdej z 7 skrzynek. Lista w pasku pokazuje stan każdej.
+10. Stary projekt Personal możesz usunąć w Google Cloud (Settings → Shut down). Po podmianie sekretów apka go nie używa.
+
+**Przy zamykaniu klienta:** wpisz mail klienta → apka sama znajdzie rozmowę (najpierw po dokładnym adresie, potem po domenie firmy, ale nigdy po darmowych domenach typu gmail.com czy wp.pl) i pokaże, w której skrzynce ją znalazła → zakładka „Pakiet startowy” → **Przygotuj pakiet** → **Szkic odpowiedzi w wątku** → otwórz szkic, sprawdź, wyślij sam. Jeśli pasuje kilka rozmów, wybierasz z listy. Jeśli rozmowy nie ma, wybierasz skrzynkę dla nowej wiadomości. Kolejne maile (rozpoczęcie prac, rozliczenie z rachunkiem PDF) mają przycisk **Szkic w Gmailu** i trafiają do tego samego wątku.
+
+**Do wiedzy:**
+- Temat szkicu to temat wątku („Re: …”), bo Gmail łączy wiadomości w wątek tylko przy tym samym temacie.
+- Podpis skrzynki z ustawień Gmaila dokleja się do szkicu sam.
+- Apka znajdzie maile wysłane przez Instantly tylko wtedy, gdy Instantly wysyła przez skrzynkę Gmail (wtedy są w „Wysłanych”). Odpowiedzi klientów są w skrzynce odbiorczej zawsze.
+- Jeśli któraś z 7 skrzynek to alias (dodatkowy adres jednego użytkownika), a nie osobny użytkownik, szkic powstanie z adresu głównego. Wtedy daj znać, dopiszę wybór aliasu.
+- Token skrzynki przestaje działać po zmianie hasła tego konta albo po 6 miesiącach nieużywania. Apka oznaczy wtedy skrzynkę na czerwono, a „Połącz ponownie” załatwia sprawę.
 
 ## 6. Przeprowadzka z GitHub Pages [Kacper + Claude Code]
 

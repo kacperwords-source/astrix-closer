@@ -92,3 +92,27 @@ test("numeracja i walidacja", () => {
   assert.equal(validId("c_8f2b1c9d0e"), true);
   assert.equal(validId("../../etc"), false);
 });
+
+import { replyPlan, searchQueries, addrOf } from "../worker/lib.js";
+const hh = o => ({ payload: { headers: Object.entries(o).map(([name, value]) => ({ name, value })) } });
+test("odpowiedź: Reply-To klienta, ostatnia wiadomość od nas, szkice pomijane", () => {
+  const acc = "b@astrix-test.pl";
+  const t1 = { messages: [
+    hh({ From: acc, To: "anna@butik-test.pl", Subject: "Oferta", "Message-ID": "<1@a>" }),
+    hh({ From: "Anna <anna@butik-test.pl>", "Reply-To": "zamowienia@butik-test.pl", To: acc, Subject: "RE: Oferta", "Message-ID": "<2@b>", References: "<1@a>" }),
+  ] };
+  assert.deepEqual(replyPlan(t1, acc), { to: "zamowienia@butik-test.pl", inReplyTo: "<2@b>", references: ["<1@a>", "<2@b>"], subject: "RE: Oferta" });
+  const t2 = { messages: [
+    hh({ From: acc, To: "Anna <anna@butik-test.pl>", Subject: "Oferta", "Message-ID": "<1@a>" }),
+    { ...hh({ From: acc, To: "anna@butik-test.pl", Subject: "Re: Oferta", "Message-ID": "<s@a>" }), labelIds: ["DRAFT"] },
+  ] };
+  assert.deepEqual(replyPlan(t2, acc), { to: "anna@butik-test.pl", inReplyTo: "<1@a>", references: ["<1@a>"], subject: "Re: Oferta" });
+  assert.throws(() => replyPlan({ messages: [hh({ From: acc, To: acc, Subject: "x", "Message-ID": "<1@a>" })] }, acc), /adresu klienta/);
+});
+test("zapytania wyszukiwania i adresy", () => {
+  assert.equal(searchQueries("Anna@Butik-Test.pl").length, 2);
+  assert.equal(searchQueries("ktos@wp.pl").length, 1);
+  assert.throws(() => searchQueries('x" OR in:anywhere'), /zły adres/);
+  assert.equal(addrOf("Anna Nowak <ANNA@x.pl>"), "anna@x.pl");
+  assert.equal(addrOf("a@x.pl, b@y.pl"), null);
+});

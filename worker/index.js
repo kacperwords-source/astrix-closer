@@ -1,11 +1,11 @@
 // Astrix Closer: Worker na Cloudflare. Pliki strony serwuje Cloudflare z dist/, ten kod obsługuje tylko /api/*.
 // Cała domena jest za Cloudflare Access, a każde zapytanie do /api/* dodatkowo sprawdza token Access tutaj.
-import { verifyAccessJwt, emailAllowed, encryptText, decryptText, buildMime, validDay, formatNumber, validId, bytesToB64url } from "./lib.js";
+import { verifyAccessJwt, emailAllowed, encryptText, decryptText, buildMime, validDay, formatNumber, validId, bytesToB64url,
+  addrOf, searchQueries, summarizeThread, replyPlan, textToHtml } from "./lib.js";
 
 const JSON_H = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: JSON_H });
 const err = (status, code, msg) => json({ error: code, message: msg }, status);
-const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.compose";
 
 // ---------- logowanie ----------
 let JWKS = { at: 0, keys: [] };
@@ -97,7 +97,11 @@ async function issueNumber(env, body) {
   return json({ number: formatNumber(old.day, old.seq), day: old.day, new: false });
 }
 
-// ---------- Gmail ----------
+// ---------- Gmail: kilka skrzynek jednej organizacji Workspace ----------
+// Uprawnienia: gmail.readonly (szukanie wątków, tylko nagłówki; podpis skrzynki) i gmail.compose (szkice).
+// W tym kodzie nie ma żadnego wywołania wysyłki: apka tworzy wyłącznie szkice.
+const SCOPES = ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.compose"];
+const GAPI = "https://gmail.googleapis.com/gmail/v1/users/me";
 async function kvGet(env, k) {
   const r = await env.DB.prepare("SELECT v, expires_at FROM kv WHERE k = ?1").bind(k).first();
   if (!r || (r.expires_at && r.expires_at < Date.now())) return null;
@@ -109,14 +113,26 @@ const kvPut = (env, k, v, ttlMs) => env.DB.prepare(
 const kvDel = (env, k) => env.DB.prepare("DELETE FROM kv WHERE k = ?1").bind(k).run();
 const gmailReady = env => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.TOKEN_KEY);
 const redirectUri = req => new URL("/api/gmail/callback", req.url).href;
+const gErr = (msg, status = 502, code = "gmail_error") => Object.assign(new Error(msg), { status, code });
 
+async function listAccounts(env) {
+  const { results } = await env.DB.prepare("SELECT email, status, added_at FROM gmail_accounts ORDER BY added_at").all();
+  return results;
+}
+async function tokenRequest(params) {
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params) });
+  return { ok: r.ok, body: await r.json().catch(() => ({})) };
+}
 async function gmailConnect(req, env) {
   if (!gmailReady(env)) return err(503, "gmail_not_configured", "Gmail nie jest skonfigurowany (sekrety GOOGLE_* i TOKEN_KEY).");
   const state = crypto.randomUUID();
   await kvPut(env, "oauth_state:" + state, "1", 600000);
+  const hint = addrOf(new URL(req.url).searchParams.get("hint") || "");
   const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   u.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirectUri(req), response_type: "code",
-    scope: GMAIL_SCOPE, access_type: "offline", prompt: "consent", include_granted_scopes: "false", state }).toString();
+    scope: SCOPES.join(" "), access_type: "offline", prompt: "consent select_account", include_granted_scopes: "false", state,
+    ...(hint ? { login_hint: hint } : {}) }).toString();
   return Response.redirect(u.href, 302);
 }
 async function gmailCallback(req, env) {
@@ -125,54 +141,123 @@ async function gmailCallback(req, env) {
   if (!state || !(await kvGet(env, "oauth_state:" + state))) return back("zly_stan");
   await kvDel(env, "oauth_state:" + state);
   if (!code) return back("odmowa");
-  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
-      redirect_uri: redirectUri(req), grant_type: "authorization_code" }) });
-  const t = await r.json().catch(() => ({}));
-  if (!r.ok || !t.refresh_token) return back("blad_tokenu");
-  if (!String(t.scope || "").split(" ").includes(GMAIL_SCOPE)) return back("brak_uprawnien");
-  await kvPut(env, "gmail_refresh", await encryptText(t.refresh_token, env.TOKEN_KEY));
+  const t = await tokenRequest({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+    redirect_uri: redirectUri(req), grant_type: "authorization_code" });
+  if (!t.ok || !t.body.refresh_token) return back("blad_tokenu");
+  const granted = String(t.body.scope || "").split(" ");
+  if (!SCOPES.every(s => granted.includes(s))) return back("brak_uprawnien");
+  const p = await fetch(GAPI + "/profile", { headers: { authorization: "Bearer " + t.body.access_token } });
+  const email = addrOf((await p.json().catch(() => ({}))).emailAddress || "");
+  if (!p.ok || !email) return back("blad_profilu");
+  await env.DB.prepare(`INSERT INTO gmail_accounts (email, token, status, added_at) VALUES (?1, ?2, 'ok', ?3)
+    ON CONFLICT(email) DO UPDATE SET token = ?2, status = 'ok'`)
+    .bind(email, await encryptText(t.body.refresh_token, env.TOKEN_KEY), Date.now()).run();
+  ACCESS.set(email, { v: t.body.access_token, exp: Date.now() + (t.body.expires_in || 3000) * 1000 });
   return back("ok");
 }
-let ACCESS_TOKEN = { v: "", exp: 0 };
-async function gmailAccessToken(env) {
-  if (ACCESS_TOKEN.v && ACCESS_TOKEN.exp > Date.now() + 60000) return ACCESS_TOKEN.v;
-  const blob = await kvGet(env, "gmail_refresh");
-  if (!blob) throw Object.assign(new Error("Gmail nie jest połączony."), { status: 409, code: "gmail_reconnect" });
-  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
-      refresh_token: await decryptText(blob, env.TOKEN_KEY), grant_type: "refresh_token" }) });
-  const t = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    if (t.error === "invalid_grant") await kvDel(env, "gmail_refresh");
-    throw Object.assign(new Error("Połączenie z Gmailem wygasło. Połącz ponownie."), { status: 409, code: "gmail_reconnect" });
+const ACCESS = new Map();
+async function accessToken(env, email) {
+  const c = ACCESS.get(email);
+  if (c && c.exp > Date.now() + 60000) return c.v;
+  const row = await env.DB.prepare("SELECT token FROM gmail_accounts WHERE email = ?1").bind(email).first();
+  if (!row) throw gErr("Skrzynka " + email + " nie jest połączona.", 409, "gmail_reconnect");
+  const t = await tokenRequest({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+    refresh_token: await decryptText(row.token, env.TOKEN_KEY), grant_type: "refresh_token" });
+  if (!t.ok) {
+    if (t.body.error === "invalid_grant")
+      await env.DB.prepare("UPDATE gmail_accounts SET status = 'reconnect' WHERE email = ?1").bind(email).run();
+    throw gErr("Połączenie ze skrzynką " + email + " wygasło. Połącz ją ponownie.", 409, "gmail_reconnect");
   }
-  ACCESS_TOKEN = { v: t.access_token, exp: Date.now() + (t.expires_in || 3000) * 1000 };
-  return ACCESS_TOKEN.v;
+  ACCESS.set(email, { v: t.body.access_token, exp: Date.now() + (t.body.expires_in || 3000) * 1000 });
+  return t.body.access_token;
 }
-async function gmailDraft(env, body) {
-  let raw;
-  try { raw = buildMime({ to: body.to, subject: body.subject, body: body.body, attachments: (body.attachments || []).slice(0, 5) }); }
-  catch (e) { return err(400, "bad_message", "Nie da się zbudować maila: " + e.message + "."); }
-  const token = await gmailAccessToken(env);
-  const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/drafts", { method: "POST",
-    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-    body: JSON.stringify({ message: { raw: bytesToB64url(new TextEncoder().encode(raw)) } }) });
+async function gapi(env, email, path, opt = {}) {
+  const r = await fetch(GAPI + path, { ...opt, headers: { authorization: "Bearer " + (await accessToken(env, email)),
+    ...(opt.body ? { "content-type": "application/json" } : {}) } });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) return err(502, "gmail_error", "Gmail odrzucił szkic: " + (d.error?.message || r.status));
-  return json({ id: d.id, message_id: d.message?.id, url: "https://mail.google.com/mail/u/0/#drafts?compose=" + encodeURIComponent(d.message?.id || "") });
+  if (!r.ok) throw gErr("Gmail (" + email + "): " + (d.error?.message || r.status));
+  return d;
 }
-async function gmailDisconnect(env) {
-  const blob = await kvGet(env, "gmail_refresh");
-  if (blob) {
-    try { await fetch("https://oauth2.googleapis.com/revoke", { method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token: await decryptText(blob, env.TOKEN_KEY) }) }); } catch {}
-    await kvDel(env, "gmail_refresh");
+const META = "format=metadata" + ["From", "To", "Cc", "Reply-To", "Subject", "Message-ID", "References"]
+  .map(h => "&metadataHeaders=" + encodeURIComponent(h)).join("");
+
+// szukanie rozmowy z klientem we wszystkich skrzynkach naraz; zwraca tylko nagłówki, bez treści
+async function gmailFind(env, body) {
+  let queries;
+  try { queries = searchQueries(body.email); } catch (e) { return err(400, "bad_email", "Zły adres klienta."); }
+  const accounts = (await listAccounts(env)).filter(a => a.status === "ok");
+  if (!accounts.length) return err(409, "no_accounts", "Nie ma połączonych skrzynek.");
+  const errors = [];
+  const perAccount = async (a, q) => {
+    try {
+      const l = await gapi(env, a.email, "/threads?maxResults=3&q=" + encodeURIComponent(q));
+      const threads = await Promise.all((l.threads || []).slice(0, 3).map(t => gapi(env, a.email, "/threads/" + t.id + "?" + META)));
+      return threads.map(t => summarizeThread(t, a.email, body.email)).filter(Boolean);
+    } catch (e) { errors.push({ email: a.email, code: e.code || "error", message: e.message }); return []; }
+  };
+  let found = [], mode = "exact";
+  for (const [i, q] of queries.entries()) {
+    found = (await Promise.all(accounts.map(a => perAccount(a, q)))).flat();
+    if (found.length) { mode = i ? "domain" : "exact"; break; }
   }
-  ACCESS_TOKEN = { v: "", exp: 0 };
+  found.sort((x, y) => (y.exact - x.exact) || (y.lastAt - x.lastAt));
+  return json({ mode, candidates: found.slice(0, 10), errors });
+}
+async function signatureOf(env, email) {
+  try {
+    const s = await gapi(env, email, "/settings/sendAs");
+    const me = (s.sendAs || []).find(x => addrOf(x.sendAsEmail) === email) || (s.sendAs || []).find(x => x.isPrimary) || {};
+    return { name: me.displayName || "", signature: me.signature || "" };
+  } catch { return { name: "", signature: "" }; }
+}
+async function accountOf(env, email) {
+  const a = addrOf(email || "");
+  const row = a && await env.DB.prepare("SELECT email FROM gmail_accounts WHERE email = ?1").bind(a).first();
+  if (!row) throw gErr("Nieznana skrzynka.", 400, "bad_account");
+  return a;
+}
+function mimeOr400(opts) {
+  try { return { raw: buildMime(opts) }; }
+  catch (e) { return { error: err(400, "bad_message", "Nie da się zbudować maila: " + e.message + ".") }; }
+}
+// szkic odpowiedzi w istniejącym wątku: nagłówki wątku pobiera serwer, przeglądarka podaje tylko skrzynkę, wątek i treść
+async function gmailReplyDraft(env, body) {
+  const account = await accountOf(env, body.account);
+  if (!/^[0-9a-f]{6,32}$/i.test(String(body.threadId || ""))) return err(400, "bad_thread", "Zły identyfikator wątku.");
+  const thread = await gapi(env, account, "/threads/" + body.threadId + "?" + META);
+  let plan;
+  try { plan = replyPlan(thread, account); } catch (e) { return err(409, "bad_thread", "Nie da się odpowiedzieć w tym wątku: " + e.message + "."); }
+  const sig = await signatureOf(env, account);
+  const m = mimeOr400({ from: { name: sig.name, email: account }, to: plan.to, subject: plan.subject, body: body.body,
+    html: sig.signature ? textToHtml(body.body) + "<br><br>" + sig.signature : undefined,
+    inReplyTo: plan.inReplyTo, references: plan.references, attachments: (body.attachments || []).slice(0, 5) });
+  if (m.error) return m.error;
+  const d = await gapi(env, account, "/drafts", { method: "POST",
+    body: JSON.stringify({ message: { raw: bytesToB64url(new TextEncoder().encode(m.raw)), threadId: thread.id } }) });
+  return json({ id: d.id, account, to: plan.to, subject: plan.subject, threadId: d.message?.threadId,
+    url: "https://mail.google.com/mail/u/" + encodeURIComponent(account) + "/#all/" + encodeURIComponent(d.message?.threadId || thread.id) });
+}
+// szkic nowej wiadomości (gdy rozmowy nie ma) w wybranej skrzynce
+async function gmailNewDraft(env, body) {
+  const account = await accountOf(env, body.account);
+  const sig = await signatureOf(env, account);
+  const m = mimeOr400({ from: { name: sig.name, email: account }, to: body.to, subject: body.subject, body: body.body,
+    html: sig.signature ? textToHtml(body.body) + "<br><br>" + sig.signature : undefined, attachments: (body.attachments || []).slice(0, 5) });
+  if (m.error) return m.error;
+  const d = await gapi(env, account, "/drafts", { method: "POST",
+    body: JSON.stringify({ message: { raw: bytesToB64url(new TextEncoder().encode(m.raw)) } }) });
+  return json({ id: d.id, account, to: addrOf(body.to || "") || "", subject: body.subject,
+    url: "https://mail.google.com/mail/u/" + encodeURIComponent(account) + "/#drafts" });
+}
+async function gmailRemove(env, email) {
+  const a = addrOf(email || "");
+  const row = a && await env.DB.prepare("SELECT token FROM gmail_accounts WHERE email = ?1").bind(a).first();
+  if (!row) return err(404, "not_found", "Nie ma takiej skrzynki.");
+  try { await fetch("https://oauth2.googleapis.com/revoke", { method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token: await decryptText(row.token, env.TOKEN_KEY) }) }); } catch {}
+  await env.DB.prepare("DELETE FROM gmail_accounts WHERE email = ?1").bind(a).run();
+  ACCESS.delete(a);
   return json({ ok: true });
 }
 
@@ -183,7 +268,7 @@ async function api(req, env) {
   // zapisy tylko z nagłówkiem X-Astrix: inna strona nie może go wysłać bez zgody CORS, której tu nie ma
   if (m !== "GET" && req.headers.get("x-astrix") !== "1") return err(403, "csrf", "Brak nagłówka X-Astrix.");
   if (p === "/api/me" && m === "GET")
-    return json({ email, gmail: { configured: gmailReady(env), connected: !!(await kvGet(env, "gmail_refresh")) } });
+    return json({ email, gmail: { configured: gmailReady(env), accounts: await listAccounts(env) } });
   if (p === "/api/state" && m === "GET") return json(await getState(env));
   if (p === "/api/profile" && m === "PUT") return putProfile(env, await readBody(req));
   const cm = p.match(/^\/api\/clients\/([^/]+)$/);
@@ -197,8 +282,11 @@ async function api(req, env) {
   if (p === "/api/numbers" && m === "POST") return issueNumber(env, await readBody(req));
   if (p === "/api/gmail/connect" && m === "GET") return gmailConnect(req, env);
   if (p === "/api/gmail/callback" && m === "GET") return gmailCallback(req, env);
-  if (p === "/api/gmail/draft" && m === "POST") return gmailDraft(env, await readBody(req, 8_000_000));
-  if (p === "/api/gmail/disconnect" && m === "POST") return gmailDisconnect(env);
+  if (p === "/api/gmail/find" && m === "POST") return gmailFind(env, await readBody(req));
+  if (p === "/api/gmail/reply-draft" && m === "POST") return gmailReplyDraft(env, await readBody(req, 8_000_000));
+  if (p === "/api/gmail/new-draft" && m === "POST") return gmailNewDraft(env, await readBody(req, 8_000_000));
+  const ga = p.match(/^\/api\/gmail\/accounts\/([^/]+)$/);
+  if (ga && m === "DELETE") return gmailRemove(env, decodeURIComponent(ga[1]));
   return err(404, "not_found", "Nie ma takiej ścieżki.");
 }
 

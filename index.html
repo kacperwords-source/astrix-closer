@@ -133,6 +133,13 @@
   .srvrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0}
   .srvrow select{flex:1;min-width:0;width:auto;min-height:40px;padding:6px 8px}
   .srvst{color:var(--mut)}.srvst.err{color:var(--danger)}
+  .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;font-size:12px;max-width:100%;overflow-wrap:anywhere}
+  .chip.err{border-color:var(--danger);color:var(--danger)}
+  .conv{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px}
+  .conv details{margin-top:6px}.conv summary{cursor:pointer;color:var(--mut)}
+  .convopt{display:block;width:100%;text-align:left;margin:4px 0;font-size:13px;min-height:40px}
+  .convopt.on{border-color:var(--ok)}
+  .conv .srvrow select{flex:1 1 200px;min-width:180px}
   .nipbox{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
   .nipbox .acts{margin-top:6px}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
@@ -484,7 +491,7 @@ async function newClient(ask=true){
   if(SRV){await push();if(CONFLICT){toast("Najpierw rozwiąż konflikt wersji");return;}ST.id=newId();ST.rev=0;ST.snapC=null;}
   PAK=null;$("nipRes").innerHTML="";
   FIELDS.forEach(el=>{if(el.classList.contains("cl")){if(el.type==="checkbox")el.checked=DEF[el.id];else el.value=DEF[el.id];}});
-  ST.scope={};ST.comp={};ST.chk={};
+  ST.scope={};ST.comp={};ST.chk={};ST.conv=null;FOUND=null;DRAFTS={};
   $("dDate").value=todayWaw();
   buildItems();buildChk();render();
 }
@@ -1065,9 +1072,10 @@ function render(){
     const r=TPL[k](d);CUR[k]=r;
     const el=document.querySelector(`.out[data-k="${k}"]`);
     const acts=r.mail
-      ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`
+      ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`+(k!=="mail1"&&convReady()?`<button class="btn ok" onclick="mailDraft('${k}',this)">✉️ Szkic w Gmailu</button>`:"")
       :`<button class="btn" onclick="downloadK('${k}',this)">⬇️ Pobierz PDF</button><button class="btn ghost" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj</button>`;
-    el.innerHTML=`<div class="acts">${acts}</div>${r.file?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
+    const dr=DRAFTS[k]&&DRAFTS[k].key===r.body?`<div class="ready ok">Szkic gotowy ${esc(DRAFTS[k].at)} w skrzynce ${esc(DRAFTS[k].account)}. <a href="${esc(DRAFTS[k].url)}" target="_blank" rel="noopener">Otwórz</a>, sprawdź i wyślij sam.</div>`:"";
+    el.innerHTML=`<div class="acts">${acts}</div>${dr}${r.file?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
   });
   renderCta(d);
   renderPak(d);
@@ -1195,10 +1203,10 @@ function renderPak(d){
       <button class="btn" id="pakMake" ${block?"disabled":""}>📦 ${PAK?"Przygotuj ponownie":"Przygotuj pakiet"}</button>
       ${canShare?`<button class="btn ok" id="pakShare">📤 Udostępnij (Gmail, Poczta)</button>`:""}
       ${PAK&&!stale?`<button class="btn ghost" id="pakDl">⬇️ Pobierz oba PDF-y</button>`:""}
-      ${PAK&&!stale&&SRV&&SRV.gmail.connected?`<button class="btn ok" id="pakGmail">✉️ Utwórz szkic w Gmailu</button>`:""}
+      ${PAK&&!stale&&convReady()?`<button class="btn ok" id="pakGmail">✉️ ${ST.conv.threadId?"Szkic odpowiedzi w wątku":"Szkic nowej wiadomości"}</button>`:""}
     </div>
-    ${PAK&&!stale&&PAK.draft?`<div class="ready ok">Szkic jest w Gmailu (do: ${esc(PAK.to||"bez adresu")}). <a href="${esc(PAK.draft)}" target="_blank" rel="noopener">Otwórz szkic</a>, sprawdź i wyślij sam.</div>`:""}
-    ${PAK&&!stale&&SRV&&!SRV.gmail.connected?`<p class="hint">Szkic w Gmailu: połącz Gmaila w pasku u góry strony.</p>`:""}
+    ${PAK&&!stale&&PAK.draft?`<div class="ready ok">Szkic z oboma PDF-ami jest w skrzynce ${esc(PAK.draft.account)} (do: ${esc(PAK.draft.to)}, temat: ${esc(PAK.draft.subject)}). <a href="${esc(PAK.draft.url)}" target="_blank" rel="noopener">Otwórz</a>, sprawdź i wyślij sam. Na iPhonie: aplikacja Gmail, ta skrzynka, wątek albo Wersje robocze.</div>`:""}
+    ${convHtml()}
     <div class="acts">
       <button class="btn ghost" onclick="copyK('mail1','subject')">📋 Kopiuj temat</button>
       <button class="btn ghost" onclick="copyK('mail1','body')">📋 Kopiuj treść</button>
@@ -1207,6 +1215,7 @@ function renderPak(d){
   $("pakMake").onclick=makePak;
   if($("pakShare"))$("pakShare").onclick=sharePak;
   if($("pakGmail"))$("pakGmail").onclick=()=>gmailDraftPak($("pakGmail"));
+  bindConv(el);
   if($("pakDl"))$("pakDl").onclick=()=>{PAK.files.forEach((f,i)=>setTimeout(()=>saveFile(f),i*400));};
 }
 async function makePak(){
@@ -1217,7 +1226,7 @@ async function makePak(){
     PAK={key,files,subject:CUR.mail1.subject,body:CUR.mail1.body,to:v("cMail"),
       at:new Date().toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"})};
     if(!ST.chk.c_pack){ST.chk.c_pack=new Date().toISOString();buildChk();}
-    render();toast("Pakiet gotowy");
+    render();toast("Pakiet gotowy");findConv(true);
   }catch(e){alert(e.message);render();}
 }
 async function sharePak(){
@@ -1237,12 +1246,12 @@ async function apiCall(path,opt={}){
 }
 const isCl=el=>el.classList.contains("cl");
 function clientPart(){const f={};FIELDS.filter(isCl).forEach(el=>f[el.id]=el.type==="checkbox"?el.checked:el.value);
-  return {f,scope:ST.scope,comp:ST.comp,chk:ST.chk};}
+  return {f,scope:ST.scope,comp:ST.comp,chk:ST.chk,conv:ST.conv||null};}
 function profilePart(){const f={};FIELDS.filter(el=>!isCl(el)).forEach(el=>f[el.id]=el.type==="checkbox"?el.checked:el.value);
   return {f,cta:ST.cta};}
 function setField(el,val){if(el.type==="checkbox")el.checked=!!val;else el.value=val==null?"":val;}
 function applyClient(d){FIELDS.filter(isCl).forEach(el=>setField(el,d.f&&el.id in d.f?d.f[el.id]:DEF[el.id]));
-  ST.scope=d.scope||{};ST.comp=d.comp||{};ST.chk=d.chk||{};PAK=null;$("nipRes").innerHTML="";buildItems();buildChk();}
+  ST.scope=d.scope||{};ST.comp=d.comp||{};ST.chk=d.chk||{};ST.conv=d.conv||null;FOUND=null;DRAFTS={};PAK=null;$("nipRes").innerHTML="";buildItems();buildChk();}
 // onlyEmpty: pierwsze połączenie tego urządzenia; z serwera bierze tylko pola, które tu są jeszcze domyślne albo puste
 function applyProfile(d,onlyEmpty){FIELDS.filter(el=>!isCl(el)).forEach(el=>{
     if(!d.f||!(el.id in d.f))return;
@@ -1324,13 +1333,20 @@ async function archiveCurrent(){
   ST.snapC=JSON.stringify(clientPart());await newClient(false);await refreshList();toast("Usunięto z listy");
 }
 function renderSrv(){
-  const g=SRV.gmail,el=$("srvGmail");
-  el.innerHTML=!g.configured?"Gmail: jeszcze nie skonfigurowany (instrukcja w docs/CLOUDFLARE.md).":
-    g.connected?`Gmail połączony ✓ <button class="minibtn" id="gmOff">Odłącz</button>`:
-    `Gmail niepołączony. <button class="minibtn" id="gmOn">Połącz Gmaila</button>`;
-  if($("gmOn"))$("gmOn").onclick=()=>{location.href="api/gmail/connect";};
-  if($("gmOff"))$("gmOff").onclick=async()=>{if(!confirm("Odłączyć Gmaila? Apka straci możliwość tworzenia szkiców, dopóki nie połączysz go ponownie."))return;
-    const r=await apiCall("gmail/disconnect",{method:"POST"}).catch(()=>null);if(r&&r.ok){g.connected=false;renderSrv();render();}};
+  const g=SRV.gmail,el=$("srvGmail"),acc=g.accounts||[];
+  if(!g.configured){el.textContent="Gmail: jeszcze nie skonfigurowany (instrukcja w docs/CLOUDFLARE.md).";return;}
+  el.innerHTML=`<span>Skrzynki Gmail (${acc.length}):</span> `+acc.map((x,i)=>x.status==="ok"
+    ?`<span class="chip">${esc(x.email)} ✓<button class="minibtn" data-off="${i}" aria-label="Odłącz ${esc(x.email)}">×</button></span>`
+    :`<span class="chip err">${esc(x.email)}<button class="minibtn" data-re="${i}">Połącz ponownie</button><button class="minibtn" data-off="${i}" aria-label="Odłącz ${esc(x.email)}">×</button></span>`).join(" ")
+    +` <button class="minibtn" id="gmAdd">➕ Dodaj skrzynkę</button>`;
+  $("gmAdd").onclick=()=>{location.href="api/gmail/connect";};
+  el.querySelectorAll("[data-re]").forEach(btn=>btn.onclick=()=>{location.href="api/gmail/connect?hint="+encodeURIComponent(acc[btn.dataset.re].email);});
+  el.querySelectorAll("[data-off]").forEach(btn=>btn.onclick=async()=>{const x=acc[btn.dataset.off];
+    if(!confirm("Odłączyć skrzynkę "+x.email+"? Apka przestanie w niej szukać rozmów i tworzyć szkice, dopóki nie dodasz jej ponownie."))return;
+    const r=await apiCall("gmail/accounts/"+encodeURIComponent(x.email),{method:"DELETE"}).catch(()=>null);
+    if(!r||!r.ok){toast("Nie udało się odłączyć");return;}
+    g.accounts=acc.filter(y=>y!==x);if(ST.conv&&ST.conv.account===x.email){ST.conv=null;save();}
+    FOUND=null;renderSrv();render();});
 }
 async function srvInit(){
   if(location.hostname.endsWith("github.io")||location.protocol==="file:")return; // tam nie ma serwera
@@ -1343,7 +1359,10 @@ async function srvInit(){
   $("srvClients").onchange=e=>switchClient(e.target.value);$("srvArchive").onclick=archiveCurrent;
   renderSrv();
   const q=new URLSearchParams(location.search).get("gmail");
-  if(q){toast(q==="ok"?"Gmail połączony":"Gmail: nie udało się połączyć ("+q+")");history.replaceState(null,"",location.pathname);}
+  const GQ={ok:"Skrzynka dodana",odmowa:"Nie dodano skrzynki: odmowa na ekranie Google",brak_uprawnien:"Nie dodano skrzynki: zaznacz oba uprawnienia na ekranie zgody Google",
+    zly_stan:"Link do łączenia wygasł, kliknij „Dodaj skrzynkę” jeszcze raz",blad_tokenu:"Google nie wydał tokenu, spróbuj ponownie",blad_profilu:"Nie udało się odczytać adresu skrzynki"};
+  if(q){toast(GQ[q]||"Gmail: nie udało się połączyć");history.replaceState(null,"",location.pathname);}
+  $("cMail").addEventListener("change",()=>findConv(true));
   if(!ST.id){ST.id=newId();ST.rev=0;}
   const s=await refreshList();if(!s){syncSt("Nie udało się pobrać danych z serwera.",true);return;}
   // dane i ustawienia
@@ -1360,7 +1379,7 @@ async function srvInit(){
       if(r.ok){ST.rev=r.body.updated_at;applyClient(r.body.data);ST.snapC=JSON.stringify(clientPart());}}
     else if(!CONFLICT){const r=await apiCall("clients/"+encodeURIComponent(ST.id));showConflict("c",r.ok?r.body:null);}
   }else if(!cur&&ST.rev){ST.id=newId();ST.rev=0;}
-  renderList();render();push();
+  renderList();render();push();findConv(true);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")srvRefresh();});
 }
 // po powrocie do karty: wczytaj zmiany z innego urządzenia, jeśli tu nic nie zmieniono
@@ -1377,17 +1396,92 @@ async function srvRefresh(){
   }
 }
 
-// ---------- szkic w Gmailu ----------
+// ---------- rozmowa z klientem i szkice w Gmailu (nic się nie wysyła samo) ----------
+let FOUND=null,DRAFTS={};
+const gAcc=()=>(SRV&&SRV.gmail&&SRV.gmail.accounts)||[];
+const gOk=()=>gAcc().filter(a=>a.status==="ok");
+const curMail=()=>v("cMail").trim().toLowerCase();
+const convReady=()=>!!(SRV&&ST.conv&&ST.conv.email===curMail()&&gOk().some(a=>a.email===ST.conv.account));
+const fmtWhen=t=>t?new Date(t).toLocaleString("pl-PL",{dateStyle:"medium",timeStyle:"short"}):"";
+function markReconnect(errs){
+  let ch=false;(errs||[]).forEach(x=>{if(x.code!=="gmail_reconnect")return;const a=gAcc().find(y=>y.email===x.email);if(a&&a.status!=="reconnect"){a.status="reconnect";ch=true;}});
+  if(ch)renderSrv();
+}
+// szuka we wszystkich skrzynkach; auto: tylko gdy dla tego adresu nie ma jeszcze wybranej rozmowy
+async function findConv(auto){
+  const mail=curMail();
+  if(!SRV||!gOk().length||!mailOk(mail))return;
+  if(auto&&((ST.conv&&ST.conv.email===mail)||(FOUND&&FOUND.email===mail)))return;
+  FOUND={email:mail,busy:true};render();
+  try{
+    const r=await apiCall("gmail/find",{method:"POST",body:JSON.stringify({email:mail})});
+    if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
+    if(curMail()!==mail)return;
+    FOUND={email:mail,...r.body};markReconnect(r.body.errors);
+    const keep=ST.conv&&ST.conv.email===mail&&r.body.candidates.some(x=>x.threadId===ST.conv.threadId&&x.account===ST.conv.account);
+    if(!keep)ST.conv=r.body.candidates.length?convOf(r.body.candidates[0],r.body.mode):null;
+    save();
+  }catch(e){FOUND={email:mail,error:e.message};}
+  render();
+}
+const convOf=(x,mode)=>({email:curMail(),account:x.account,threadId:x.threadId,subject:x.subject,lastAt:x.lastAt,mode});
+function convHtml(){
+  if(!SRV||!SRV.gmail.configured)return "";
+  const mail=curMail(),ok=gOk();
+  if(!gAcc().length)return `<p class="hint">Szkic w Gmailu: dodaj skrzynki w pasku u góry strony.</p>`;
+  if(!mailOk(mail))return `<p class="hint">Wpisz e-mail klienta (sekcja z danymi klienta), a apka znajdzie rozmowę w Twoich skrzynkach.</p>`;
+  const F=FOUND&&FOUND.email===mail?FOUND:null,c=ST.conv&&ST.conv.email===mail?ST.conv:null;
+  let h="";
+  if(F&&F.busy)h=`Szukam rozmowy z ${esc(mail)} w ${ok.length} skrzynkach…`;
+  else if(F&&F.error)h=`<span style="color:var(--danger)">Wyszukiwanie nie zadziałało: ${esc(F.error)}</span> <button class="minibtn" data-conv="find">Spróbuj ponownie</button>`;
+  else if(c&&c.threadId)h=`<b>Rozmowa:</b> „${esc(c.subject)}” w skrzynce <b>${esc(c.account)}</b>, ostatnia wiadomość ${esc(fmtWhen(c.lastAt))}.`
+    +(c.mode==="domain"?` <span style="color:var(--danger)">Znaleziona po domenie firmy, nie po dokładnym adresie: sprawdź, czy to ta rozmowa.</span>`:"")
+    +`<br><span class="hint">Szkic trafi do tego wątku, z tej skrzynki, z tematem wątku (Gmail wymaga tego samego tematu).</span>`;
+  else if(c)h=`<b>Nowa wiadomość</b> ze skrzynki <b>${esc(c.account)}</b> do ${esc(mail)}.`;
+  else if(F)h=`Nie znalazłem rozmowy z ${esc(mail)} w żadnej skrzynce. Wybierz skrzynkę dla nowej wiadomości poniżej.`;
+  else h=`<button class="minibtn" data-conv="find">🔎 Znajdź rozmowę z klientem</button>`;
+  const errs=F&&F.errors&&F.errors.length?`<div class="hint" style="color:var(--danger)">Nie przeszukano: ${F.errors.map(x=>esc(x.email)).join(", ")} (połącz ponownie w pasku u góry).</div>`:"";
+  const cands=F&&F.candidates||[];
+  const opts=cands.map((x,i)=>`<button class="btn ghost convopt${c&&c.threadId===x.threadId&&c.account===x.account?" on":""}" data-pick="${i}">„${esc(x.subject)}” · ${esc(x.account)} · ${esc(fmtWhen(x.lastAt))}${x.lastFromClient?" · ostatnia od klienta":""}</button>`).join("");
+  const more=F&&!F.busy&&!F.error?`<details${!c?" open":""}><summary>Zmień rozmowę lub skrzynkę</summary>${opts}
+    <div class="srvrow"><span>Nowa wiadomość z:</span><select data-conv="new" aria-label="Skrzynka dla nowej wiadomości"><option value="">wybierz skrzynkę</option>${ok.map(a=>`<option${c&&!c.threadId&&c.account===a.email?" selected":""}>${esc(a.email)}</option>`).join("")}</select>
+    <button class="minibtn" data-conv="find">Szukaj ponownie</button></div></details>`:"";
+  const again=c&&!F?` <button class="minibtn" data-conv="find">Zmień albo szukaj ponownie</button>`:"";
+  return `<div class="conv">${h}${again}${errs}${more}</div>`;
+}
+function bindConv(root){
+  root.querySelectorAll('[data-conv="find"]').forEach(b=>b.onclick=()=>{FOUND=null;findConv(false);});
+  root.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{ST.conv=convOf(FOUND.candidates[+b.dataset.pick],FOUND.mode);if(PAK)PAK.draft=null;render();});
+  root.querySelectorAll('[data-conv="new"]').forEach(sel=>sel.onchange=()=>{if(!sel.value)return;ST.conv={email:curMail(),account:sel.value,threadId:null};if(PAK)PAK.draft=null;render();});
+}
 function b64OfBytes(u){let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(s);}
+async function gmailDraft(subject,body,files){
+  const c=ST.conv;
+  if(!convReady())throw new Error("najpierw wybierz rozmowę albo skrzynkę");
+  if(/\[uzupełnij:/.test(body+(c.threadId?"":subject)))throw new Error("w treści albo temacie są puste pola [uzupełnij: …]");
+  const attachments=await Promise.all(files.map(async f=>({name:f.name,type:f.type,b64:b64OfBytes(new Uint8Array(await f.arrayBuffer()))})));
+  const r=c.threadId
+    ?await apiCall("gmail/reply-draft",{method:"POST",body:JSON.stringify({account:c.account,threadId:c.threadId,body,attachments})})
+    :await apiCall("gmail/new-draft",{method:"POST",body:JSON.stringify({account:c.account,to:c.email,subject,body,attachments})});
+  if(r.body.error==="gmail_reconnect")markReconnect([{email:c.account,code:"gmail_reconnect"}]);
+  if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
+  return r.body;
+}
 async function gmailDraftPak(btn){
   btn.disabled=true;btn.textContent="⏳ Tworzę szkic…";
-  try{
-    const attachments=await Promise.all(PAK.files.map(async f=>({name:f.name,type:f.type,b64:b64OfBytes(new Uint8Array(await f.arrayBuffer()))})));
-    const r=await apiCall("gmail/draft",{method:"POST",body:JSON.stringify({to:PAK.to,subject:PAK.subject,body:PAK.body,attachments})});
-    if(r.body.error==="gmail_reconnect"){SRV.gmail.connected=false;renderSrv();}
-    if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
-    PAK.draft=r.body.url;toast("Szkic gotowy w Gmailu");
-  }catch(e){alert("Szkic nie powstał: "+e.message);}
+  try{PAK.draft=await gmailDraft(PAK.subject,PAK.body,PAK.files);toast("Szkic gotowy w Gmailu");}
+  catch(e){alert("Szkic nie powstał: "+e.message);}
+  render();
+}
+// kolejne maile: rachunek końcowy z PDF-em, reszta bez załączników
+async function mailDraft(k,btn){
+  const d=data(),r=CUR[k],need=k==="mFinal"&&d.toPay>0?["r2"]:[];
+  if(need.length&&!d.approved&&!d.test){alert("Wzór dokumentów nie jest zatwierdzony (sekcja 0). Poza trybem testowym szkicu z PDF-em nie tworzę.");return;}
+  btn.disabled=true;btn.textContent="⏳ Tworzę szkic…";
+  try{const files=[];for(const x of need)files.push(await pdfFile(x));
+    const out=await gmailDraft(r.subject,r.body,files);
+    DRAFTS[k]={...out,key:r.body,at:new Date().toLocaleString("pl-PL",{timeStyle:"short"})};toast("Szkic gotowy w Gmailu");}
+  catch(e){alert("Szkic nie powstał: "+e.message);}
   render();
 }
 

@@ -4,7 +4,7 @@ Generator pakietu dokumentów zamknięcia klienta dla Astrix Web: maile na każd
 
 Działa jako jeden plik `index.html` w dwóch trybach:
 - **GitHub Pages (obecnie)**: wszystko lokalnie w przeglądarce (localStorage), nic nie trafia do repozytorium.
-- **Cloudflare (Etap C, w przygotowaniu)**: ta sama strona plus Worker z logowaniem Cloudflare Access, wspólną historią telefonu i komputera (baza D1), numeracją AW/RRRRMMDD/NN bez duplikatów i szkicami w Gmailu z PDF-ami. Konta i uruchomienie krok po kroku: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md). Kod: `worker/`, baza: `migrations/`, testy: `npm test`.
+- **Cloudflare (Etap C)**: ta sama strona plus Worker z logowaniem Cloudflare Access, wspólną historią telefonu i komputera (baza D1), numeracją AW/RRRRMMDD/NN bez duplikatów i szkicami odpowiedzi w Gmailu z PDF-ami: apka szuka rozmowy z klientem w kilku skrzynkach Workspace i tworzy szkic w tym samym wątku, nigdy nie wysyła sama. Konta i uruchomienie krok po kroku: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md). Kod: `worker/`, baza: `migrations/`, testy: `npm test`.
 
 Dane firmy po NIP pobiera przycisk przy polu NIP z Wykazu podatników VAT Ministerstwa Finansów (bez klucza, w obu trybach).
 
