@@ -124,6 +124,10 @@
   .doc small{color:#555;font-size:10.5px}
   .doc .alert{border:1px solid #c0392b;background:#fdecea;padding:6px 8px;font-size:12px}
   .hint{color:var(--mut);font-size:12px;margin:2px 0 0}
+  .pak ol{margin:6px 0 10px;padding-left:20px;font-size:14px}
+  .pak .stale{background:#2a1b1b;border:1px solid var(--danger);color:#ffd9d6;padding:8px 10px;border-radius:8px;font-size:13px;margin:8px 0}
+  .pak .ready{margin:8px 0}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
     background:var(--good);color:#06281c;padding:10px 18px;border-radius:999px;
     font-weight:600;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
@@ -364,6 +368,7 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
   <div class="tabs" id="tabs">
     <div class="grp"><span>Przed decyzją</span><div class="tab" data-k="cta">💬 CTA sprzedażowe</div></div>
     <div class="grp"><span>Start</span>
+      <div class="tab" data-k="pak">📦 Pakiet startowy</div>
       <div class="tab active" data-k="mail1">📧 Mail startowy</div>
       <div class="tab" data-k="umowa">📄 Umowa</div>
       <div class="tab" data-k="r1">🧾 Zaliczka</div></div>
@@ -381,6 +386,7 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
   </div>
 
   <div class="out" data-k="cta"></div>
+  <div class="out" data-k="pak"></div>
   <div class="out active" data-k="mail1"></div>
   <div class="out" data-k="umowa"></div>
   <div class="out" data-k="r1"></div>
@@ -853,7 +859,7 @@ function T_zaliczka(d){
       </div>
       <table>
         <tr><th>Lp.</th><th>Tytuł</th><th>Wartość</th></tr>
-        <tr><td>1</td><td>Zaliczka (${String(d.pct)}% wynagrodzenia) na poczet przeprojektowania i wdrożenia karty produktu w sklepie ${d.cSite}, zgodnie z §3 umowy o dzieło z dnia ${d.date}.</td><td class="num">${money(d.adv)}</td></tr>
+        <tr><td>1</td><td>Zaliczka (${String(d.pct)}% wynagrodzenia) na poczet przeprojektowania i wdrożenia karty produktu w sklepie ${d.cSite}, zgodnie z §3 umowy o dzieło z dnia ${d.date}</td><td class="num">${money(d.adv)}</td></tr>
       </table>
       <p class="tot">Razem: ${money(d.adv)}</p>
       <p><b>Słownie:</b> ${slownie(d.adv)}</p>
@@ -895,7 +901,7 @@ function T_r2(d){
       <div><b>Wystawca</b><br>${d.wName}<br>${d.wAddr}${d.wPesel?H`<br>PESEL: ${d.wPesel}`:H``}</div>
       <div><b>Nabywca</b><br>${d.cName}<br>${d.cAddr}${d.cNip?H`<br>NIP: ${d.cNip}`:H``}${d.cRegon?H`<br>REGON: ${d.cRegon}`:H``}</div>
     </div>
-    <p>Końcowa część wynagrodzenia za przeprojektowanie i wdrożenie karty produktu w sklepie ${d.cSite}, zgodnie z §3 umowy o dzieło z dnia ${d.date}.</p>
+    <p>Końcowa część wynagrodzenia za przeprojektowanie i wdrożenie karty produktu w sklepie ${d.cSite}, zgodnie z §3 umowy o dzieło z dnia ${d.date}</p>
     <table>
       <tr><td>Wartość projektu</td><td class="num">${money(d.total)}</td></tr>
       ${d.cut?H`<tr><td>Obniżenie wynagrodzenia (§2 ust. 4): ${String(d.delayDays)} dni × ${money(d.g.delay*100)}</td><td class="num">-${money(d.cut)}</td></tr>
@@ -1034,11 +1040,159 @@ function render(){
     const el=document.querySelector(`.out[data-k="${k}"]`);
     const acts=r.mail
       ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`
-      :`<button class="btn" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj / PDF</button>`;
+      :`<button class="btn" onclick="downloadK('${k}',this)">⬇️ Pobierz PDF</button><button class="btn ghost" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj</button>`;
     el.innerHTML=`<div class="acts">${acts}</div>${r.file?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
   });
   renderCta(d);
+  renderPak(d);
   save();
+}
+
+// ---------- PDF (pdfmake, generowany lokalnie w przeglądarce) ----------
+let PDFLIB=null;
+function loadPdf(){
+  if(PDFLIB)return PDFLIB;
+  PDFLIB=new Promise((res,rej)=>{
+    const s=document.createElement("script");s.src="vendor/pdfmake-0.3.16.min.js";
+    s.onload=()=>{
+      const base=new URL("vendor/fonts/",location.href).href;
+      pdfMake.addFonts({Tinos:{normal:base+"Tinos-Regular.ttf",bold:base+"Tinos-Bold.ttf",
+        italics:base+"Tinos-Regular.ttf",bolditalics:base+"Tinos-Bold.ttf"}});
+      pdfMake.setUrlAccessPolicy(u=>u.startsWith(base));
+      res(pdfMake);
+    };
+    s.onerror=()=>{PDFLIB=null;rej(new Error("Nie udało się wczytać biblioteki PDF. Sprawdź internet."));};
+    document.head.append(s);
+  });
+  return PDFLIB;
+}
+function runs(node,st={}){
+  const out=[];
+  node.childNodes.forEach(n=>{
+    if(n.nodeType===3){const t=n.textContent.replace(/[ \t\r\n]+/g," ");if(t)out.push({text:t,...st});}
+    else if(n.nodeName==="BR")out.push({text:"\n",...st});
+    else if(n.nodeName==="B"||n.nodeName==="STRONG")out.push(...runs(n,{...st,bold:true}));
+    else if(n.classList&&n.classList.contains("miss"))out.push(...runs(n,{...st,color:"#a40000",decoration:"underline"}));
+    else if(n.nodeName==="SMALL")out.push(...runs(n,{...st,fontSize:8.5,color:"#555555"}));
+    else out.push(...runs(n,st));
+  });
+  return out;
+}
+function trimRuns(r){
+  r=r.map(x=>({...x}));
+  if(r.length){r[0].text=r[0].text.replace(/^ +/,"");r[r.length-1].text=r[r.length-1].text.replace(/ +$/,"");}
+  r.forEach((x,i)=>{if(x.text==="\n"&&r[i+1])r[i+1].text=r[i+1].text.replace(/^ +/,"");});
+  return r.filter(x=>x.text!=="");
+}
+function sigLine(label){return {stack:[{canvas:[{type:"line",x1:0,y1:0,x2:200,y2:0,lineWidth:0.7}]},{text:label,fontSize:8.5,color:"#444444",margin:[0,3,0,0]}]};}
+function pdfNodes(el){
+  const out=[];
+  [...el.children].forEach(ch=>{
+    const c=ch.classList,tag=ch.nodeName;
+    if(c.contains("wm"))out.push({table:{widths:["*"],body:[[{text:ch.textContent.trim(),alignment:"center",bold:true,color:"#c0392b",fontSize:9,characterSpacing:1,margin:[0,2,0,2]}]]},
+      layout:{hLineColor:()=>"#c0392b",vLineColor:()=>"#c0392b",hLineWidth:()=>1.5,vLineWidth:()=>1.5},margin:[0,0,0,10]});
+    else if(tag==="H2")out.push({text:trimRuns(runs(ch)),style:"h2"});
+    else if(tag==="H3")out.push({text:trimRuns(runs(ch)),style:"h3",headlineLevel:1});
+    else if(tag==="P")out.push({text:trimRuns(runs(ch)),style:c.contains("docsub")?"docsub":c.contains("tot")?"tot":c.contains("alert")?"alert":"p"});
+    else if(tag==="OL"||tag==="UL"){const items=[...ch.children].map(li=>({text:trimRuns(runs(li)),margin:[0,1,0,2]}));
+      out.push(tag==="OL"?{ol:items,style:"list"}:{ul:items,style:"list"});}
+    else if(tag==="TABLE"){
+      const rows=[...ch.querySelectorAll("tr")].map(tr=>[...tr.children].map(td=>{const th=td.nodeName==="TH";
+        return {text:trimRuns(runs(td)),bold:th,color:th?"#ffffff":"#1a1a1a",fillColor:th?"#4a2f3a":null,
+          alignment:td.classList.contains("num")?"right":"left"};}));
+      const n=Math.max(...rows.map(r=>r.length));
+      out.push({table:{widths:n===3?["auto","*","auto"]:["*","auto"],body:rows,dontBreakRows:true},
+        layout:{hLineColor:()=>"#bbbbbb",vLineColor:()=>"#bbbbbb",paddingTop:()=>4,paddingBottom:()=>4},margin:[0,6,0,6],fontSize:9.5});
+    }
+    else if(c.contains("party"))out.push({columns:[...ch.children].map(d=>({text:trimRuns(runs(d)),fontSize:10})),columnGap:20,margin:[0,6,0,8]});
+    else if(c.contains("sig"))out.push({columns:[...ch.children].map(d=>sigLine(d.textContent.trim())),columnGap:40,margin:[0,34,0,0],unbreakable:true});
+    else if(c.contains("annex"))out.push({stack:pdfNodes(ch),pageBreak:"before"});
+    else if(tag==="DIV")out.push(...pdfNodes(ch));
+  });
+  return out;
+}
+function docDef(html,title){
+  const box=document.createElement("div");box.innerHTML=html;
+  const wmEl=box.querySelector(".wm");const wmTxt=wmEl?wmEl.textContent.trim():"";
+  return {
+    pageSize:"A4",pageMargins:[45,45,45,50],
+    info:{title,creator:"Astrix Closer"},
+    defaultStyle:{font:"Tinos",fontSize:10.5,lineHeight:1.2},
+    styles:{h2:{fontSize:14,bold:true,alignment:"center",margin:[0,0,0,2]},
+      docsub:{fontSize:8.5,color:"#555555",alignment:"center",margin:[0,0,0,10]},
+      h3:{fontSize:11.5,bold:true,margin:[0,10,0,4]},p:{margin:[0,3,0,3]},
+      tot:{alignment:"right",bold:true,fontSize:12,margin:[0,6,0,6]},
+      alert:{color:"#a40000",margin:[0,6,0,6]},list:{margin:[0,2,0,4]}},
+    content:pdfNodes(box),
+    footer:(cur,count)=>({text:(wmTxt?wmTxt+"   ·   ":"")+cur+" / "+count,alignment:"center",fontSize:8,color:wmTxt?"#c0392b":"#777777",margin:[0,18,0,0]}),
+    pageBreakBefore:(node,{getFollowingNodesOnPage})=>node.headlineLevel===1&&getFollowingNodesOnPage().length===0
+  };
+}
+async function pdfFile(k){
+  const r=CUR[k];const pm=await loadPdf();
+  const blob=await pm.createPdf(docDef(r.html,r.file)).getBlob();
+  return new File([blob],r.file+".pdf",{type:"application/pdf"});
+}
+function saveFile(f){
+  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+async function downloadK(k,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent="⏳ Tworzę PDF...";
+  try{saveFile(await pdfFile(k));toast("PDF gotowy");}
+  catch(e){alert(e.message);}
+  finally{btn.disabled=false;btn.textContent=old;}
+}
+
+// ---------- pakiet startowy ----------
+let PAK=null;
+function pakKey(){return [CUR.mail1.text,CUR.umowa.html,CUR.r1.html].join("\u0000");}
+function pakBlock(d){
+  const errs=checks(d).filter(x=>x[0]==="err");
+  if(d.test)return "";
+  if(!d.approved)return "Wzór umowy i dokumentów nie jest zatwierdzony (sekcja 0). Poza trybem testowym pakietu nie da się przygotować.";
+  if(errs.length)return "Najpierw popraw błędy z „Kontroli przed wysyłką” ("+errs.length+").";
+  return "";
+}
+function renderPak(d){
+  const el=document.querySelector('.out[data-k="pak"]');
+  const block=pakBlock(d),stale=PAK&&PAK.key!==pakKey();
+  const canShare=PAK&&!stale&&navigator.canShare&&navigator.canShare({files:PAK.files});
+  el.innerHTML=`<div class="pak">
+    <p class="hint" style="margin:0 0 6px">Jeden przycisk przygotowuje komplet na start, z tych samych danych:</p>
+    <ol><li>Mail startowy: ${esc(CUR.mail1.subject)}</li><li>${esc(CUR.umowa.file)}.pdf (umowa z Załącznikiem nr 1)</li><li>${esc(CUR.r1.file)}.pdf</li></ol>
+    <p class="hint">Nic się nie wysyła samo. Na telefonie „Udostępnij” otworzy menu, w którym wybierasz Gmaila albo Pocztę: załączniki i treść trafią do nowej wiadomości, którą sprawdzasz i wysyłasz sam.</p>
+    ${block?`<div class="ready no">${esc(block)}</div>`:""}
+    ${stale?`<div class="stale">Dane zmieniły się po przygotowaniu pakietu (${PAK.at}). Przygotuj go ponownie, żeby nie wysłać starej wersji.</div>`:""}
+    ${PAK&&!stale?`<div class="ready ok">Pakiet przygotowany ${PAK.at}.</div>`:""}
+    <div class="acts">
+      <button class="btn" id="pakMake" ${block?"disabled":""}>📦 ${PAK?"Przygotuj ponownie":"Przygotuj pakiet"}</button>
+      ${canShare?`<button class="btn ok" id="pakShare">📤 Udostępnij (Gmail, Poczta)</button>`:""}
+      ${PAK&&!stale?`<button class="btn ghost" id="pakDl">⬇️ Pobierz oba PDF-y</button>`:""}
+    </div>
+    <div class="acts">
+      <button class="btn ghost" onclick="copyK('mail1','subject')">📋 Kopiuj temat</button>
+      <button class="btn ghost" onclick="copyK('mail1','body')">📋 Kopiuj treść</button>
+    </div>
+  </div>`;
+  $("pakMake").onclick=makePak;
+  if($("pakShare"))$("pakShare").onclick=sharePak;
+  if($("pakDl"))$("pakDl").onclick=()=>{PAK.files.forEach((f,i)=>setTimeout(()=>saveFile(f),i*400));};
+}
+async function makePak(){
+  const b=$("pakMake");b.disabled=true;b.textContent="⏳ Tworzę PDF-y...";
+  try{
+    const key=pakKey();
+    const files=[await pdfFile("umowa"),await pdfFile("r1")];
+    PAK={key,files,subject:CUR.mail1.subject,body:CUR.mail1.body,
+      at:new Date().toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"})};
+    if(!ST.chk.c_pack){ST.chk.c_pack=new Date().toISOString();buildChk();}
+    render();toast("Pakiet gotowy");
+  }catch(e){alert(e.message);render();}
+}
+async function sharePak(){
+  try{await navigator.share({files:PAK.files,title:PAK.subject,text:PAK.body});}
+  catch(e){if(e.name!=="AbortError")alert("Udostępnianie nie zadziałało: "+e.message+". Użyj „Pobierz oba PDF-y”.");}
 }
 
 // ---------- akcje ----------
