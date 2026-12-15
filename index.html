@@ -2,9 +2,7 @@
 <html lang="pl">
 <head>
 <script>
-// Omija cache GitHub Pages: przy kazdym otwarciu bez znacznika "v" doklejany jest
-// nowy znacznik czasu i strona laduje sie ponownie pod "nowym" adresem, przez co
-// serwer zawsze oddaje najswiezsza wersje zamiast wersji z cache.
+// Omija cache GitHub Pages: bez parametru "v" dokleja znacznik czasu i laduje strone ponownie.
 (function(){
   var p = new URLSearchParams(location.search);
   if(!p.has('v')){
@@ -38,9 +36,14 @@
   .wrap{max-width:820px;margin:0 auto;padding:16px}
   h1{font-size:19px;margin:4px 0 2px}
   .sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+  .head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .head .btns{display:flex;gap:6px;flex-wrap:wrap}
   .warnbar{background:#2a1b1b;border:1px solid var(--danger);color:#ffd9d6;
     padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px}
   .warnbar b{color:#fff}
+  .infobar{background:#2a2414;border:1px solid var(--warn);color:#fbe7c0;
+    padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px}
+  .infobar b{color:#fff}
   details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
   summary{cursor:pointer;padding:13px 14px;font-weight:600;font-size:15px;list-style:none;
     display:flex;justify-content:space-between;align-items:center}
@@ -49,189 +52,343 @@
   details[open] summary .chev{transform:rotate(90deg)}
   .body{padding:4px 14px 14px}
   label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
+  label.inl{display:flex;gap:8px;align-items:flex-start;color:var(--txt);font-size:14px;margin:10px 0 0}
+  label.inl input{width:auto;margin-top:3px}
   input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
     color:var(--txt);border-radius:8px;padding:10px;font-size:15px;font-family:inherit}
   textarea{min-height:96px;resize:vertical;line-height:1.45}
+  h4{font-size:13px;margin:16px 0 2px;color:var(--acc)}
   .row{display:flex;gap:10px;flex-wrap:wrap}
   .row>div{flex:1;min-width:140px}
+  .fieldst{font-size:12px;margin-top:3px;min-height:16px}
+  .fieldst.ok{color:var(--good)} .fieldst.err{color:var(--danger)}
   .calc{background:var(--panel2);border:1px dashed var(--line);border-radius:8px;
     padding:8px 10px;margin-top:10px;font-size:13px;color:var(--mut)}
   .calc b{color:var(--good)}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 10px}
+  .items .it{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+  .items .it input{width:auto;margin-top:12px}
+  .items .it textarea{min-height:0;height:auto;font-size:14px;padding:8px}
+  .items .it.off textarea{opacity:.45}
+  .minibtn{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:8px;
+    padding:6px 10px;font-size:12.5px;cursor:pointer;margin-top:8px}
+  .chk{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .chk input{width:auto}
+  .chk .ts{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap}
+  .ready{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:13px}
+  .ready.ok{background:#14301f;color:#bff3d6} .ready.no{background:#2a1b1b;color:#ffd9d6}
+  .issues{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:13px}
+  .issues b{font-size:13.5px}
+  .issues ul{margin:6px 0 0;padding-left:18px}
+  .issues li.err{color:#ffb4b0} .issues li.warn{color:#fbe0a8}
+  .tabs{margin:18px 0 10px}
+  .grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+  .grp>span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;min-width:86px}
+  @media (max-width:560px){.grp>span{flex-basis:100%;margin-top:4px}}
   .tab{background:var(--panel);border:1px solid var(--line);color:var(--mut);
     padding:8px 11px;border-radius:999px;font-size:12.5px;cursor:pointer;white-space:nowrap}
   .tab.active{background:var(--acc2);border-color:var(--acc2);color:#fff;font-weight:600}
   .out{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:none}
   .out.active{display:block}
   .out .acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .out .note{font-size:12.5px;color:var(--warn);margin:0 0 10px}
   .btn{background:var(--acc2);color:#fff;border:none;border-radius:8px;padding:9px 14px;
     font-size:13.5px;font-weight:600;cursor:pointer}
   .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
   .btn.ok{background:var(--good);color:#06281c}
   .preview{background:#fff;color:#1a1a1a;border-radius:8px;padding:18px;font-size:13px;line-height:1.55}
   .preview.mail{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;white-space:pre-wrap}
+  .miss{background:#ffe1e1;color:#a40000;border-radius:3px;padding:0 2px}
+  .wm{border:2px solid #c0392b;color:#c0392b;text-align:center;font-family:Arial,sans-serif;
+    font-weight:bold;font-size:12px;letter-spacing:.08em;padding:4px;margin:0 0 12px}
   .doc{font-family:Georgia,"Times New Roman",serif}
   .doc h2{font-size:16px;text-align:center;margin:0 0 2px}
   .doc .docsub{text-align:center;color:#555;font-size:11px;margin:0 0 14px}
   .doc h3{font-size:13.5px;margin:16px 0 4px;border-bottom:1px solid #ddd;padding-bottom:2px}
   .doc p{margin:6px 0}
-  .doc ul{margin:6px 0;padding-left:20px}
+  .doc ul,.doc ol{margin:6px 0;padding-left:20px}
+  .doc ol li{margin:3px 0}
   .doc .party{display:flex;gap:20px;flex-wrap:wrap;margin:10px 0}
   .doc .party>div{flex:1;min-width:180px}
   .doc table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12px}
   .doc th,.doc td{border:1px solid #bbb;padding:6px;text-align:left;vertical-align:top}
   .doc th{background:#4a2f3a;color:#fff}
+  .doc td.num{text-align:right;white-space:nowrap}
   .doc .tot{text-align:right;font-weight:bold;font-size:14px;margin:8px 0}
   .doc .sig{display:flex;gap:40px;margin-top:34px}
   .doc .sig>div{flex:1;border-top:1px solid #333;padding-top:4px;font-size:11px;color:#444}
   .doc small{color:#555;font-size:10.5px}
+  .doc .alert{border:1px solid #c0392b;background:#fdecea;padding:6px 8px;font-size:12px}
   .hint{color:var(--mut);font-size:12px;margin:2px 0 0}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
     background:var(--good);color:#06281c;padding:10px 18px;border-radius:999px;
     font-weight:600;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
   .toast.show{opacity:1}
+  #printArea{display:none;background:#fff;color:#000}
+  @page{size:A4;margin:16mm 15mm}
   @media print{
-    body{background:#fff}
+    body{background:#fff;padding:0}
     body.printing .wrap{display:none}
-    #printArea{display:none}
-    body.printing #printArea{display:block;color:#000}
-    body.printing #printArea .preview{border:none;padding:0}
+    body.printing #printArea{display:block}
+    body.printing #printArea .preview{border:none;padding:0;border-radius:0;font-size:11.5pt}
+    .doc h2,.doc h3{break-after:avoid}
+    .doc p,.doc li,.doc tr,.doc .sig,.doc .party{break-inside:avoid}
+    .doc .annex{break-before:page}
+    .miss{background:none;color:#a40000;text-decoration:underline}
   }
-  #printArea{display:none;padding:24px;background:#fff;color:#000}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="row" style="align-items:center">
+  <div class="head">
     <div>
       <h1>Generator zamknięcia klienta</h1>
-      <p class="sub">Astrix Web · wpisz dane raz, skopiuj / zapisz PDF, wyślij z telefonu</p>
+      <p class="sub">Astrix Web · jeden formularz, cały pakiet dokumentów</p>
     </div>
-    <div style="text-align:right">
-      <button class="btn ghost" onclick="resetAll()" style="white-space:nowrap">🗑️ Wyczyść zapisane dane</button>
+    <div class="btns">
+      <button class="btn" onclick="newClient()">➕ Nowy klient</button>
+      <button class="btn ghost" onclick="resetAll()">🗑️ Wyczyść wszystko</button>
     </div>
   </div>
 
   <div class="warnbar">
-    <b>Prywatne.</b> Ten generator zawiera Twój PESEL i numer konta. Nie udostępniaj linku do niego nikomu. Jeśli wolisz, wyczyść pole PESEL w „Moje dane", reszta i tak zadziała.
+    <b>Prywatne.</b> Twoje dane (PESEL, numer konta, adres) i dane klientów zapisują się tylko w tej przeglądarce, na tym urządzeniu. Nie trafiają do repozytorium.
   </div>
+  <div class="infobar" id="draftBar"></div>
 
-  <!-- MOJE DANE -->
+  <!-- 0 · USTAWIENIA -->
+  <details>
+    <summary><span>0 · Oferta i ustawienia dokumentów</span><span class="chev">›</span></summary>
+    <div class="body">
+      <label class="inl"><input type="checkbox" class="f" id="sTest" checked> Tryb testowy (znak „TEST” na dokumentach i w temacie maili)</label>
+      <label class="inl"><input type="checkbox" class="f" id="sApproved"> Wzór umowy i dokumentów rozliczeniowych zatwierdzony przez prawnika i księgową</label>
+      <p class="hint">Dopóki to pole jest odznaczone, każdy dokument ma znak „WZÓR ROBOCZY, NIE DO WYSYŁKI”. Zaznacz dopiero po konsultacji.</p>
+
+      <h4>Gwarancje i terminy (jedno źródło dla maili i umowy)</h4>
+      <div class="row">
+        <div><label>Obniżka za dzień opóźnienia (zł)</label><input class="f" id="gDelay" type="number" value="100"></div>
+        <div><label>Status prac co (godzin)</label><input class="f" id="gStatus" type="number" value="48"></div>
+        <div><label>Poprawki od publikacji (dni)</label><input class="f" id="gFix" type="number" value="14"></div>
+      </div>
+      <div class="row">
+        <div><label>Termin zaliczki (dni od podpisania)</label><input class="f" id="gAdvDays" type="number" value="3"></div>
+        <div><label>Czas na uwagi do podglądu (dni robocze)</label><input class="f" id="gAcceptDays" type="number" value="3"></div>
+        <div><label>Płatność końcowa (dni od odbioru)</label><input class="f" id="gPayDays" type="number" value="7"></div>
+      </div>
+
+      <h4>Dokumenty i wysyłka</h4>
+      <label>Dokument przy zaliczce</label>
+      <select class="f" id="sAdvDoc">
+        <option value="info">Informacja o płatności zaliczki (bez numeru, nie jest dokumentem księgowym)</option>
+        <option value="rachunek">Rachunek zaliczkowy (z numerem)</option>
+      </select>
+      <label>Sposób podpisania umowy (zdanie w mailu startowym)</label>
+      <select class="f" id="sSign">
+        <option value="qes">Kopia w załączniku, link do podpisu elektronicznego osobno</option>
+        <option value="attach">Umowa w załączniku, do podpisu</option>
+      </select>
+      <label class="inl"><input type="checkbox" class="f" id="sGtm" checked> Komponenty wdrażam przez Google Tag Manager</label>
+      <label>Link do instrukcji nadania dostępu (opcjonalnie, tylko sprawdzona instrukcja)</label>
+      <input class="f" id="sAccessLink" placeholder="puste = w mailu zdanie „podeślę Ci krótką instrukcję”">
+      <label>Stopka podatkowa dokumentów rozliczeniowych</label>
+      <textarea class="f" id="sTaxFooter" style="min-height:70px" placeholder="Puste do czasu konsultacji z księgową. Wpisz tu dokładnie tę treść, którą zatwierdzi."></textarea>
+    </div>
+  </details>
+
+  <!-- 1 · MOJE DANE -->
   <details>
     <summary><span>1 · Moje dane (stałe)</span><span class="chev">›</span></summary>
     <div class="body">
       <label>Imię i nazwisko (Wykonawca)</label>
-      <input id="wName" value="Kacper Banach">
+      <input class="f" id="wName" value="Kacper Banach">
       <div class="row">
-        <div><label>Adres</label><input id="wAddr" value="Gnojewo, 82-213, woj. pomorskie"></div>
-        <div><label>Miejsce wystawienia</label><input id="wCity" value="Gnojewo"></div>
+        <div><label>Adres zamieszkania</label><input class="f" id="wAddr" placeholder="wpisz raz, zapisze się lokalnie"></div>
+        <div><label>Miejsce wystawienia dokumentów</label><input class="f" id="wCity" placeholder="miejscowość"></div>
       </div>
       <div class="row">
-        <div><label>PESEL</label><input id="wPesel" value=""></div>
-        <div><label>Nr konta</label><input id="wBank" value=""></div>
+        <div><label>PESEL (opcjonalnie)</label><input class="f" id="wPesel" inputmode="numeric" placeholder="puste = pomijany w dokumentach"></div>
+        <div><label>Nr konta</label><input class="f" id="wBank" inputmode="numeric" placeholder="26 cyfr, ze spacjami lub bez"><div class="fieldst" id="stBank"></div></div>
       </div>
-      <div class="row">
-        <div><label>E-mail</label><input id="wMail" value="kacper@astrixweb.com"></div>
-        <div><label>Strona / portfolio</label><input id="wWeb" value="kacperb.framer.website"></div>
-      </div>
+      <label>E-mail</label>
+      <input class="f" id="wMail" value="kacper@astrixweb.com">
     </div>
   </details>
 
-  <!-- DANE KLIENTA -->
+  <!-- 2 · DANE KLIENTA -->
   <details open>
     <summary><span>2 · Dane klienta</span><span class="chev">›</span></summary>
     <div class="body">
-      <label>Imię (do maila, np. Ania)</label>
-      <input id="cFirst" placeholder="np. Ania">
-      <label>Pełna nazwa (Zamawiający, jak w CEIDG)</label>
-      <input id="cName" placeholder="np. Jan Kowalski Sklep XYZ">
+      <label>Marka (temat maila, nazwy plików)</label>
+      <input class="f cl" id="cBrand" placeholder="np. Butik Luna">
       <div class="row">
-        <div><label>NIP</label><input id="cNip" placeholder="np. 1234567890"></div>
-        <div><label>REGON</label><input id="cRegon" placeholder="np. 123456789"></div>
+        <div style="flex:0 0 120px;min-width:110px"><label>Powitanie</label>
+          <select class="f" id="cHello"><option>Hej</option><option>Cześć</option></select></div>
+        <div><label>Imię w powitaniu, tak jak chcesz napisać</label><input class="f cl" id="cFirst" placeholder="np. Aniu (puste = samo powitanie)"></div>
       </div>
-      <label>Adres siedziby</label>
-      <input id="cAddr" placeholder="np. ul. Przykładowa 1, 00-000 Miasto">
+      <label>Pełna nazwa prawna Zamawiającego (jak w CEIDG / KRS)</label>
+      <input class="f cl" id="cName" placeholder="np. Anna Nowak Butik Luna">
       <div class="row">
-        <div><label>E-mail klienta</label><input id="cMail" placeholder="np. kontakt@sklep.pl"></div>
-        <div><label>Adres sklepu / strony</label><input id="cSite" placeholder="np. https://sklep.pl"></div>
+        <div><label>NIP</label><input class="f cl" id="cNip" inputmode="numeric" placeholder="10 cyfr"><div class="fieldst" id="stNip"></div></div>
+        <div><label>REGON</label><input class="f cl" id="cRegon" inputmode="numeric" placeholder="9 lub 14 cyfr"><div class="fieldst" id="stRegon"></div></div>
+      </div>
+      <label>Adres siedziby / wykonywania działalności</label>
+      <input class="f cl" id="cAddr" placeholder="np. ul. Przykładowa 1, 00-000 Miasto">
+      <label>Reprezentacja (tylko spółki, np. „Jan Kowalski, Prezes Zarządu”)</label>
+      <input class="f cl" id="cRep" placeholder="puste przy jednoosobowej działalności">
+      <div class="row">
+        <div><label>E-mail klienta</label><input class="f cl" id="cMail" type="email" placeholder="np. kontakt@sklep.pl"><div class="fieldst" id="stMail"></div></div>
+        <div><label>Adres sklepu</label><input class="f cl" id="cSite" placeholder="np. https://sklep.pl"></div>
       </div>
       <div class="row">
-        <div><label>Miejscowość zawarcia umowy</label><input id="cPlace" placeholder="np. miasto klienta"></div>
-        <div><label>Platforma</label><input id="cPlat" value="Shoper"></div>
+        <div><label>Miejscowość zawarcia umowy (opcjonalnie)</label><input class="f cl" id="cPlace" placeholder="puste = pomijana"></div>
+        <div><label>Platforma</label><input class="f cl" id="cPlat" value="Shoper" list="plats"></div>
       </div>
-      <p class="hint">Jeśli klient to osoba fizyczna bez firmy: wpisz imię i nazwisko, zostaw NIP/REGON puste (umowa dalej działa, zmienia się tylko rozliczenie podatku, patrz notka pod generatorem).</p>
+      <datalist id="plats"><option>Shoper</option><option>Shopify</option><option>PrestaShop</option><option>WooCommerce</option><option>IdoSell</option></datalist>
+      <div class="row">
+        <div><label>Klient ma Google Analytics 4?</label>
+          <select class="f cl" id="cGa4"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
+        <div><label>Klient ma Google Tag Manager?</label>
+          <select class="f cl" id="cGtm"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
+      </div>
     </div>
   </details>
 
-  <!-- DEAL -->
+  <!-- 3 · WARUNKI I ZAKRES -->
   <details open>
-    <summary><span>3 · Warunki zlecenia</span><span class="chev">›</span></summary>
+    <summary><span>3 · Warunki i zakres</span><span class="chev">›</span></summary>
     <div class="body">
       <div class="row">
-        <div><label>Data zawarcia umowy</label><input id="dDate" type="date"></div>
-        <div><label>Kwota całkowita (zł)</label><input id="dTotal" type="number" value="1600"></div>
+        <div><label>Data umowy</label><input class="f cl" id="dDate" type="date"></div>
+        <div><label>Wynagrodzenie całkowite (zł)</label><input class="f cl" id="dTotal" inputmode="decimal" value="1600"></div>
       </div>
       <div class="row">
-        <div><label>Zaliczka (%)</label><input id="dAdvPct" type="number" value="50"></div>
-        <div><label>Termin realizacji (dni robocze)</label><input id="dDays" type="number" value="10"></div>
-      </div>
-      <div class="row">
-        <div><label>Data publikacji (opcjonalnie)</label><input id="dPub" type="date"></div>
-        <div><label>Tygodnie poprawek</label><input id="dFix" type="number" value="2"></div>
-      </div>
-      <div class="row">
-        <div><label>Nr rachunku zaliczkowego</label><input id="dInv1" placeholder="1/2026"></div>
-        <div><label>Nr rachunku końcowego</label><input id="dInv2" placeholder="2/2026"></div>
+        <div><label>Zaliczka (%)</label><input class="f cl" id="dAdvPct" type="number" value="50"></div>
+        <div><label>Termin realizacji (dni robocze)</label><input class="f cl" id="dDays" type="number" value="10"></div>
       </div>
       <div class="calc" id="calc"></div>
 
-      <label>Zakres prac (trafia do umowy, maila i protokołu)</label>
-      <textarea id="dScope">przeprojektowanie i wdrożenie karty produktu (szablon) zoptymalizowanej pod sprzedaż: czytelna hierarchia, widoczny przycisk „dodaj do koszyka", redukcja ryzyka przy CTA (czas wysyłki, polityka zwrotów, metody płatności)
-widget rozmiarówki i rekomendacji kroju
-sekcja opinii / dowodu społecznego
-optymalizacja prędkości ładowania karty produktu
-podstawowa optymalizacja SEO karty produktu
-podpięcie analityki konwersji (Google Analytics 4 oraz Microsoft Clarity)
-wdrożenie jako szablon działający na wszystkich produktach w sklepie
-publikacja na platformie {PLAT}, pierwszy miesiąc bez zmian strukturalnych w cenie</textarea>
-      <p class="hint">Każda linia = jeden punkt. {PLAT} podmienia się na platformę.</p>
+      <label>Krótki zakres do maila (jedno zdanie)</label>
+      <input class="f cl" id="dShort" value="Przeprojektowanie karty produktu i wdrożenie uzgodnionych elementów zwiększających sprzedaż">
 
-      <label>Poza zakresem</label>
-      <textarea id="dOut">pozostałe podstrony sklepu (strona główna, kategorie, koszyk, checkout) poza kartą produktu
-migracja sklepu na inną platformę i ingerencja w szablon karty produktu po stronie kodu platformy klienta
-optymalizacja SEO (meta tagi, treści, linki wewnętrzne, Schema.org)
-tworzenie nowych treści od zera (sesje zdjęciowe, filmy, teksty pisane od zera)
-integracje z systemami zewnętrznymi (CRM, mailing, rezerwacje, ERP)
-konfiguracja i obsługa płatnych reklam (Google Ads, Meta Ads)
-stała obsługa i utrzymanie strony po oddaniu projektu
-obsługa logiki koszyka, checkoutu i procesowania płatności</textarea>
+      <h4>Zakres prac (umowa §1 i Załącznik nr 1)</h4>
+      <p class="hint">Odznacz, czego nie robisz. Tekst możesz edytować. {PLAT} podmienia się na platformę.</p>
+      <div class="items" id="scopeList"></div>
+      <button class="minibtn" onclick="restoreItems('scope')">Przywróć domyślny zakres</button>
 
-      <label>Czego potrzebuję do startu (trafia do maila i protokołu przekazania)</label>
-      <textarea id="dNeed">dostęp do panelu {PLAT} i kont Google Analytics / Google Tag Manager (jeśli ich nie masz, zakładamy razem, zajmie to kilka minut)
-tabela wymiarów ubrań do widgetu rozmiarówki (plik Excel/PDF albo link do podstrony, jeśli już ją masz)</textarea>
+      <h4>Uzgodnione komponenty (Załącznik nr 1)</h4>
+      <p class="hint">Zaznacz tylko komponenty uzgodnione z tym klientem.</p>
+      <div class="items" id="compList"></div>
+      <button class="minibtn" onclick="restoreItems('comp')">Przywróć domyślne opisy</button>
+
+      <label>Poza zakresem (każda linia = jeden punkt)</label>
+      <textarea class="f" id="dOut">pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu
+migracja sklepu i przebudowa natywnego kodu szablonu platformy (poza minimalnymi czynnościami niezbędnymi do wdrożenia, jeśli zostaną osobno uzgodnione)
+optymalizacja SEO, w tym meta tagi, linkowanie wewnętrzne, Schema.org i inne działania SEO
+tworzenie materiałów fotograficznych i filmowych, masowych lub rozbudowanych opisów produktów oraz treści niezwiązanych bezpośrednio z wdrażanymi komponentami
+integracje z systemami CRM, ERP, mailingiem lub rezerwacjami, chyba że zostaną odrębnie wycenione i uzgodnione
+konfiguracja i obsługa płatnych reklam
+stałe utrzymanie strony po uzgodnionym okresie poprawek
+przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
     </div>
   </details>
 
+  <!-- 4 · PRZEBIEG -->
+  <details>
+    <summary><span>4 · Przebieg zlecenia (uzupełniasz w trakcie)</span><span class="chev">›</span></summary>
+    <div class="body">
+      <h4>Etapy</h4>
+      <div id="chkList"></div>
+      <div class="ready" id="ready"></div>
+
+      <h4>Start i termin</h4>
+      <label>Data spełnienia warunków startu (ostatnie z: podpis obu stron, zaksięgowana zaliczka, dostęp do sklepu)</label>
+      <input class="f cl" id="eStart" type="date">
+      <div class="calc" id="deadlineCalc"></div>
+
+      <h4>Status prac</h4>
+      <label>Ostatni faktycznie wysłany status</label>
+      <div class="row">
+        <div><input class="f cl" id="eLastStatus" type="datetime-local"></div>
+        <div style="flex:0 0 auto"><button class="minibtn" style="margin-top:4px" onclick="statusNow()">Wysłałem status teraz</button></div>
+      </div>
+      <div class="calc" id="statusCalc"></div>
+      <label>Co rzeczywiście wykonano</label>
+      <input class="f cl" id="eStatusDone" placeholder="np. przycisk zakupu widoczny podczas przewijania jest gotowy w podglądzie">
+      <label>Nad czym pracujesz teraz</label>
+      <input class="f cl" id="eStatusNext" placeholder="np. pasek z warunkami dostawy i zwrotów">
+      <label>Prośba do klienta albo zmiana terminu (opcjonalnie)</label>
+      <input class="f cl" id="eStatusAsk" placeholder="puste = pomijane">
+
+      <h4>Odbiór i publikacja</h4>
+      <label>Link do podglądu dla klienta</label>
+      <input class="f cl" id="ePreview" placeholder="https://...">
+      <div class="row">
+        <div><label>Data odbioru</label><input class="f cl" id="eAccept" type="date"></div>
+        <div><label>Data publikacji</label><input class="f cl" id="ePub" type="date"></div>
+      </div>
+      <label>Uwagi z odbioru (nieblokujące)</label>
+      <input class="f cl" id="eRemarks" placeholder="puste = bez uwag">
+
+      <h4>Rozliczenie</h4>
+      <div class="row">
+        <div><label>Data wystawienia dokumentu zaliczkowego</label><input class="f cl" id="eAdvIssue" type="date"></div>
+        <div><label>Nr rachunku zaliczkowego</label><input class="f cl" id="eAdvNo" placeholder="AW/RRRRMMDD/NN"><button class="minibtn" onclick="suggestNo('eAdvNo','eAdvIssue')">Podpowiedz numer</button></div>
+      </div>
+      <div class="row">
+        <div><label>Potrącenie płatnika od zaliczki (zł, jeśli dotyczy)</label><input class="f cl" id="eAdvPit" inputmode="decimal" placeholder="0"></div>
+        <div><label>Zaliczka faktycznie rozliczona, brutto (zł)</label><input class="f cl" id="ePaidAdv" inputmode="decimal" placeholder="puste = cała zaliczka"></div>
+      </div>
+      <label>Potwierdzone dni opóźnienia z mojej winy</label>
+      <input class="f cl" id="eDelay" type="number" min="0" value="0">
+      <div class="row">
+        <div><label>Data wystawienia dokumentu końcowego</label><input class="f cl" id="eFinalIssue" type="date"></div>
+        <div><label>Nr rachunku końcowego</label><input class="f cl" id="eFinalNo" placeholder="AW/RRRRMMDD/NN"><button class="minibtn" onclick="suggestNo('eFinalNo','eFinalIssue')">Podpowiedz numer</button></div>
+      </div>
+      <label>Potrącenie płatnika od reszty (zł, jeśli dotyczy)</label>
+      <input class="f cl" id="eFinalPit" inputmode="decimal" placeholder="0">
+      <div class="calc" id="finalCalc"></div>
+
+      <h4>Protokół przekazania (opcjonalny)</h4>
+      <label>Data przekazania</label>
+      <input class="f cl" id="ePrzekDate" type="date">
+      <label>Faktycznie przekazane materiały i dostępy (bez haseł)</label>
+      <textarea class="f cl" id="ePrzekList" style="min-height:70px" placeholder="każda linia = jeden punkt"></textarea>
+    </div>
+  </details>
+
+  <div class="issues" id="issues"></div>
+
   <!-- OUTPUTS -->
   <div class="tabs" id="tabs">
-    <div class="tab active" data-k="mail1">📧 Mail: robimy + start</div>
-    <div class="tab" data-k="umowa">📄 Umowa o dzieło</div>
-    <div class="tab" data-k="r1">🧾 Rachunek zaliczkowy</div>
-    <div class="tab" data-k="przek">📋 Protokół przekazania</div>
-    <div class="tab" data-k="odbior">✅ Protokół odbioru</div>
-    <div class="tab" data-k="r2">🧾 Rachunek końcowy</div>
-    <div class="tab" data-k="mail2">📧 Mail: oddanie</div>
-    <div class="tab" data-k="quick">💬 Szybka odpowiedź</div>
+    <div class="grp"><span>Przed decyzją</span><div class="tab" data-k="cta">💬 CTA sprzedażowe</div></div>
+    <div class="grp"><span>Start</span>
+      <div class="tab active" data-k="mail1">📧 Mail startowy</div>
+      <div class="tab" data-k="umowa">📄 Umowa</div>
+      <div class="tab" data-k="r1">🧾 Zaliczka</div></div>
+    <div class="grp"><span>Realizacja</span>
+      <div class="tab" data-k="mStart">📧 Rozpoczęcie prac</div>
+      <div class="tab" data-k="mStatus">📧 Status prac</div></div>
+    <div class="grp"><span>Odbiór</span>
+      <div class="tab" data-k="mAccept">📧 Projekt do akceptacji</div>
+      <div class="tab" data-k="odbior">✅ Protokół odbioru</div></div>
+    <div class="grp"><span>Rozliczenie</span>
+      <div class="tab" data-k="mFinal">📧 Publikacja i rozliczenie</div>
+      <div class="tab" data-k="r2">🧾 Rachunek końcowy</div>
+      <div class="tab" data-k="mPaid">📧 Potwierdzenie rozliczenia</div></div>
+    <div class="grp"><span>Opcjonalne</span><div class="tab" data-k="przek">📋 Protokół przekazania</div></div>
   </div>
 
+  <div class="out" data-k="cta"></div>
   <div class="out active" data-k="mail1"></div>
   <div class="out" data-k="umowa"></div>
   <div class="out" data-k="r1"></div>
-  <div class="out" data-k="przek"></div>
+  <div class="out" data-k="mStart"></div>
+  <div class="out" data-k="mStatus"></div>
+  <div class="out" data-k="mAccept"></div>
   <div class="out" data-k="odbior"></div>
+  <div class="out" data-k="mFinal"></div>
   <div class="out" data-k="r2"></div>
-  <div class="out" data-k="mail2"></div>
-  <div class="out" data-k="quick"></div>
+  <div class="out" data-k="mPaid"></div>
+  <div class="out" data-k="przek"></div>
 </div>
 
 <div id="printArea"></div>
@@ -239,291 +396,676 @@ tabela wymiarów ubrań do widgetu rozmiarówki (plik Excel/PDF albo link do pod
 
 <script>
 const $=id=>document.getElementById(id);
-const IDS=["wName","wAddr","wCity","wPesel","wBank","wMail","wWeb",
-  "cFirst","cName","cNip","cRegon","cAddr","cMail","cSite","cPlace","cPlat",
-  "dDate","dTotal","dAdvPct","dDays","dPub","dFix","dInv1","dInv2","dScope","dOut","dNeed"];
+const KEY2="astrix_closer_v2", KEY1="astrix_closer_v1";
+const FIELDS=[...document.querySelectorAll(".f")];
+const DEF={};FIELDS.forEach(el=>DEF[el.id]=el.type==="checkbox"?el.checked:el.value);
 
-// ---- localStorage ----
-const KEY="astrix_closer_v1";
-function save(){const o={};IDS.forEach(i=>o[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify(o));}
-function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||"{}");
-  Object.keys(o).forEach(k=>{if($(k)!=null)$(k).value=o[k];});}catch(e){}}
+const SCOPE_DEF=[
+  {id:"s1",on:true,t:"Przeprojektowanie i wdrożenie karty produktu zoptymalizowanej pod kątem sprzedaży, obejmujące czytelną hierarchię informacji, widoczny przycisk „Dodaj do koszyka” oraz elementy ograniczające niepewność zakupową (np. warunki dostawy, zwrotów i płatności)."},
+  {id:"s2",on:true,t:"Wdrożenie uzgodnionych komponentów CRO dopasowanych do sklepu, zgodnie z listą komponentów w Załączniku nr 1."},
+  {id:"s3",on:true,t:"Wdrożenie widżetu tabeli rozmiarów i rekomendacji kroju, pod warunkiem dostarczenia przez Zamawiającego niezbędnych danych produktowych."},
+  {id:"s4",on:true,t:"Wdrożenie sekcji opinii i elementów budujących zaufanie na podstawie autentycznych materiałów udostępnionych przez Zamawiającego, do których ma odpowiednie prawa."},
+  {id:"s5",on:true,t:"Działania mające na celu poprawę prędkości ładowania karty produktu, w zakresie technicznie możliwym i uzgodnionym w ramach projektu, bez gwarancji konkretnego wyniku testów, skrócenia czasu ładowania lub wzrostu punktacji."},
+  {id:"s6",on:true,t:"Konfiguracja uzgodnionych narzędzi analityki (Google Analytics 4 i/lub Microsoft Clarity), z wykorzystaniem Google Tag Manager, jeśli to potrzebne i możliwe."},
+  {id:"s7",on:true,t:"Przygotowanie krótkich tekstów potrzebnych bezpośrednio do wdrażanych komponentów, na podstawie prawdziwych informacji o sklepie i produktach."},
+  {id:"s8",on:true,t:"Wdrożenie na uzgodnionych kartach produktów w istniejącym sklepie i publikacja na platformie {PLAT}."}
+];
+const COMP_DEF=[
+  {id:"K1",on:false,t:"K1 Sticky CTA: przycisk „Dodaj do koszyka” widoczny podczas przewijania karty produktu.",need:""},
+  {id:"K2",on:false,t:"K2 Pasek redukcji ryzyka pod przyciskiem zakupu: dostawa, zwroty i płatności według zasad sklepu.",need:""},
+  {id:"K3",on:false,t:"K3 Widżet tabeli rozmiarów i rekomendacji kroju.",need:"tabela wymiarów produktów do widżetu rozmiarówki"},
+  {id:"K4",on:false,t:"K4 Sekcja opinii klientów.",need:"autentyczne opinie klientów, do których Zamawiający ma prawa"},
+  {id:"K5",on:false,t:"K5 Trust bar: pasek z korzyściami zakupu w sklepie.",need:""},
+  {id:"K6",on:false,t:"K6 Belka ogłoszeniowa nad nagłówkiem sklepu.",need:""},
+  {id:"K7",on:false,t:"K7 Pasek postępu do darmowej dostawy, według progu ustalonego przez Zamawiającego.",need:"próg darmowej dostawy"},
+  {id:"K10",on:false,t:"K10 Sekcja najczęstszych pytań (FAQ) przy karcie produktu.",need:""},
+  {id:"K13",on:false,t:"K13 Sekcja zdjęć od klientek (UGC).",need:"zdjęcia klientek, do których Zamawiający ma prawa"},
+  {id:"K14",on:false,t:"K14 Propozycje produktów uzupełniających (cross-sell).",need:""},
+  {id:"K15",on:false,t:"K15 Sekcja „Zakupy bez obaw” podsumowująca warunki zakupu.",need:""}
+];
+const CHK_DEF=[
+  ["c_data","Dane klienta sprawdzone"],["c_pack","Pakiet startowy przygotowany"],["c_mail","Mail startowy wysłany"],
+  ["c_sent","Umowa wysłana do podpisu"],["c_signed","Podpisy obu stron kompletne"],["c_adv","Zaliczka zaksięgowana"],
+  ["c_access","Dostęp do sklepu otrzymany i sprawdzony"],["c_work","Realizacja w toku"],["c_preview","Podgląd wysłany do akceptacji"],
+  ["c_accept","Odbiór potwierdzony"],["c_pub","Publikacja w sklepie"],["c_final","Dokument końcowy wysłany"],
+  ["c_paid","Płatność końcowa rozliczona"],["c_fixdone","Okres poprawek zakończony"]
+];
+const START_REQ=[["c_signed","podpisy obu stron"],["c_adv","zaksięgowana zaliczka"],["c_access","dostęp do sklepu"]];
+
+let ST={f:{},scope:{},comp:{},chk:{},cta:{sel:null,edits:{},def:null}};
+
+// ---------- zapis ----------
+function save(){
+  FIELDS.forEach(el=>ST.f[el.id]=el.type==="checkbox"?el.checked:el.value);
+  localStorage.setItem(KEY2,JSON.stringify(ST));
+}
+function load(){
+  const raw=localStorage.getItem(KEY2);
+  if(raw){try{const o=JSON.parse(raw);ST={...ST,...o,cta:{...ST.cta,...(o.cta||{})}};}catch(e){}}
+  else{
+    // jednorazowe przeniesienie z wersji 1, bez kasowania starego zapisu
+    try{const o=JSON.parse(localStorage.getItem(KEY1)||"{}");
+      ["wName","wAddr","wCity","wPesel","wBank","wMail","cFirst","cName","cNip","cRegon","cAddr","cMail","cSite","cPlace","cPlat","dDate","dTotal","dAdvPct","dDays"]
+        .forEach(k=>{if(o[k])ST.f[k]=o[k];});}catch(e){}
+  }
+  FIELDS.forEach(el=>{if(el.id in ST.f){if(el.type==="checkbox")el.checked=!!ST.f[el.id];else el.value=ST.f[el.id];}});
+  if(!$("dDate").value)$("dDate").value=todayWaw();
+}
+function newClient(){
+  if(!confirm("Zacząć nowego klienta? Dane klienta, warunki, zakres i przebieg wrócą do domyślnych. Twoje dane i ustawienia zostają."))return;
+  FIELDS.forEach(el=>{if(el.classList.contains("cl")){if(el.type==="checkbox")el.checked=DEF[el.id];else el.value=DEF[el.id];}});
+  ST.scope={};ST.comp={};ST.chk={};
+  $("dDate").value=todayWaw();
+  buildItems();buildChk();render();
+}
 function resetAll(){
-  if(!confirm("Na pewno wyczyścić wszystkie wpisane dane (Twoje dane, dane klienta, warunki zlecenia)? Tej operacji nie da się cofnąć."))return;
-  localStorage.removeItem(KEY);
-  location.reload(true);
+  if(!confirm("Wyczyścić WSZYSTKO, także Twoje dane (PESEL, konto, adres) i ustawienia? Tego nie da się cofnąć."))return;
+  localStorage.removeItem(KEY2);localStorage.removeItem(KEY1);
+  location.reload();
 }
 
-// ---- helpers ----
-const MIES=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca",
-  "sierpnia","września","października","listopada","grudnia"];
-function plDate(v){if(!v)return"[DATA]";const[y,m,d]=v.split("-");return parseInt(d)+" "+MIES[parseInt(m)-1]+" "+y;}
-function money(n){return (Math.round(n*100)/100).toLocaleString("pl-PL",{minimumFractionDigits:2,maximumFractionDigits:2})+" zł";}
+// ---------- daty ----------
+const MIES=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
+function todayWaw(){return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Warsaw"}).format(new Date());}
+function parseISO(s){const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}
+function isoOf(dt){return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");}
+function plDate(s){if(!s)return"";const[y,m,d]=s.split("-");return parseInt(d)+" "+MIES[parseInt(m)-1]+" "+y+" r.";}
+function addDays(s,n){const d=parseISO(s);d.setDate(d.getDate()+n);return isoOf(d);}
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),
+  g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,
+  m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da);}
+const HOL={};
+function holidays(y){
+  if(HOL[y])return HOL[y];
+  const E=easter(y),rel=n=>{const x=new Date(E);x.setDate(x.getDate()+n);return x;};
+  const L=[[1,1],[1,6],[5,1],[5,3],[8,15],[11,1],[11,11],[12,25],[12,26]].map(([m,d])=>new Date(y,m-1,d));
+  if(y>=2025)L.push(new Date(y,11,24));
+  L.push(E,rel(1),rel(49),rel(60));
+  return HOL[y]=new Set(L.map(isoOf));
+}
+function isWorkday(dt){const w=dt.getDay();return w!==0&&w!==6&&!holidays(dt.getFullYear()).has(isoOf(dt));}
+function addWorkdays(s,n){const d=parseISO(s);let c=0;while(c<n){d.setDate(d.getDate()+1);if(isWorkday(d))c++;}return isoOf(d);}
 
-// Polish amount to words (integer złoty) + grosze /100
+// ---------- pieniądze ----------
+function cents(s){const n=parseFloat(String(s||"").replace(/\s/g,"").replace(",","."));return isFinite(n)?Math.round(n*100):0;}
+function money(c){const neg=c<0;c=Math.abs(c);const zl=Math.floor(c/100),gr=c%100;
+  const s=zl.toLocaleString("pl-PL")+(gr?","+String(gr).padStart(2,"0"):"");return(neg?"-":"")+s+" zł";}
 const J=["","jeden","dwa","trzy","cztery","pięć","sześć","siedem","osiem","dziewięć"];
 const N=["dziesięć","jedenaście","dwanaście","trzynaście","czternaście","piętnaście","szesnaście","siedemnaście","osiemnaście","dziewiętnaście"];
-const D=["","","dwadzieścia","trzydzieści","czterdzieści","pięćdziesiąt","sześćdziesiąt","siedemdziesiąt","osiemdziesiąt","dziewięćdziesiąt"];
+const Dz=["","","dwadzieścia","trzydzieści","czterdzieści","pięćdziesiąt","sześćdziesiąt","siedemdziesiąt","osiemdziesiąt","dziewięćdziesiąt"];
 const S=["","sto","dwieście","trzysta","czterysta","pięćset","sześćset","siedemset","osiemset","dziewięćset"];
 function hundreds(n){let o=[];if(n>=100){o.push(S[Math.floor(n/100)]);n%=100;}
-  if(n>=10&&n<20){o.push(N[n-10]);n=0;}else if(n>=20){o.push(D[Math.floor(n/10)]);n%=10;}
+  if(n>=10&&n<20){o.push(N[n-10]);n=0;}else if(n>=20){o.push(Dz[Math.floor(n/10)]);n%=10;}
   if(n>0)o.push(J[n]);return o.join(" ");}
 function groupForm(n,f){if(n===1)return f[0];const u=n%10,t=n%100;if(u>=2&&u<=4&&!(t>=12&&t<=14))return f[1];return f[2];}
-function words(n){n=Math.floor(n);if(n===0)return"zero";let parts=[];
-  const mln=Math.floor(n/1000000);n%=1000000;const tys=Math.floor(n/1000);const r=n%1000;
-  if(mln>0)parts.push(hundreds(mln)+" "+groupForm(mln,["milion","miliony","milionów"]));
-  if(tys>0)parts.push((tys===1?"":hundreds(tys)+" ")+groupForm(tys,["tysiąc","tysiące","tysięcy"]));
-  if(r>0)parts.push(hundreds(r));
-  return parts.join(" ").replace(/\s+/g," ").trim();}
-function zlForm(n){return groupForm(Math.floor(n),["złoty","złote","złotych"]);}
-function slownie(n){const zl=Math.floor(n);const gr=Math.round((n-zl)*100);
-  return words(zl)+" "+zlForm(zl)+" "+String(gr).padStart(2,"0")+"/100";}
+function words(n){if(n===0)return"zero";let p=[];const mln=Math.floor(n/1e6);n%=1e6;const tys=Math.floor(n/1000),r=n%1000;
+  if(mln)p.push(hundreds(mln)+" "+groupForm(mln,["milion","miliony","milionów"]));
+  if(tys)p.push((tys===1?"":hundreds(tys)+" ")+groupForm(tys,["tysiąc","tysiące","tysięcy"]));
+  if(r)p.push(hundreds(r));return p.join(" ").replace(/\s+/g," ").trim();}
+function slownie(c){const zl=Math.floor(c/100),gr=c%100;
+  return words(zl)+" "+groupForm(zl,["złoty","złote","złotych"])+" "+String(gr).padStart(2,"0")+"/100";}
 
-function lines(txt){return txt.split("\n").map(s=>s.trim()).filter(Boolean);}
-function sub(s){return s.replace(/{PLAT}/g,$("cPlat").value||"waszej platformie");}
+// ---------- walidacja identyfikatorów ----------
+function digits(s){return String(s||"").replace(/\D/g,"");}
+function nipOk(s){const d=digits(s);if(d.length!==10)return false;const w=[6,5,7,2,3,4,5,6,7];
+  const sum=w.reduce((a,x,i)=>a+x*+d[i],0)%11;return sum!==10&&sum===+d[9];}
+function regonOk(s){const d=digits(s);let w;if(d.length===9)w=[8,9,2,3,4,5,6,7];else if(d.length===14)w=[2,4,8,5,0,9,7,3,6,1,2,4,8];else return false;
+  let sum=w.reduce((a,x,i)=>a+x*+d[i],0)%11;if(sum===10)sum=0;return sum===+d[d.length-1];}
+function nrbNorm(s){let t=String(s||"").replace(/[\s-]/g,"").toUpperCase();if(t.startsWith("PL"))t=t.slice(2);return t;}
+function nrbOk(t){if(!/^\d{26}$/.test(t))return false;const r=t.slice(2)+"2521"+t.slice(0,2);let m=0;for(const ch of r)m=(m*10+ +ch)%97;return m===1;}
+function nrbFmt(t){return t.slice(0,2)+" "+t.slice(2).replace(/(\d{4})(?=\d)/g,"$1 ");}
+function mailOk(s){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);}
 
-// ---- data accessor ----
-function D_(){const total=parseFloat($("dTotal").value)||0;
-  const pct=parseFloat($("dAdvPct").value)||0;
-  const adv=Math.round(total*pct/100*100)/100;const bal=Math.round((total-adv)*100)/100;
+// ---------- pomocnicze do szablonów ----------
+const M=label=>"⟦"+label+"⟧";
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+class Raw{constructor(s){this.s=s;}}
+function H(strs,...vals){let o=strs[0];vals.forEach((v,i)=>{
+  const one=x=>x instanceof Raw?x.s:esc(x==null?"":x);
+  o+=(Array.isArray(v)?v.map(one).join(""):one(v))+strs[i+1];});return new Raw(o);}
+const missHtml=s=>s.replace(/⟦(.*?)⟧/g,'<span class="miss">[uzupełnij: $1]</span>');
+const missText=s=>s.replace(/⟦(.*?)⟧/g,"[uzupełnij: $1]");
+function lines(t){return String(t||"").split("\n").map(s=>s.trim()).filter(Boolean);}
+function slug(s){return String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ł/g,"l").replace(/Ł/g,"L")
+  .replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"")||"klient";}
+function v(id){const el=$(id);return el.type==="checkbox"?el.checked:el.value.trim();}
+function joinPl(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" i "+a[a.length-1];}
+
+// ---------- listy zakresu i komponentów ----------
+function itemState(g){const defs=g==="scope"?SCOPE_DEF:COMP_DEF;
+  return defs.map(x=>({...x,...(ST[g][x.id]||{})}));}
+function buildItems(){
+  ["scope","comp"].forEach(g=>{
+    const box=$(g==="scope"?"scopeList":"compList");box.innerHTML="";
+    itemState(g).forEach(it=>{
+      const row=document.createElement("div");row.className="it"+(it.on?"":" off");
+      const cb=document.createElement("input");cb.type="checkbox";cb.checked=it.on;
+      const ta=document.createElement("textarea");ta.rows=2;ta.value=it.t;
+      const upd=()=>{ST[g][it.id]={on:cb.checked,t:ta.value};row.className="it"+(cb.checked?"":" off");render();};
+      cb.onchange=upd;ta.oninput=upd;
+      row.append(cb,ta);box.append(row);
+    });
+  });
+}
+function restoreItems(g){ST[g]={};buildItems();render();}
+
+// ---------- etapy ----------
+function buildChk(){
+  const box=$("chkList");box.innerHTML="";
+  CHK_DEF.forEach(([id,label])=>{
+    const row=document.createElement("label");row.className="chk";
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!ST.chk[id];
+    const ts=document.createElement("span");ts.className="ts";
+    const show=()=>{ts.textContent=ST.chk[id]?new Date(ST.chk[id]).toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"}):"";};
+    cb.onchange=()=>{if(cb.checked)ST.chk[id]=new Date().toISOString();else delete ST.chk[id];show();render();};
+    show();row.append(cb,document.createTextNode(label),ts);box.append(row);
+  });
+}
+function statusNow(){const n=new Date();n.setMinutes(n.getMinutes()-n.getTimezoneOffset());
+  $("eLastStatus").value=n.toISOString().slice(0,16);render();}
+function suggestNo(target,dateId){const d=v(dateId);
+  if(!d){toast("Najpierw wpisz datę wystawienia");return;}
+  $(target).value="AW/"+d.replace(/-/g,"")+"/01";render();}
+
+// ---------- dane ----------
+function data(){
+  const total=cents(v("dTotal"));const pct=Math.min(100,Math.max(0,parseFloat(v("dAdvPct"))||0));
+  const adv=Math.round(total*pct/100),bal=total-adv;
+  const plat=v("cPlat")||"Shoper";
+  const sub=s=>s.replace(/{PLAT}/g,plat);
+  const scope=itemState("scope"),comp=itemState("comp");
+  const bankN=nrbNorm(v("wBank"));
+  const g={delay:parseInt(v("gDelay"))||0,status:parseInt(v("gStatus"))||48,fix:parseInt(v("gFix"))||14,
+    advDays:parseInt(v("gAdvDays"))||3,acceptDays:parseInt(v("gAcceptDays"))||3,payDays:parseInt(v("gPayDays"))||7};
+  const days=parseInt(v("dDays"))||10;
+  const delayDays=Math.max(0,parseInt(v("eDelay"))||0);
+  const cut=delayDays*g.delay*100;
+  const paidAdv=v("ePaidAdv")!==""?cents(v("ePaidAdv")):adv;
+  const remain=total-cut-paidAdv;
+  const finalPit=cents(v("eFinalPit")),advPit=cents(v("eAdvPit"));
+  const today=todayWaw();
   return {
-    wName:$("wName").value,wAddr:$("wAddr").value,wCity:$("wCity").value||"Gnojewo",
-    wPesel:$("wPesel").value,wBank:$("wBank").value,wMail:$("wMail").value,wWeb:$("wWeb").value,
-    cFirst:$("cFirst").value||"[imię]",cName:$("cName").value||"[nazwa Zamawiającego]",
-    cNip:$("cNip").value,cRegon:$("cRegon").value,cAddr:$("cAddr").value||"[adres]",
-    cMail:$("cMail").value,cSite:$("cSite").value||"[adres strony]",
-    cPlace:$("cPlace").value||"[miejscowość]",cPlat:$("cPlat").value||"Shoper",
-    dateRaw:$("dDate").value,date:plDate($("dDate").value),
-    total,pct,adv,bal,days:parseInt($("dDays").value)||10,
-    pub:$("dPub").value?plDate($("dPub").value):"",fix:parseInt($("dFix").value)||2,
-    inv1:$("dInv1").value||"__/2026",inv2:$("dInv2").value||"__/2026",
-    scope:lines(sub($("dScope").value)),out:lines(sub($("dOut").value)),need:lines(sub($("dNeed").value))
-  };}
+    test:v("sTest"),approved:v("sApproved"),advDoc:v("sAdvDoc"),sign:v("sSign"),gtmUse:v("sGtm"),
+    accessLink:v("sAccessLink"),taxFooter:v("sTaxFooter"),g,today,
+    wName:v("wName")||M("imię i nazwisko Wykonawcy"),wAddr:v("wAddr")||M("adres Wykonawcy"),
+    wCity:v("wCity")||M("miejsce wystawienia"),wPesel:digits(v("wPesel")),wMail:v("wMail"),
+    signName:(v("wName").split(/\s+/)[0])||"Kacper",
+    bank:nrbOk(bankN)?nrbFmt(bankN):(v("wBank")||M("numer konta")),bankValid:nrbOk(bankN),
+    brand:v("cBrand")||v("cName")||M("marka"),
+    hello:v("cHello")+(v("cFirst")?" "+v("cFirst"):"")+",",
+    cName:v("cName")||M("nazwa Zamawiającego"),cNip:digits(v("cNip")),cRegon:digits(v("cRegon")),
+    cAddr:v("cAddr")||M("adres Zamawiającego"),cRep:v("cRep"),cMail:v("cMail"),
+    cSite:v("cSite")||M("adres sklepu"),cPlace:v("cPlace"),plat,ga4:v("cGa4"),gtm:v("cGtm"),
+    dateISO:v("dDate"),date:plDate(v("dDate"))||M("data umowy"),
+    total,pct,adv,bal,days,short:v("dShort")||M("krótki zakres"),
+    scope:scope.filter(x=>x.on).map(x=>sub(x.t.trim())).filter(Boolean),
+    analytics:scope.some(x=>x.id==="s6"&&x.on),
+    comp:comp.filter(x=>x.on).map(x=>sub(x.t.trim())).filter(Boolean),
+    compNeeds:comp.filter(x=>x.on&&x.need).map(x=>x.need),
+    out:lines(sub(v("dOut"))),
+    start:v("eStart"),deadline:v("eStart")?addWorkdays(v("eStart"),days):"",
+    lastStatus:v("eLastStatus"),statusDone:v("eStatusDone"),statusNext:v("eStatusNext"),statusAsk:v("eStatusAsk"),
+    preview:v("ePreview"),accept:v("eAccept"),pub:v("ePub"),remarks:v("eRemarks"),
+    fixEnd:v("ePub")?addDays(v("ePub"),g.fix):"",
+    payDeadline:v("eAccept")?addDays(v("eAccept"),g.payDays):"",
+    advIssue:v("eAdvIssue"),advNo:v("eAdvNo"),advPit,paidAdv,
+    delayDays,cut,remain,finalPit,toPay:Math.max(0,remain-finalPit),overflow:remain<0,
+    finalIssue:v("eFinalIssue"),finalNo:v("eFinalNo"),
+    przekDate:v("ePrzekDate"),przekList:lines(v("ePrzekList"))
+  };
+}
 
-function scopeShort(d){return d.scope[0]?d.scope[0].replace(/^./,c=>c.toUpperCase()):"optymalizacja karty produktu pod sprzedaż";}
-
-// ========== TEMPLATES ==========
+// ---------- maile ----------
+function subj(d,s){return(d.test?"[TEST] ":"")+s;}
+function mailOut(d,subject,body){
+  const full="Temat: "+subject+"\n\n"+body;
+  return {mail:true,subject:missText(subject),body:missText(body),text:missText(full),
+    html:'<div class="preview mail">'+missHtml(esc(full))+"</div>"};
+}
 function T_mail1(d){
-  const termin = d.pub ? ("publikacja do "+d.pub) : ("termin realizacji do "+d.days+" dni roboczych od otrzymania dostępów i zaksięgowania zaliczki");
-  const t=`Temat: ${d.cName.split("(")[0].trim()} - optymalizacja strony produktu
+  const signTxt=d.sign==="qes"
+    ?"Umowa o dzieło: w załączniku kopia do wglądu, link do podpisu elektronicznego otrzymasz w osobnej wiadomości."
+    :"Umowa o dzieło w załączniku, do podpisu.";
+  const advTxt=d.advDoc==="rachunek"?"Rachunek zaliczkowy":"Informacja o płatności zaliczki";
+  const access=d.accessLink
+    ?"Instrukcję, jak go nadać, znajdziesz tutaj: "+d.accessLink
+    :"Jeśli nie wiesz, jak go nadać, podeślę Ci krótką instrukcję krok po kroku.";
+  // GA4 / GTM: prośba tylko o istniejące i potrzebne konta, nic nie blokuje startu
+  const tools=[];if(d.analytics)tools.push(["Google Analytics 4",d.ga4]);if(d.gtmUse)tools.push(["Google Tag Manager",d.gtm]);
+  const yes=tools.filter(t=>t[1]==="tak").map(t=>t[0]),no=tools.filter(t=>t[1]==="nie").map(t=>t[0]),nw=tools.some(t=>t[1]==="nw");
+  const extra=[];
+  if(yes.length)extra.push("Przy okazji dodaj mnie też jako użytkownika w "+joinPl(yes)+". Może być później, nie wstrzymuje to startu.");
+  if(no.length)extra.push(joinPl(no)+" skonfigurujemy na Twoim koncie w trakcie realizacji.");
+  if(nw)extra.push("Narzędzia analityczne ustalimy w trakcie prac.");
+  const body=`${d.hello}
 
-Hej ${d.cFirst},
-
-Cieszę się, że zaczynamy działać. Poniżej załączam wszystkie niezbędne informacje.
+Cieszę się, że zaczynamy działać. Poniżej znajdziesz podsumowanie naszych ustaleń.
 
 Co ustaliliśmy:
-• ${scopeShort(d)} na ${d.cPlat}
-• Cena: ${money(d.total)}, zaliczka ${money(d.adv)} na start, reszta ${money(d.bal)} po oddaniu i akceptacji
-• Termin: ${termin}
+• ${d.short} na platformie ${d.plat}.
+• Cena: ${money(d.total)}, zaliczka ${money(d.adv)} na start, pozostałe ${money(d.bal)} po odbiorze projektu.
+• Termin realizacji: ${d.days} dni roboczych od podpisania umowy, otrzymania niezbędnych dostępów i zaksięgowania zaliczki.
 
-Do podpisu i opłaty (w załączniku):
-• Umowa o dzieło (podpis online, wyślę link / PDF)
-• Rachunek zaliczkowy na ${money(d.adv)}
-  tytuł przelewu: „Zaliczka, umowa z dnia ${d.date}"
-  konto: ${d.wBank}
+Do podpisu i opłaty:
+• ${signTxt}
+• ${advTxt} na ${money(d.adv)}.
+Tytuł przelewu: Zaliczka, umowa z dnia ${d.date}
+Numer konta: ${d.bank}
 
-Co mnie wiąże w umowie:
-• termin ${d.days} dni roboczych od otrzymania dostępów i zaliczki, kara umowna za każdy dzień opóźnienia
-• status i progres co 48h przez cały czas prac
-• ${d.fix} tygodnie poprawek po publikacji w cenie
+Moje gwarancje:
+• ${money(d.g.delay*100)} mniej do zapłaty za każdy dzień opóźnienia z mojej strony.
+• Informacja o postępach prac co ${d.g.status} godzin.
+• ${d.g.fix} dni poprawek po publikacji w cenie, w ramach uzgodnionego zakresu.
 
 Czego potrzebuję od Ciebie do startu:
-${d.need.map(x=>"• "+x).join("\n")}
+Dostępu do panelu Twojego sklepu. Nie potrzebuję Twojego loginu ani hasła, wystarczy osobny dostęp dla mnie.
+${access}${extra.length?"\n"+extra.join("\n"):""}
 
-Reszta (data startu, teksty, zdjęcia) wchodzi w umowę i dogramy to po drodze, nic więcej teraz nie musisz robić.
+Po podpisaniu umowy, zaksięgowaniu zaliczki i otrzymaniu niezbędnych dostępów przystępuję do realizacji. O pozostałe materiały dopytam Cię w trakcie prac.
 
-Jak zaliczka wpadnie i będę miał dostępy, startuję i wrzucam Ci podgląd w trakcie prac.
-
-Kacper
+${d.signName}
 ${d.wMail}`;
-  return {text:t,html:`<div class="preview mail">${esc(t)}</div>`};
+  return mailOut(d,subj(d,`${d.brand} - optymalizacja strony produktu`),body);
 }
+function T_mStart(d){
+  const body=`${d.hello}
 
-function T_mail2(d){
-  const t=`Temat: ${d.cName.split("(")[0].trim()} - gotowe, odbiór i rozliczenie
+Mam już wszystkie niezbędne dostępy, a zaliczka została zaksięgowana. Rozpoczynam pracę nad Twoim sklepem.
 
-Hej ${d.cFirst},
+Termin realizacji: ${d.deadline?plDate(d.deadline):M("data startu w sekcji 4")+"."}
 
-Projekt gotowy i opublikowany. W załączniku dwie rzeczy do domknięcia:
+Co ${d.g.status} godzin będę informował Cię o postępach.
 
-• Protokół odbioru dzieła, do podpisu (potwierdza, że oddane zgodnie z ustaleniami)
-• Rachunek końcowy na ${money(d.bal)}
-  tytuł przelewu: „Wynagrodzenie końcowe, umowa z dnia ${d.date}"
-  termin płatności: 7 dni
-  konto: ${d.wBank}
+${d.signName}`;
+  return mailOut(d,subj(d,`${d.brand} - rozpoczęcie prac`),body);
+}
+function T_mStatus(d){
+  const body=`${d.hello}
 
-Po zaksięgowaniu całości przechodzą na Ciebie majątkowe prawa autorskie do projektu. Masz jeszcze ${d.fix} tygodnie poprawek w cenie, więc gdyby coś wymagało dopięcia, pisz śmiało.
+Krótki status prac: ${d.statusDone||M("co wykonano")}.
+Teraz pracuję nad: ${d.statusNext||M("następny etap")}.${d.statusAsk?"\n"+d.statusAsk:""}
 
-Dzięki za współpracę,
-Kacper
+${d.signName}`;
+  return mailOut(d,subj(d,`${d.brand} - postęp prac`),body);
+}
+function T_mAccept(d){
+  const body=`${d.hello}
+
+Projekt jest gotowy. Efekty możesz zobaczyć tutaj:
+${d.preview||M("link do podglądu")}
+
+Daj mi znać, czy wszystko odpowiada naszym ustaleniom. Jeśli masz jakieś uwagi, podeślij mi je w ciągu ${d.g.acceptDays} dni roboczych.
+
+Po Twojej akceptacji przystąpię do publikacji.
+
+${d.signName}
 ${d.wMail}`;
-  return {text:t,html:`<div class="preview mail">${esc(t)}</div>`};
+  return mailOut(d,subj(d,`${d.brand} - projekt do akceptacji`),body);
+}
+function T_mFinal(d){
+  const fixActive=d.fixEnd&&d.fixEnd>=d.today;
+  const pay=d.toPay>0?`
+
+W załączniku przesyłam dokument końcowego rozliczenia.
+
+Pozostało do rozliczenia:
+• Kwota: ${money(d.toPay)}
+• Termin płatności: ${d.payDeadline?plDate(d.payDeadline):M("data odbioru w sekcji 4")}
+• Numer konta: ${d.bank}
+• Tytuł przelewu: Wynagrodzenie końcowe, umowa z dnia ${d.date}`:"";
+  const fix=fixActive?`\n\nDo ${plDate(d.fixEnd)} masz również poprawki w cenie, więc jeśli coś będzie wymagało dopracowania, pisz śmiało.`:"";
+  const body=`${d.hello}
+
+${d.pub?"Wszystkie uzgodnione zmiany są już dostępne w Twoim sklepie.":M("data publikacji w sekcji 4, nie wysyłaj przed publikacją")}${pay}${fix}
+
+Dzięki za współpracę!
+${d.signName}
+${d.wMail}`;
+  return mailOut(d,subj(d,`${d.brand} - publikacja i rozliczenie`),body);
+}
+function T_mPaid(d){
+  const fixActive=d.fixEnd&&d.fixEnd>=d.today;
+  const body=`${d.hello}
+
+Potwierdzam, że wynagrodzenie za projekt zostało w całości rozliczone. Dzięki za współpracę!${fixActive?`\nPoprawki w cenie masz do ${plDate(d.fixEnd)}`:""}
+
+${d.signName}`;
+  return mailOut(d,subj(d,`${d.brand} - potwierdzenie rozliczenia`),body);
 }
 
-function T_quick(d){
-  const t=`Super, to w takim razie odpisz „robimy", a wysyłam Ci umowę do podpisu online i rachunek na zaliczkę (${money(d.adv)}). Startuję od razu po zaksięgowaniu zaliczki, ${d.pub?("publikacja do "+d.pub):("realizacja do "+d.days+" dni roboczych")}.`;
-  return {text:t,html:`<div class="preview mail">${esc(t)}</div>`};
+// ---------- dokumenty ----------
+function wm(d){
+  const t=[];if(d.test)t.push("TEST");if(!d.approved)t.push("WZÓR ROBOCZY");
+  return t.length?H`<div class="wm">${t.join(" · ")} · NIE DO WYSYŁKI</div>`:H``;
 }
+function docOut(d,html,file){const h=missHtml(html.s);return {html:h,text:stripHtml(h),file};}
+function partyC(d){return H`${d.cName}${d.cNip?", NIP "+d.cNip:""}${d.cRegon?", REGON "+d.cRegon:""}, adres: ${d.cAddr}${d.cRep?", reprezentowanym przez: "+d.cRep:""}`;}
+function partyW(d){return H`${d.wName}, zamieszkałym: ${d.wAddr}${d.wPesel?", PESEL "+d.wPesel:""}`;}
+function fileName(prefix,d,dateISO){return prefix+"_"+slug(d.brand.replace(/⟦.*?⟧/g,"")||"klient")+"_"+(dateISO||d.today);}
 
 function T_umowa(d){
-  const h=`<div class="preview doc">
+  const li=a=>a.map(x=>H`<li>${x}</li>`);
+  const h=H`<div class="preview doc">${wm(d)}
     <h2>Umowa o dzieło z przeniesieniem praw autorskich</h2>
     <p class="docsub">zawarta na odległość, z wykorzystaniem środków komunikacji elektronicznej</p>
-    <p>Zawarta w dniu <b>${d.date}</b> w ${d.cPlace}, pomiędzy:</p>
-    <p><b>Zamawiającym:</b> ${d.cName}${d.cNip?`, NIP ${d.cNip}`:""}${d.cRegon?`, REGON ${d.cRegon}`:""}, z siedzibą przy ${d.cAddr}, zwanym dalej „Zamawiającym",</p>
+    <p>Zawarta w dniu <b>${d.date}</b>${d.cPlace?", w miejscowości "+d.cPlace:""}, pomiędzy:</p>
+    <p><b>Zamawiającym:</b> ${partyC(d)}, zwanym dalej „Zamawiającym”,</p>
     <p>a</p>
-    <p><b>Wykonawcą:</b> ${d.wName}, zamieszkały: ${d.wAddr}, PESEL ${d.wPesel}, zwanym dalej „Wykonawcą".</p>
+    <p><b>Wykonawcą:</b> ${partyW(d)}, zwanym dalej „Wykonawcą”.</p>
 
     <h3>§1 Przedmiot umowy</h3>
-    <p>Przedmiotem umowy jest wykonanie przez Wykonawcę projektu i wdrożenia dla witryny Zamawiającego dostępnej pod adresem ${d.cSite}, w zakresie obejmującym w szczególności:</p>
-    <ul>${d.scope.map(x=>`<li>${x}</li>`).join("")}</ul>
-    <p>Szczegółowy zakres oraz pozycje wyłączone określa Załącznik nr 1.</p>
+    <ol>
+      <li>Przedmiotem umowy jest przeprojektowanie i wdrożenie karty produktu w sklepie internetowym Zamawiającego dostępnym pod adresem ${d.cSite}, prowadzonym na platformie ${d.plat} („Dzieło”).</li>
+      <li>Szczegółowy zakres prac, lista uzgodnionych komponentów oraz pozycje wyłączone z zakresu określa Załącznik nr 1, stanowiący integralną część umowy.</li>
+      <li>Prace są wykonywane na istniejącej platformie Zamawiającego, bez migracji sklepu i bez przebudowy natywnego kodu szablonu całego sklepu.</li>
+      <li>Brak materiałów niezbędnych do wdrożenia określonego komponentu nie wstrzymuje rozpoczęcia ani realizacji pozostałych prac. W razie braku takich materiałów strony uzgodnią pominięcie, zastąpienie lub późniejsze wdrożenie danego komponentu oraz ewentualny wpływ na termin i wynagrodzenie.</li>
+      <li>Zamawiający wyraża zgodę na redakcję istniejących tekstów i wykorzystanie zdjęć produktowych ze sklepu w zakresie niezbędnym do wykonania Dzieła.</li>
+    </ol>
 
     <h3>§2 Termin realizacji</h3>
-    <p>Wykonawca zobowiązuje się wykonać dzieło w terminie do ${d.days} dni roboczych od dnia otrzymania od Zamawiającego kompletu dostępów i materiałów oraz zaksięgowania zaliczki, w zależności od tego, co nastąpi później.${d.pub?` Planowana data publikacji: ${d.pub}.`:""}</p>
-    <p>Wykonawca informuje Zamawiającego o postępach prac nie rzadziej niż co 48 godzin roboczych.</p>
-    <p>Termin może zostać przesunięty za zgodą obu stron, w szczególności jeśli Zamawiający nie dostarczy materiałów lub dostępów w terminie.</p>
+    <ol>
+      <li>Wykonawca zobowiązuje się wykonać Dzieło w terminie do ${String(d.days)} dni roboczych, liczonych od dnia następującego po dniu, w którym nastąpi ostatnie z następujących zdarzeń: podpisanie umowy przez obie strony, otrzymanie niezbędnych dostępów do sklepu, zaksięgowanie należnej zaliczki. Dniami roboczymi są dni od poniedziałku do piątku, z wyłączeniem dni ustawowo wolnych od pracy w Polsce.</li>
+      <li>Wykonawca informuje Zamawiającego o postępach prac nie rzadziej niż co ${String(d.g.status)} godzin.</li>
+      <li>Termin może zostać przesunięty za zgodą obu stron, w szczególności w razie przeszkód niezależnych od Wykonawcy. Brak dodatkowych materiałów nie wstrzymuje pozostałych prac, zgodnie z §1 ust. 4.</li>
+      <li>W przypadku opóźnienia w realizacji Dzieła z przyczyn, za które odpowiada Wykonawca, wynagrodzenie zostanie obniżone o ${money(d.g.delay*100)} za każdy dzień opóźnienia, zgodnie z uzgodnionymi zasadami rozliczenia.</li>
+    </ol>
 
-    <h3>§3 Wynagrodzenie i warunki płatności</h3>
-    <p>Strony ustalają wynagrodzenie w wysokości <b>${money(d.total)}</b> (słownie: ${slownie(d.total)}).</p>
-    <p>Rozliczenie następuje na podstawie rachunku. Wykonawca nie jest podatnikiem VAT, rachunek nie zawiera podatku VAT.</p>
-    <p>Zamawiający zapłaci zaliczkę w wysokości <b>${money(d.adv)}</b> (${d.pct}% wynagrodzenia), płatną w dniu podpisania umowy lub niezwłocznie po nim, na podstawie rachunku zaliczkowego. Wykonawca przystąpi do prac po zaksięgowaniu zaliczki.</p>
-    <p>Pozostałe <b>${money(d.bal)}</b> Zamawiający zapłaci w terminie 7 dni od podpisania Protokołu Odbioru Dzieła, na podstawie rachunku końcowego.</p>
-    <p>Płatności przelewem na konto: ${d.wName}, ${d.wBank}. Tytuł: „Zaliczka / wynagrodzenie, umowa z dnia ${d.date}".</p>
-    <p>W cenie zawarty jest pierwszy miesiąc bez dodatkowych opłat za utrzymanie w zakresie wdrożenia. Dalsze koszty platformy (${d.cPlat}, hosting) pokrywa Zamawiający zgodnie z cennikiem dostawcy.</p>
+    <h3>§3 Wynagrodzenie i płatności</h3>
+    <ol>
+      <li>Strony ustalają całkowite wynagrodzenie w wysokości <b>${money(d.total)}</b> (słownie: ${slownie(d.total)}). Rozliczenie następuje na podstawie właściwego dokumentu rozliczeniowego.</li>
+      <li>Zamawiający zapłaci zaliczkę w wysokości <b>${money(d.adv)}</b> (${String(d.pct)}% wynagrodzenia) w terminie ${String(d.g.advDays)} dni od podpisania umowy. Wykonawca przystępuje do prac po zaksięgowaniu zaliczki.</li>
+      <li>Pozostałą część wynagrodzenia w wysokości <b>${money(d.bal)}</b>, pomniejszoną o ewentualne obniżenie zgodnie z §2 ust. 4, Zamawiający zapłaci w terminie ${String(d.g.payDays)} dni od dokonania odbioru Dzieła zgodnie z §4.</li>
+      <li>Płatności dokonywane są przelewem na rachunek bankowy Wykonawcy nr ${d.bank}.</li>
+      <li>Koszty platformy sklepu i usług zewnętrznych pokrywa Zamawiający zgodnie z cennikami ich dostawców. Wykonawca nie włącza płatnych usług bez uprzedniej zgody Zamawiającego.</li>
+    </ol>
 
-    <h3>§4 Odbiór dzieła i poprawki</h3>
-    <p>Po wykonaniu prac Wykonawca przedstawia dzieło do akceptacji pod linkiem podglądu. Zamawiający ma 3 dni robocze na zgłoszenie uwag.</p>
-    <p>Uwagi mieszczące się w zakresie z §1 Wykonawca wprowadza bez dodatkowego wynagrodzenia, w ramach ${d.fix} tygodni poprawek liczonych od pierwszego zgłoszenia uwag. Zmiany poza zakresem wymagają osobnej wyceny.</p>
-    <p>Brak zgłoszenia uwag w terminie uznaje się za akceptację dzieła. Odbiór potwierdza Protokół Odbioru Dzieła (dopuszczalny podpis elektroniczny).</p>
+    <h3>§4 Odbiór i poprawki</h3>
+    <ol>
+      <li>Po wykonaniu prac Wykonawca udostępnia Zamawiającemu podgląd Dzieła i informuje o terminie na zgłoszenie uwag.</li>
+      <li>Zamawiający może w terminie ${String(d.g.acceptDays)} dni roboczych od otrzymania podglądu zgłosić konkretne uwagi lub wady. Uwagi mieszczące się w zakresie z Załącznika nr 1 Wykonawca uwzględnia bez dodatkowego wynagrodzenia.</li>
+      <li>Odbiór następuje przez potwierdzenie przesłane przez Zamawiającego e-mailem albo przez podpisanie protokołu odbioru. Jeżeli w terminie z ust. 2 Zamawiający nie zgłosi uwag ani wad, Dzieło uznaje się za odebrane. Zgłoszenie istotnych wad nie stanowi odbioru.</li>
+      <li>Po odbiorze Wykonawca publikuje Dzieło w sklepie Zamawiającego w uzgodnionym terminie.</li>
+      <li>Przez ${String(d.g.fix)} dni od publikacji Wykonawca wprowadza bez dodatkowego wynagrodzenia poprawki w ramach uzgodnionego zakresu. Nowe funkcje i zmiany poza zakresem wymagają osobnej wyceny. Okres poprawek nie ogranicza uprawnień Zamawiającego wynikających z przepisów prawa.</li>
+    </ol>
 
     <h3>§5 Prawa autorskie</h3>
-    <p>Z chwilą zapłaty całości wynagrodzenia Wykonawca przenosi na Zamawiającego majątkowe prawa autorskie do elementów graficznych, tekstowych oraz układu stworzonych w ramach umowy, na polach: utrwalanie i zwielokrotnianie techniką cyfrową, publiczne udostępnianie w Internecie, modyfikowanie i tworzenie opracowań.</p>
-    <p>Do momentu zapłaty całości prawa pozostają przy Wykonawcy. Wykonawca zachowuje prawo do wykorzystywania zrzutów ekranu i linków do projektu w celach portfoliowych i marketingowych, bez ujawniania danych wrażliwych Zamawiającego.</p>
+    <ol>
+      <li>Z chwilą zapłaty całości należnego wynagrodzenia Wykonawca przenosi na Zamawiającego majątkowe prawa autorskie do indywidualnych elementów Dzieła stworzonych dla Zamawiającego, w szczególności projektu graficznego, układu i tekstów przygotowanych w ramach umowy, na polach eksploatacji: utrwalanie i zwielokrotnianie techniką cyfrową, wprowadzanie do pamięci komputera i do sieci, publiczne udostępnianie w Internecie, modyfikowanie i tworzenie opracowań.</li>
+      <li>Przeniesienie nie obejmuje istniejących wcześniej i wielokrotnego użytku komponentów, skryptów, szablonów, narzędzi i know-how Wykonawcy („Komponenty Wykonawcy”). Do Komponentów Wykonawcy wykorzystanych w Dziele Wykonawca udziela Zamawiającemu, z chwilą zapłaty całości wynagrodzenia, niewyłącznej i nieograniczonej w czasie licencji na korzystanie z nich w sklepie Zamawiającego, w tym na ich modyfikowanie i utrzymanie przez Zamawiającego lub wskazane przez niego osoby.</li>
+      <li>Do chwili zapłaty Zamawiający może korzystać z Dzieła w zakresie niezbędnym do podglądu, testów i odbioru.</li>
+      <li>Materiały przekazane przez Zamawiającego pozostają jego własnością. Zamawiający oświadcza, że przysługują mu do nich prawa umożliwiające ich wykorzystanie w Dziele.</li>
+      <li>Wykorzystanie projektu w portfolio Wykonawcy wymaga zgody Zamawiającego i nie obejmuje informacji poufnych ani danych analitycznych sklepu.</li>
+    </ol>
 
-    <h3>§6 Poufność</h3>
-    <p>Strony zobowiązują się do zachowania w tajemnicy informacji technicznych, handlowych i organizacyjnych uzyskanych w związku z realizacją umowy, w tym danych dostępowych. Zobowiązanie obowiązuje również po zakończeniu współpracy.</p>
+    <h3>§6 Poufność i dostępy</h3>
+    <ol>
+      <li>Strony zachowują w tajemnicy informacje techniczne, handlowe i organizacyjne uzyskane w związku z realizacją umowy, również po jej zakończeniu.</li>
+      <li>Zamawiający nadaje Wykonawcy osobny dostęp do sklepu z uprawnieniami niezbędnymi do wykonania prac. Wykonawca nie wymaga przekazania loginu ani hasła Zamawiającego. Po zakończeniu prac i okresu poprawek Zamawiający może odebrać dostęp.</li>
+      <li>Jeżeli wykonanie prac będzie wymagało przetwarzania danych osobowych klientów sklepu, strony zawrą odrębną umowę powierzenia przetwarzania danych osobowych.</li>
+    </ol>
 
     <h3>§7 Odpowiedzialność</h3>
-    <p>Wykonawca nie odpowiada za błędy istniejące na witrynie Zamawiającego przed podjęciem prac ani za działanie elementów podmiotów trzecich (w tym platformy ${d.cPlat}). Nowe elementy powstają w osobnym środowisku i nie modyfikują bezpośrednio działającej witryny Zamawiającego do momentu publikacji, dzięki czemu sklep działa w trakcie prac.</p>
+    <ol>
+      <li>Przedmiotem umowy jest wykonanie uzgodnionego projektu i wdrożenia. Wykonawca nie gwarantuje określonego wzrostu sprzedaży, współczynnika konwersji ani wyniku pomiarów wydajności.</li>
+      <li>Wykonawca nie odpowiada za błędy istniejące w sklepie przed rozpoczęciem prac ani za działanie usług podmiotów trzecich, w tym platformy ${d.plat}.</li>
+      <li>Prace są przygotowywane w podglądzie, a sklep działa w trakcie realizacji. Publikacja następuje po odbiorze, z możliwością wycofania wdrożenia.</li>
+    </ol>
 
     <h3>§8 Postanowienia końcowe</h3>
-    <p>Zmiany umowy wymagają formy pisemnej lub elektronicznej (e-mail, podpis elektroniczny) pod rygorem nieważności. W sprawach nieuregulowanych stosuje się Kodeks Cywilny. Spory strony rozwiązują polubownie, a w razie braku porozumienia, przed sądem właściwym dla miejsca zamieszkania Wykonawcy. Umowę sporządzono w dwóch egzemplarzach lub podpisano elektronicznie.</p>
+    <ol>
+      <li>Umowa zostaje zawarta z chwilą złożenia podpisów przez obie strony, własnoręcznych albo kwalifikowanych podpisów elektronicznych. Zmiany umowy wymagają tej samej formy pod rygorem nieważności.</li>
+      <li>Bieżące ustalenia organizacyjne, w tym przekazywanie uwag i potwierdzenie odbioru, strony mogą przekazywać e-mailem.</li>
+      <li>W sprawach nieuregulowanych stosuje się przepisy Kodeksu cywilnego oraz ustawy o prawie autorskim i prawach pokrewnych. Spory strony rozwiązują polubownie, a w razie braku porozumienia przez sąd właściwy według przepisów ogólnych.</li>
+    </ol>
 
     <div class="sig"><div>Podpis Zamawiającego</div><div>Podpis Wykonawcy</div></div>
 
+    <div class="annex">
     <h3>Załącznik nr 1: szczegółowy zakres</h3>
-    <p><b>Technologia:</b> ${d.cPlat}, publikacja na platformie Zamawiającego.</p>
-    <p><b>W zakresie:</b></p>
-    <ul>${d.scope.map(x=>`<li>${x}</li>`).join("")}</ul>
+    <p><b>Sklep:</b> ${d.cSite}, platforma ${d.plat}.</p>
+    <p><b>Zakres prac:</b></p>
+    <ol>${li(d.scope)}</ol>
+    <p><b>Uzgodnione komponenty:</b></p>
+    ${d.comp.length?H`<ul>${li(d.comp)}</ul>`:H`<p>${M("zaznacz uzgodnione komponenty w sekcji 3")}</p>`}
+    ${d.compNeeds.length?H`<p><b>Materiały od Zamawiającego, dostarczane w trakcie prac:</b> ${d.compNeeds.join("; ")}. Ich brak nie wstrzymuje pozostałych prac (§1 ust. 4).</p>`:H``}
+    <p><b>Odbiór:</b> obejmuje komponenty wdrożone zgodnie z powyższą listą. Komponenty pominięte lub przesunięte z powodu braku materiałów, zgodnie z §1 ust. 4, nie wstrzymują odbioru pozostałych prac.</p>
     <p><b>Poza zakresem:</b></p>
-    <ul>${d.out.map(x=>`<li>${x}</li>`).join("")}</ul>
-  </div>`;
-  const t=stripHtml(h);
-  return {html:h,text:t};
-}
-
-function rachunek(d,kind){
-  const isAdv=kind==="adv";
-  const nr=isAdv?d.inv1:d.inv2;
-  const kwota=isAdv?d.adv:d.bal;
-  const tytul=isAdv?"Zaliczka, umowa z dnia "+d.date:"Wynagrodzenie końcowe, umowa z dnia "+d.date;
-  const naglowek=isAdv?"Rachunek zaliczkowy do umowy o dzieło":"Rachunek końcowy do umowy o dzieło";
-  const opis=isAdv
-    ? `Zaliczka (${d.pct}% wynagrodzenia) na poczet wykonania projektu i wdrożenia dla witryny ${d.cSite}, zgodnie z § 3 umowy o dzieło z dnia ${d.date}.`
-    : `Końcowa część wynagrodzenia z tytułu wykonania projektu i wdrożenia dla witryny ${d.cSite}, zgodnie z § 3 umowy o dzieło z dnia ${d.date} oraz Protokołem Odbioru Dzieła.`;
-  const dataWyst=isAdv?d.date:"[do uzupełnienia po Protokole Odbioru]";
-  const termin=isAdv?"niezwłocznie, nie później niż 3 dni od wystawienia":"7 dni od daty wystawienia rachunku";
-  const h=`<div class="preview doc">
-    <h2>RACHUNEK NR ${nr}</h2>
-    <p class="docsub">${naglowek}</p>
-    <p><b>Numer rachunku:</b> ${nr} &nbsp;|&nbsp; <b>Miejsce wystawienia:</b> ${d.wCity}<br>
-    <b>Data wystawienia:</b> ${dataWyst} &nbsp;|&nbsp; <b>Data wykonania usługi:</b> ${dataWyst}</p>
-    <div class="party">
-      <div><b>Wystawca (Wykonawca)</b><br>${d.wName}<br>${d.wAddr}<br>PESEL: ${d.wPesel}<br>Nr konta: ${d.wBank}</div>
-      <div><b>Nabywca (Zamawiający)</b><br>${d.cName}<br>${d.cAddr}${d.cNip?`<br>NIP: ${d.cNip}`:""}${d.cRegon?`<br>REGON: ${d.cRegon}`:""}</div>
+    <ul>${li(d.out)}</ul>
     </div>
-    <p><b>Podstawa wystawienia:</b> Umowa o dzieło z przeniesieniem praw autorskich zawarta w dniu ${d.date} w ${d.cPlace}, pomiędzy ${d.cName} a ${d.wName}.</p>
-    <table>
-      <tr><th>Lp.</th><th>Nazwa usługi</th><th>Ilość</th><th>Wartość</th></tr>
-      <tr><td>1</td><td>${opis}</td><td>1</td><td>${money(kwota)}</td></tr>
-    </table>
-    <p class="tot">Razem do zapłaty: ${money(kwota)}</p>
-    <p><b>Słownie:</b> ${slownie(kwota)}</p>
-    <p><b>Sposób płatności:</b> przelew bankowy &nbsp;|&nbsp; <b>Termin:</b> ${termin}<br>
-    <b>Nr konta:</b> ${d.wBank}<br><b>Tytuł przelewu:</b> „${tytul}"</p>
-    <small>Wystawca nie jest podatnikiem VAT. Rachunek wystawiony przez osobę fizyczną nieprowadzącą działalności gospodarczej na podstawie umowy o dzieło (art. 87 § 1 Ordynacji podatkowej). Przedmiotem umowy jest utwór w rozumieniu ustawy o prawie autorskim i prawach pokrewnych, z przeniesieniem majątkowych praw autorskich; mogą mieć zastosowanie 50% koszty uzyskania przychodu (art. 22 ust. 9 pkt 3 ustawy o PIT). Zamawiający będący płatnikiem oblicza, pobiera i odprowadza zaliczkę na PIT oraz wystawia PIT-11.${isAdv?"":" Datę wystawienia i wykonania usługi uzupełnić zgodnie z datą Protokołu Odbioru."}</small>
-    <div class="sig"><div>Podpis wystawcy</div><div>Podpis odbiorcy</div></div>
   </div>`;
-  return {html:h,text:stripHtml(h)};
+  return docOut(d,h,fileName("Umowa",d,d.dateISO));
 }
 
-function T_przek(d){
-  const h=`<div class="preview doc">
-    <h2>Protokół Przekazania Materiałów</h2>
-    <p class="docsub">do podpisania przed startem prac</p>
-    <p><b>Data:</b> ${d.date}</p>
-    <p>Zamawiający (${d.cName}) przekazuje Wykonawcy (${d.wName}) następujące materiały i dostępy w celu realizacji umowy o dzieło z dnia ${d.date}:</p>
-    <ul>${d.need.map(x=>`<li>${x}</li>`).join("")}<li>Inne: ______________________</li></ul>
-    <div class="sig"><div>Podpis Zamawiającego</div><div>Podpis Wykonawcy</div></div>
+function finFooter(d){return d.taxFooter?H`<p><small>${d.taxFooter}</small></p>`:H``;}
+
+function T_zaliczka(d){
+  if(d.advDoc==="rachunek"){
+    const h=H`<div class="preview doc">${wm(d)}
+      <h2>RACHUNEK NR ${d.advNo||M("numer rachunku")}</h2>
+      <p class="docsub">rachunek zaliczkowy do umowy o dzieło z dnia ${d.date}</p>
+      <p><b>Miejsce wystawienia:</b> ${d.wCity} &nbsp;|&nbsp; <b>Data wystawienia:</b> ${d.advIssue?plDate(d.advIssue):M("data wystawienia w sekcji 4")}</p>
+      <div class="party">
+        <div><b>Wystawca</b><br>${d.wName}<br>${d.wAddr}${d.wPesel?H`<br>PESEL: ${d.wPesel}`:H``}</div>
+        <div><b>Nabywca</b><br>${d.cName}<br>${d.cAddr}${d.cNip?H`<br>NIP: ${d.cNip}`:H``}${d.cRegon?H`<br>REGON: ${d.cRegon}`:H``}</div>
+      </div>
+      <table>
+        <tr><th>Lp.</th><th>Tytuł</th><th>Wartość</th></tr>
+        <tr><td>1</td><td>Zaliczka (${String(d.pct)}% wynagrodzenia) na poczet przeprojektowania i wdrożenia karty produktu w sklepie ${d.cSite}, zgodnie z §3 umowy o dzieło z dnia ${d.date}.</td><td class="num">${money(d.adv)}</td></tr>
+      </table>
+      <p class="tot">Razem: ${money(d.adv)}</p>
+      <p><b>Słownie:</b> ${slownie(d.adv)}</p>
+      ${d.advPit?H`<p>Potrącenie płatnika: ${money(d.advPit)} &nbsp;|&nbsp; <b>Do przelewu: ${money(d.adv-d.advPit)}</b></p>`:H``}
+      <p><b>Płatność:</b> przelew w terminie ${String(d.g.advDays)} dni od podpisania umowy<br>
+      <b>Nr konta:</b> ${d.bank}<br><b>Tytuł przelewu:</b> Zaliczka, umowa z dnia ${d.date}</p>
+      ${finFooter(d)}
+    </div>`;
+    return docOut(d,h,fileName("Rachunek_zaliczkowy",d,d.advIssue));
+  }
+  const h=H`<div class="preview doc">${wm(d)}
+    <h2>Zaliczka na realizację projektu</h2>
+    <p class="docsub">informacja o płatności, nie jest dokumentem księgowym</p>
+    <div class="party">
+      <div><b>Wykonawca</b><br>${d.wName}</div>
+      <div><b>Zamawiający</b><br>${d.cName}<br>${d.cAddr}</div>
+    </div>
+    <p><b>Dotyczy:</b> umowy o dzieło z dnia ${d.date}, przeprojektowanie i wdrożenie karty produktu w sklepie ${d.cSite}.</p>
+    <table>
+      <tr><td>Wartość projektu</td><td class="num">${money(d.total)}</td></tr>
+      <tr><td>Zaliczka (${String(d.pct)}%), brutto</td><td class="num">${money(d.adv)}</td></tr>
+      ${d.advPit?H`<tr><td>Potrącenie płatnika</td><td class="num">${money(d.advPit)}</td></tr>`:H``}
+      <tr><th>Kwota przelewu</th><th class="num">${money(d.adv-d.advPit)}</th></tr>
+    </table>
+    <p><b>Termin:</b> ${String(d.g.advDays)} dni od podpisania umowy<br>
+    <b>Nr konta:</b> ${d.bank}<br>
+    <b>Tytuł przelewu:</b> Zaliczka, umowa z dnia ${d.date}</p>
   </div>`;
-  return {html:h,text:stripHtml(h)};
+  return docOut(d,h,fileName("Zaliczka",d,d.dateISO));
+}
+
+function T_r2(d){
+  const h=H`<div class="preview doc">${wm(d)}
+    <h2>RACHUNEK NR ${d.finalNo||M("numer rachunku")}</h2>
+    <p class="docsub">rachunek końcowy do umowy o dzieło z dnia ${d.date}</p>
+    <p><b>Miejsce wystawienia:</b> ${d.wCity} &nbsp;|&nbsp; <b>Data wystawienia:</b> ${d.finalIssue?plDate(d.finalIssue):M("data wystawienia w sekcji 4")}<br>
+    <b>Data odbioru dzieła:</b> ${d.accept?plDate(d.accept):M("data odbioru w sekcji 4")}</p>
+    <div class="party">
+      <div><b>Wystawca</b><br>${d.wName}<br>${d.wAddr}${d.wPesel?H`<br>PESEL: ${d.wPesel}`:H``}</div>
+      <div><b>Nabywca</b><br>${d.cName}<br>${d.cAddr}${d.cNip?H`<br>NIP: ${d.cNip}`:H``}${d.cRegon?H`<br>REGON: ${d.cRegon}`:H``}</div>
+    </div>
+    <p>Końcowa część wynagrodzenia za przeprojektowanie i wdrożenie karty produktu w sklepie ${d.cSite}, zgodnie z §3 umowy o dzieło z dnia ${d.date}.</p>
+    <table>
+      <tr><td>Wartość projektu</td><td class="num">${money(d.total)}</td></tr>
+      ${d.cut?H`<tr><td>Obniżenie wynagrodzenia (§2 ust. 4): ${String(d.delayDays)} dni × ${money(d.g.delay*100)}</td><td class="num">-${money(d.cut)}</td></tr>
+      <tr><td>Wynagrodzenie po obniżeniu</td><td class="num">${money(d.total-d.cut)}</td></tr>`:H``}
+      <tr><td>Rozliczona zaliczka, brutto</td><td class="num">-${money(d.paidAdv)}</td></tr>
+      <tr><td>Pozostała część wynagrodzenia, brutto</td><td class="num">${money(Math.max(0,d.remain))}</td></tr>
+      ${d.finalPit?H`<tr><td>Potrącenie płatnika</td><td class="num">-${money(d.finalPit)}</td></tr>`:H``}
+      <tr><th>Do przelewu</th><th class="num">${money(d.toPay)}</th></tr>
+    </table>
+    ${d.overflow?H`<p class="alert">Obniżenie przekracza pozostałą część wynagrodzenia o ${money(-d.remain)}. Ten przypadek wymaga osobnej procedury (korekta lub zwrot) uzgodnionej z księgową. Nie wysyłaj tego dokumentu.</p>`:H``}
+    <p><b>Słownie (pozostała część brutto):</b> ${slownie(Math.max(0,d.remain))}</p>
+    <p><b>Płatność:</b> przelew do ${d.payDeadline?plDate(d.payDeadline):M("data odbioru w sekcji 4")}<br>
+    <b>Nr konta:</b> ${d.bank}<br><b>Tytuł przelewu:</b> Wynagrodzenie końcowe, umowa z dnia ${d.date}</p>
+    ${finFooter(d)}
+  </div>`;
+  return docOut(d,h,fileName("Rachunek_koncowy",d,d.finalIssue));
 }
 
 function T_odbior(d){
-  const h=`<div class="preview doc">
-    <h2>Protokół Odbioru Dzieła</h2>
-    <p class="docsub">do podpisania po zakończeniu prac</p>
-    <p><b>Data:</b> ______________</p>
-    <p>Wykonawca (${d.wName}) potwierdza wykonanie prac zgodnie z umową o dzieło z dnia ${d.date} i Załącznikiem nr 1.</p>
-    <p>Zamawiający (${d.cName}) potwierdza odbiór dzieła:</p>
-    <p>☐ bez uwag &nbsp;&nbsp; ☐ z uwagami (opisać): ______________________________________</p>
-    <p>Z chwilą zapłaty całości wynagrodzenia (${money(d.total)}) na Zamawiającego przechodzą majątkowe prawa autorskie zgodnie z §5 umowy.</p>
+  const h=H`<div class="preview doc">${wm(d)}
+    <h2>Protokół odbioru dzieła</h2>
+    <p class="docsub">do umowy o dzieło z dnia ${d.date}</p>
+    <p><b>Data odbioru:</b> ${d.accept?plDate(d.accept):"____________________"}</p>
+    <p><b>Zamawiający:</b> ${d.cName}<br><b>Wykonawca:</b> ${d.wName}</p>
+    <p><b>Przedmiot:</b> przeprojektowanie i wdrożenie karty produktu w sklepie ${d.cSite}, zgodnie z umową i Załącznikiem nr 1.</p>
+    <p>Zamawiający potwierdza odbiór dzieła:</p>
+    <p>${d.remarks?"☐":"☑"} bez uwag<br>${d.remarks?"☑":"☐"} z uwagami, które nie uniemożliwiają odbioru: ${d.remarks||"______________________________"}</p>
+    <p>Zgłoszenie istotnych wad nie stanowi odbioru. Poprawki w ramach uzgodnionego zakresu przysługują przez ${String(d.g.fix)} dni od publikacji, zgodnie z §4 ust. 5 umowy. Kwestie praw autorskich reguluje §5 umowy.</p>
     <div class="sig"><div>Podpis Zamawiającego</div><div>Podpis Wykonawcy</div></div>
   </div>`;
-  return {html:h,text:stripHtml(h)};
+  return docOut(d,h,fileName("Protokol_odbioru",d,d.accept));
 }
 
-// ---- utils ----
-function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
-function stripHtml(h){const t=document.createElement("div");t.innerHTML=h
-  .replace(/<\/p>/g,"\n").replace(/<\/li>/g,"\n").replace(/<li>/g,"• ")
-  .replace(/<\/h2>/g,"\n").replace(/<\/h3>/g,"\n").replace(/<br\s*\/?>/g,"\n")
-  .replace(/<\/div>/g,"\n");
-  let txt=t.textContent.replace(/\n{3,}/g,"\n\n").replace(/[ \t]+\n/g,"\n").trim();
-  return txt;}
+function T_przek(d){
+  const items=d.przekList.length?d.przekList.map(x=>H`<li>${x}</li>`):[H`<li>______________________________</li>`,H`<li>______________________________</li>`];
+  const h=H`<div class="preview doc">${wm(d)}
+    <h2>Protokół przekazania materiałów</h2>
+    <p class="docsub">dokument opcjonalny, do umowy o dzieło z dnia ${d.date}</p>
+    <p><b>Data przekazania:</b> ${d.przekDate?plDate(d.przekDate):"____________________"}</p>
+    <p>Zamawiający (${d.cName}) przekazał Wykonawcy (${d.wName}) następujące materiały i dostępy:</p>
+    <ul>${items}</ul>
+    <p>Protokół nie obejmuje haseł. Kolejne materiały mogą być przekazywane w trakcie prac.</p>
+    <div class="sig"><div>Podpis Zamawiającego</div><div>Podpis Wykonawcy</div></div>
+  </div>`;
+  return docOut(d,h,fileName("Protokol_przekazania",d,d.przekDate));
+}
 
-const TPL={mail1:T_mail1,mail2:T_mail2,quick:T_quick,umowa:T_umowa,przek:T_przek,odbior:T_odbior,
-  r1:d=>rachunek(d,"adv"),r2:d=>rachunek(d,"bal")};
+// ---------- CTA ----------
+const CTA={
+  "01":{n:"01 · Oryginał",t:d=>`Super, to w takim razie odpisz „robimy”, a wysyłam Ci umowę do podpisu online i rachunek na zaliczkę (${money(d.adv)}). Startuję od razu po zaksięgowaniu zaliczki, realizacja do ${d.days} dni roboczych.`},
+  "02":{n:"02 · Krótki",t:()=>"Jeśli wszystko Ci odpowiada, odpisz „robimy”, a podeślę Ci umowę do podpisu online i dane do wpłaty zaliczki."},
+  "03":{n:"03 · Naturalny",t:()=>"Jeśli odpowiada Ci taki zakres współpracy, daj mi znać. Przygotuję umowę do podpisu online i podeślę Ci wszystkie informacje potrzebne do startu."},
+  "04":{n:"04 · Konkretny",t:()=>"Jeśli wszystko Ci odpowiada, wystarczy, że odpiszesz „robimy”. Podeślę Ci umowę do podpisu online i dane do wpłaty zaliczki. Po podpisaniu umowy, otrzymaniu zaliczki i dostępu do sklepu przystępuję do realizacji."},
+  "05":{n:"05 · Bez nacisku",t:()=>"Jeśli chcesz rozpocząć współpracę na tych warunkach, daj mi znać, a przygotuję wszystkie dokumenty."}
+};
+function ctaSel(){return ST.cta.sel||ST.cta.def||"01";}
+function ctaText(d,id){return ST.cta.edits[id]!=null?ST.cta.edits[id]:CTA[id].t(d);}
+function renderCta(d){
+  const sel=ctaSel();const el=document.querySelector('.out[data-k="cta"]');
+  const opts=Object.keys(CTA).map(id=>`<option value="${id}"${id===sel?" selected":""}>${CTA[id].n}${ST.cta.def===id?" (mój domyślny)":""}${ST.cta.edits[id]!=null?" (edytowany)":""}</option>`).join("");
+  const warn=sel==="01"&&d.advDoc!=="rachunek"?'<p class="note">Oryginał mówi o „rachunku na zaliczkę”, a w ustawieniach wybrana jest informacja o płatności. Popraw tekst albo wybierz inny wariant.</p>':"";
+  el.innerHTML=`<p class="hint" style="margin:0 0 8px">Fragment na koniec oferty, przed decyzją „robimy”. Nie jest osobnym mailem.</p>
+    <select id="ctaPick">${opts}</select>${warn}
+    <textarea id="ctaText" style="margin-top:8px;min-height:110px"></textarea>
+    <div class="acts" style="margin-top:8px">
+      <button class="btn" onclick="copyText(document.getElementById('ctaText').value)">📋 Kopiuj CTA</button>
+      <button class="btn ghost" onclick="ctaDefault()">⭐ Ustaw jako mój domyślny</button>
+      <button class="btn ghost" onclick="ctaRestore()">↩️ Przywróć oryginalny tekst</button>
+    </div>`;
+  const ta=$("ctaText");ta.value=ctaText(d,sel);
+  ta.oninput=()=>{ST.cta.edits[sel]=ta.value;save();};
+  $("ctaPick").onchange=e=>{ST.cta.sel=e.target.value;render();};
+}
+function ctaDefault(){ST.cta.def=ctaSel();render();toast("Zapisano jako domyślny");}
+function ctaRestore(){delete ST.cta.edits[ctaSel()];render();}
+
+// ---------- kontrola ----------
+function checks(d){
+  const I=[];const err=m=>I.push(["err",m]),warn=m=>I.push(["warn",m]);
+  if(!v("cName"))err("Brak pełnej nazwy Zamawiającego.");
+  if(!v("cAddr"))err("Brak adresu Zamawiającego.");
+  if(!v("cSite"))err("Brak adresu sklepu.");
+  if(!v("cMail"))err("Brak e-maila klienta.");else if(!mailOk(v("cMail")))err("E-mail klienta wygląda na błędny.");
+  if(v("cNip")&&!nipOk(v("cNip")))err("NIP ma błędną sumę kontrolną.");
+  if(v("cRegon")&&!regonOk(v("cRegon")))err("REGON ma błędną sumę kontrolną.");
+  if(!v("cNip"))warn("Brak NIP. Bez NIP-u nie zakładaj automatycznie, że klient jest konsumentem: sprawdź to.");
+  if(!d.bankValid)err(v("wBank")?"Numer konta ma błędną długość lub sumę kontrolną.":"Brak numeru konta.");
+  if(!v("wAddr"))err("Brak Twojego adresu w „Moje dane”.");
+  if(!d.total)err("Wynagrodzenie wynosi 0 zł.");
+  const pct=parseFloat(v("dAdvPct"));if(!(pct>=0&&pct<=100))err("Procent zaliczki musi być od 0 do 100.");
+  if(!d.comp.length)err("Nie zaznaczono żadnego uzgodnionego komponentu (Załącznik nr 1).");
+  if(d.dateISO&&d.dateISO<d.today&&!ST.chk.c_mail)warn("Data umowy jest z przeszłości ("+plDate(d.dateISO)+"). Jeśli to nowe zlecenie, kliknij „Nowy klient” albo popraw datę.");
+  if(d.advDoc==="rachunek"&&!d.advNo)warn("Rachunek zaliczkowy nie ma numeru (sekcja 4).");
+  if(d.overflow)err("Obniżenie za opóźnienie przekracza pozostałe wynagrodzenie. Potrzebna procedura od księgowej.");
+  if(!d.taxFooter)warn("Stopka podatkowa dokumentów rozliczeniowych jest pusta (do ustalenia z księgową).");
+  if(!d.approved)warn("Otwarte decyzje prawne: gwarancja 100 zł (dni, limit, rozliczenie), termin zaliczki, odbiór milczący, prawa autorskie i licencja komponentów, forma podpisu. Do tego czasu wszystko jest wzorem roboczym.");
+  if(d.test)warn("Tryb testowy jest włączony: dokumenty i tematy maili mają znak TEST.");
+  return I;
+}
+
+// ---------- render ----------
+const TPL={mail1:T_mail1,umowa:T_umowa,r1:T_zaliczka,mStart:T_mStart,mStatus:T_mStatus,mAccept:T_mAccept,
+  odbior:T_odbior,mFinal:T_mFinal,r2:T_r2,mPaid:T_mPaid,przek:T_przek};
 let CUR={};
-
+function setSt(id,txt,ok){const el=$(id);el.textContent=txt;el.className="fieldst"+(txt?(ok?" ok":" err"):"");}
 function render(){
-  const d=D_();
-  $("calc").innerHTML=`Zaliczka: <b>${money(d.adv)}</b> &nbsp;·&nbsp; Reszta: <b>${money(d.bal)}</b> &nbsp;·&nbsp; Razem: <b>${money(d.total)}</b>`;
+  const d=data();
+  // statusy pól
+  const bn=nrbNorm(v("wBank"));
+  setSt("stBank",!v("wBank")?"":nrbOk(bn)?"✓ "+nrbFmt(bn):(/^\d{26}$/.test(bn)?"✗ błędna suma kontrolna":"✗ "+bn.replace(/\D/g,"").length+" z 26 cyfr"),nrbOk(bn));
+  setSt("stNip",!v("cNip")?"":nipOk(v("cNip"))?"✓ poprawna suma kontrolna":"✗ błędny NIP",nipOk(v("cNip")));
+  setSt("stRegon",!v("cRegon")?"":regonOk(v("cRegon"))?"✓ poprawna suma kontrolna":"✗ błędny REGON",regonOk(v("cRegon")));
+  setSt("stMail",!v("cMail")?"":mailOk(v("cMail"))?"✓":"✗ sprawdź adres",mailOk(v("cMail")));
+  $("calc").innerHTML=`Zaliczka: <b>${money(d.adv)}</b> &nbsp;·&nbsp; Pozostałe: <b>${money(d.bal)}</b> &nbsp;·&nbsp; Razem: <b>${money(d.total)}</b>`;
+  $("deadlineCalc").innerHTML=d.start?`Termin realizacji: <b>${plDate(d.deadline)}</b> (${d.days} dni roboczych od dnia po ${plDate(d.start)}, bez weekendów i świąt ustawowych)`:"Termin policzy się po wpisaniu daty startu.";
+  // licznik statusu
+  const base=d.lastStatus?new Date(d.lastStatus):(d.start?parseISO(d.start):null);
+  if(base&&!ST.chk.c_accept){const next=new Date(base.getTime()+d.g.status*3600e3);const late=(Date.now()-next)/3600e3;
+    $("statusCalc").innerHTML=`Następny status najpóźniej: <b>${next.toLocaleString("pl-PL",{dateStyle:"medium",timeStyle:"short"})}</b>`+(late>0?` <span style="color:var(--danger)">· zaległość ${Math.floor(late)} h</span>`:"");}
+  else $("statusCalc").textContent=ST.chk.c_accept?"Odbiór potwierdzony, statusy nie są już wymagane.":"Licznik ruszy po wpisaniu daty startu albo ostatniego statusu.";
+  $("finalCalc").innerHTML=`Po obniżeniu: <b>${money(d.total-d.cut)}</b> · Pozostało brutto: <b>${money(Math.max(0,d.remain))}</b> · Do przelewu: <b>${money(d.toPay)}</b>`+(d.overflow?` <span style="color:var(--danger)">· obniżka przekracza resztę</span>`:"");
+  // gotowość do startu
+  const miss=START_REQ.filter(([id])=>!ST.chk[id]).map(x=>x[1]);
+  $("ready").className="ready "+(miss.length?"no":"ok");
+  $("ready").textContent=miss.length?"Start blokuje: "+miss.join(", ")+". Tabela rozmiarów i opinie nie blokują startu.":"Warunki startu spełnione. Wpisz datę startu i przygotuj mail „Rozpoczęcie prac”.";
+  // pasek statusu szablonów
+  $("draftBar").style.display=d.approved&&!d.test?"none":"block";
+  $("draftBar").innerHTML=(d.approved?"":"<b>Model rozliczeń i wzór umowy niezatwierdzone.</b> Podgląd i testy działają, ale dokumenty mają znak „WZÓR ROBOCZY” i nie są do wysyłki. ")+(d.test?"<b>Tryb testowy włączony.</b>":"");
+  // kontrola
+  const I=checks(d);
+  $("issues").innerHTML=I.length?`<b>Kontrola przed wysyłką (${I.filter(x=>x[0]==="err").length} do poprawy)</b><ul>${I.map(([l,m])=>`<li class="${l}">${esc(m)}</li>`).join("")}</ul>`:"<b>Kontrola przed wysyłką: wszystko gotowe.</b>";
+  // wyniki
   CUR={};
-  document.querySelectorAll(".out").forEach(el=>{
-    const k=el.dataset.k;const r=TPL[k](d);CUR[k]=r;
-    el.innerHTML=`<div class="acts">
-      <button class="btn" onclick="copyK('${k}')">📋 Kopiuj</button>
-      <button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj / PDF</button>
-    </div>${r.html}`;
+  Object.keys(TPL).forEach(k=>{
+    const r=TPL[k](d);CUR[k]=r;
+    const el=document.querySelector(`.out[data-k="${k}"]`);
+    const acts=r.mail
+      ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`
+      :`<button class="btn" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj / PDF</button>`;
+    el.innerHTML=`<div class="acts">${acts}</div>${r.file?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
   });
+  renderCta(d);
   save();
 }
 
-function copyK(k){const t=CUR[k].text;
+// ---------- akcje ----------
+function stripHtml(h){const t=document.createElement("div");t.innerHTML=h;
+  const tw=document.createTreeWalker(t,NodeFilter.SHOW_TEXT),txt=[];while(tw.nextNode())txt.push(tw.currentNode);
+  txt.forEach(n=>{n.textContent=n.textContent.replace(/[ \t\r\n]+/g," ");
+    if(n.textContent===" "&&/^(OL|UL|TABLE|TBODY|TR|DIV)$/.test(n.parentNode.nodeName))n.remove();});
+  t.querySelectorAll("ol").forEach(ol=>[...ol.children].forEach((li,i)=>li.prepend((i+1)+". ")));
+  t.querySelectorAll("ul>li").forEach(li=>li.prepend("• "));
+  t.querySelectorAll("br").forEach(b=>b.replaceWith("\n"));
+  t.querySelectorAll("p,h2,h3,div").forEach(e=>e.append("\n\n"));
+  t.querySelectorAll("li,tr").forEach(e=>e.append("\n"));
+  t.querySelectorAll("td,th").forEach(e=>e.append("  "));
+  return t.textContent.split("\n").map(s=>s.replace(/[ \t]+/g," ").trim()).join("\n").replace(/\n{3,}/g,"\n\n").trim();}
+function copyText(t){
   navigator.clipboard.writeText(t).then(()=>toast("Skopiowane")).catch(()=>{
     const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
     ta.select();document.execCommand("copy");ta.remove();toast("Skopiowane");});}
+function copyK(k,part){copyText(CUR[k][part]);}
+function printK(k){
+  const el=$("printArea");el.innerHTML=CUR[k].html;
+  const old=document.title;document.title=CUR[k].file;
+  document.body.classList.add("printing");
+  const done=()=>{document.body.classList.remove("printing");document.title=old;window.removeEventListener("afterprint",done);};
+  window.addEventListener("afterprint",done);
+  window.print();
+  setTimeout(()=>{if(document.body.classList.contains("printing"))done();},60000);
+}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1300);}
 
-function printK(k){const el=$("printArea");el.innerHTML=CUR[k].html;
-  document.body.classList.add("printing");window.print();
-  setTimeout(()=>document.body.classList.remove("printing"),400);}
-
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");
-  setTimeout(()=>t.classList.remove("show"),1300);}
-
-// tabs
 document.querySelectorAll(".tab").forEach(tab=>{
   tab.onclick=()=>{
     document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
@@ -533,10 +1075,11 @@ document.querySelectorAll(".tab").forEach(tab=>{
   };
 });
 
-// init
+// ---------- start ----------
 load();
-if(!$("dDate").value){const t=new Date();$("dDate").value=t.toISOString().slice(0,10);}
-IDS.forEach(i=>$(i).addEventListener("input",render));
+buildItems();buildChk();
+FIELDS.forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",render));
+$("wBank").addEventListener("blur",()=>{const t=nrbNorm(v("wBank"));if(nrbOk(t)){$("wBank").value=nrbFmt(t);render();}});
 render();
 </script>
 </body>

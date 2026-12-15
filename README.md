@@ -1,7 +1,9 @@
 # Astrix Closer
 
-Generator dokumentów zamknięcia klienta (mail, umowa o dzieło, rachunki, protokoły) dla Astrix Web.
+Generator pakietu dokumentów zamknięcia klienta dla Astrix Web: maile na każdym etapie, umowa o dzieło z Załącznikiem nr 1, dokument zaliczkowy, protokół odbioru, rachunek końcowy, opcjonalny protokół przekazania i warianty CTA.
 
-Działa jako jeden statyczny plik `index.html`, hostowany przez GitHub Pages. Dane (PESEL, numer konta, dane klienta) nigdy nie trafiają do repozytorium — wpisujesz je raz na telefonie, zapisują się tylko lokalnie w przeglądarce (localStorage).
+Działa jako jeden statyczny plik `index.html` na GitHub Pages. Dane (PESEL, numer konta, adres, dane klientów) zapisują się tylko w przeglądarce (localStorage) i nigdy nie trafiają do repozytorium.
 
-To repo jest publiczne tylko dlatego, że darmowy hosting GitHub Pages tego wymaga. Sam kod nie zawiera żadnych prywatnych danych.
+Stan: wzór roboczy. Dopóki w ustawieniach nie jest zaznaczone zatwierdzenie przez prawnika i księgową, każdy dokument ma znak „WZÓR ROBOCZY, NIE DO WYSYŁKI”.
+
+Zapis danych: klucz `astrix_closer_v2`. Przy pierwszym uruchomieniu dane z `astrix_closer_v1` są kopiowane, stary zapis zostaje nietknięty.
