@@ -54,12 +54,17 @@
   label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
   label.inl{display:flex;gap:8px;align-items:flex-start;color:var(--txt);font-size:14px;margin:10px 0 0}
   label.inl input{width:auto;margin-top:3px}
-  input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
-    color:var(--txt);border-radius:8px;padding:10px;font-size:15px;font-family:inherit}
+  input,textarea,select{width:100%;min-width:0;max-width:100%;background:var(--panel2);border:1px solid var(--line);
+    color:var(--txt);border-radius:8px;padding:10px;font-size:16px;font-family:inherit}
+  input:not([type=checkbox]),select{min-height:44px}
+  input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;line-height:22px}
+  input::-webkit-date-and-time-value{text-align:left}
   textarea{min-height:96px;resize:vertical;line-height:1.45}
   h4{font-size:13px;margin:16px 0 2px;color:var(--acc)}
-  .row{display:flex;gap:10px;flex-wrap:wrap}
-  .row>div{flex:1;min-width:140px}
+  .row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:10px}
+  .row>div{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start}
+  .row>div>label{align-self:end}
+  @media (max-width:560px){.row,.row>div{display:block}}
   .fieldst{font-size:12px;margin-top:3px;min-height:16px}
   .fieldst.ok{color:var(--good)} .fieldst.err{color:var(--danger)}
   .calc{background:var(--panel2);border:1px dashed var(--line);border-radius:8px;
@@ -67,7 +72,7 @@
   .calc b{color:var(--good)}
   .items .it{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
   .items .it input{width:auto;margin-top:12px}
-  .items .it textarea{min-height:0;height:auto;font-size:14px;padding:8px}
+  .items .it textarea{min-height:0;height:auto;font-size:16px;padding:8px}
   .items .it.off textarea{opacity:.45}
   .minibtn{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:8px;
     padding:6px 10px;font-size:12.5px;cursor:pointer;margin-top:8px}
@@ -219,8 +224,8 @@
     <div class="body">
       <label>Marka (temat maila, nazwy plików)</label>
       <input class="f cl" id="cBrand" placeholder="np. Butik Luna">
-      <div class="row">
-        <div style="flex:0 0 120px;min-width:110px"><label>Powitanie</label>
+      <div class="row" style="grid-template-columns:120px minmax(0,1fr)">
+        <div><label>Powitanie</label>
           <select class="f" id="cHello"><option>Hej</option><option>Cześć</option></select></div>
         <div><label>Imię w powitaniu, tak jak chcesz napisać</label><input class="f cl" id="cFirst" placeholder="np. Aniu (puste = samo powitanie)"></div>
       </div>
@@ -306,10 +311,8 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
 
       <h4>Status prac</h4>
       <label>Ostatni faktycznie wysłany status</label>
-      <div class="row">
-        <div><input class="f cl" id="eLastStatus" type="datetime-local"></div>
-        <div style="flex:0 0 auto"><button class="minibtn" style="margin-top:4px" onclick="statusNow()">Wysłałem status teraz</button></div>
-      </div>
+      <input class="f cl" id="eLastStatus" type="datetime-local">
+      <button class="minibtn" onclick="statusNow()">Wysłałem status teraz</button>
       <div class="calc" id="statusCalc"></div>
       <label>Co rzeczywiście wykonano</label>
       <input class="f cl" id="eStatusDone" placeholder="np. przycisk zakupu widoczny podczas przewijania jest gotowy w podglądzie">
