@@ -1243,11 +1243,15 @@ function profilePart(){const f={};FIELDS.filter(el=>!isCl(el)).forEach(el=>f[el.
 function setField(el,val){if(el.type==="checkbox")el.checked=!!val;else el.value=val==null?"":val;}
 function applyClient(d){FIELDS.filter(isCl).forEach(el=>setField(el,d.f&&el.id in d.f?d.f[el.id]:DEF[el.id]));
   ST.scope=d.scope||{};ST.comp=d.comp||{};ST.chk=d.chk||{};PAK=null;$("nipRes").innerHTML="";buildItems();buildChk();}
+// onlyEmpty: pierwsze połączenie tego urządzenia; z serwera bierze tylko pola, które tu są jeszcze domyślne albo puste
 function applyProfile(d,onlyEmpty){FIELDS.filter(el=>!isCl(el)).forEach(el=>{
     if(!d.f||!(el.id in d.f))return;
-    if(onlyEmpty&&el.type!=="checkbox"&&el.value.trim()&&el.value!==DEF[el.id])return;
+    if(onlyEmpty){const cur=el.type==="checkbox"?el.checked:el.value;
+      if(cur!==DEF[el.id]&&!(el.type!=="checkbox"&&!String(cur).trim()))return;}
     setField(el,d.f[el.id]);});
-  if(d.cta)ST.cta={...ST.cta,...d.cta};}
+  if(!d.cta)return;
+  if(onlyEmpty)ST.cta={sel:ST.cta.sel??d.cta.sel??null,edits:{...(d.cta.edits||{}),...ST.cta.edits},def:ST.cta.def??d.cta.def??null};
+  else ST.cta={...ST.cta,...d.cta};}
 const hasClientData=()=>!!(v("cBrand")||v("cName")||v("cMail")||Object.keys(ST.chk).length);
 function syncSt(t,bad){const el=$("srvSync");el.textContent=t;el.className="srvst"+(bad?" err":"");}
 function schedulePush(){clearTimeout(pushT);pushT=setTimeout(push,1500);}
