@@ -224,7 +224,20 @@ function mimeOr400(opts) {
 // Link do Gmaila w przeglądarce. Konto wybiera parametr authuser: adres w ścieżce (/mail/u/a%40b/) Gmail odrzuca błędem 404.
 const gmailLink = (account, hash) => "https://mail.google.com/mail/?authuser=" + encodeURIComponent(account) + hash;
 // szkic odpowiedzi w istniejącym wątku: nagłówki wątku pobiera serwer, przeglądarka podaje tylko skrzynkę, wątek i treść
+// Tryb Useme: szkic nie może mieć własnych PDF-ów (umowa, zaliczka, rachunek), także z pominięciem interfejsu.
+// Tryb czytamy z zapisanych danych zlecenia; załączniki bez wskazania zapisanego zlecenia są odrzucane.
+async function attachmentGuard(env, body) {
+  if (!Array.isArray(body.attachments) || !body.attachments.length) return null;
+  const id = String(body.client_id || "");
+  if (!validId(id)) return err(400, "no_client", "Szkic z załącznikami wymaga wskazania zlecenia. Odśwież stronę.");
+  const row = await env.DB.prepare("SELECT data FROM clients WHERE id = ?1").bind(id).first();
+  if (!row) return err(409, "no_client", "Zlecenia nie ma jeszcze na serwerze. Poczekaj na zapis i spróbuj ponownie.");
+  let mode = ""; try { mode = JSON.parse(row.data)?.f?.dMode || ""; } catch {}
+  if (mode === "useme") return err(409, "useme_no_attachments", "W trybie Useme szkic nie może mieć własnych PDF-ów (umowa, zaliczka, rachunek).");
+  return null;
+}
 async function gmailReplyDraft(env, body) {
+  const guard = await attachmentGuard(env, body); if (guard) return guard;
   const account = await accountOf(env, body.account);
   if (!/^[0-9a-f]{6,32}$/i.test(String(body.threadId || ""))) return err(400, "bad_thread", "Zły identyfikator wątku.");
   const thread = await gapi(env, account, "/threads/" + body.threadId + "?" + META);
@@ -242,6 +255,7 @@ async function gmailReplyDraft(env, body) {
 }
 // szkic nowej wiadomości (gdy rozmowy nie ma) w wybranej skrzynce
 async function gmailNewDraft(env, body) {
+  const guard = await attachmentGuard(env, body); if (guard) return guard;
   const account = await accountOf(env, body.account);
   const sig = await signatureOf(env, account);
   const m = mimeOr400({ from: { name: sig.name, email: account }, to: body.to, subject: body.subject, body: body.body,

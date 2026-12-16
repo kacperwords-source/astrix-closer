@@ -6,10 +6,10 @@ import worker from "../worker/index.js";
 import { bytesToB64, b64urlToBytes } from "../worker/lib.js";
 
 function fakeDb() {
-  const kv = new Map(), acc = new Map();
+  const kv = new Map(), acc = new Map(), clients = new Map();
   let t = 0;
   return {
-    kv, acc,
+    kv, acc, clients,
     prepare(sql) {
       let a = [];
       const api = {
@@ -18,6 +18,7 @@ function fakeDb() {
           if (sql.startsWith("SELECT v, expires_at FROM kv")) { const r = kv.get(a[0]); return r ? { v: r.v, expires_at: r.e } : null; }
           if (sql.startsWith("SELECT token FROM gmail_accounts")) { const r = acc.get(a[0]); return r ? { token: r.token } : null; }
           if (sql.startsWith("SELECT email FROM gmail_accounts")) return acc.has(a[0]) ? { email: a[0] } : null;
+          if (sql.startsWith("SELECT data FROM clients WHERE id")) return clients.has(a[0]) ? { data: clients.get(a[0]) } : null;
           throw new Error("nieobsłużone: " + sql);
         },
         async all() {
@@ -130,7 +131,8 @@ test("szukanie: rozmowa w skrzynce B po adresie, potem po domenie, darmowe skrzy
 test("szkic odpowiedzi w wątku: nadawca, odbiorca, nagłówki, temat, podpis, PDF-y", async () => {
   const e = ENV(); await connect(e, "kodA"); await connect(e, "kodB");
   const pdf = bytesToB64(new TextEncoder().encode("%PDF-1.3"));
-  const r = await worker.fetch(post("/api/gmail/reply-draft", { account: B, threadId: THREAD.id, body: "Hej Aniu,\nw załączniku umowa.",
+  e.DB.clients.set("c_bezposredni01", JSON.stringify({ f: { dMode: "direct" } }));
+  const r = await worker.fetch(post("/api/gmail/reply-draft", { account: B, threadId: THREAD.id, body: "Hej Aniu,\nw załączniku umowa.", client_id: "c_bezposredni01",
     attachments: [{ name: "Umowa_Test.pdf", type: "application/pdf", b64: pdf }, { name: "Zaliczka_Test.pdf", type: "application/pdf", b64: pdf }] }), e);
   assert.equal(r.status, 200);
   const out = await r.json();
@@ -193,4 +195,26 @@ test("logowanie: bez konfiguracji Access serwer odmawia (poza localhost)", async
   const e3 = { ...e, ACCESS_TEAM_DOMAIN: "https://zespol.cloudflareaccess.com", ACCESS_AUD: "aud", ALLOWED_EMAILS: "a@b.pl" };
   assert.equal((await worker.fetch(new Request("https://astrix-closer.example.workers.dev/api/me"), e3)).status, 401);
   assert.equal(await (await worker.fetch(new Request("https://astrix-closer.example.workers.dev/"), e)).text(), "strona");
+});
+
+test("tryb Useme: serwer odrzuca własne PDF-y w szkicu, bez PDF-ów szkic powstaje", async () => {
+  const e = ENV(); await connect(e, "kodA"); await connect(e, "kodB");
+  const pdf = bytesToB64(new TextEncoder().encode("%PDF-1.3")), att = [{ name: "Umowa_Test.pdf", type: "application/pdf", b64: pdf }];
+  e.DB.clients.set("c_useme0000001", JSON.stringify({ f: { dMode: "useme" } }));
+  e.DB.clients.set("c_starebezpos1", JSON.stringify({ f: {} })); // zlecenie sprzed trybu Useme
+  let r = await worker.fetch(post("/api/gmail/reply-draft", { account: B, threadId: THREAD.id, body: "Hej", client_id: "c_useme0000001", attachments: att }), e);
+  assert.equal(r.status, 409); assert.equal((await r.json()).error, "useme_no_attachments");
+  r = await worker.fetch(post("/api/gmail/new-draft", { account: A, to: "x@firma-test.pl", subject: "x", body: "Hej", client_id: "c_useme0000001", attachments: att }), e);
+  assert.equal(r.status, 409);
+  // załączniki bez zlecenia albo z nieznanym zleceniem też odrzucone
+  assert.equal((await worker.fetch(post("/api/gmail/new-draft", { account: A, to: "x@firma-test.pl", subject: "x", body: "Hej", attachments: att }), e)).status, 400);
+  assert.equal((await worker.fetch(post("/api/gmail/new-draft", { account: A, to: "x@firma-test.pl", subject: "x", body: "Hej", client_id: "c_niemamnie0001", attachments: att }), e)).status, 409);
+  assert.equal(G.drafts.length, 0, "żaden szkic nie powstał");
+  // bez załączników w Useme: szkic w wątku powstaje
+  r = await worker.fetch(post("/api/gmail/reply-draft", { account: B, threadId: THREAD.id, body: "Hej", client_id: "c_useme0000001" }), e);
+  assert.equal(r.status, 200); assert.equal(G.drafts.length, 1);
+  assert.doesNotMatch(G.drafts[0].raw, /filename=/);
+  // stare zlecenie bez zapisanego trybu: bezpośrednie, PDF-y dozwolone
+  r = await worker.fetch(post("/api/gmail/reply-draft", { account: B, threadId: THREAD.id, body: "Hej", client_id: "c_starebezpos1", attachments: att }), e);
+  assert.equal(r.status, 200);
 });
