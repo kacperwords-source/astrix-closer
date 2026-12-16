@@ -2,6 +2,7 @@
 // Cała domena jest za Cloudflare Access, a każde zapytanie do /api/* dodatkowo sprawdza token Access tutaj.
 import { verifyAccessJwt, emailAllowed, encryptText, decryptText, buildMime, validDay, formatNumber, validId, bytesToB64url,
   addrOf, searchQueries, summarizeThread, replyPlan, textToHtml } from "./lib.js";
+import { companyPage, companyRegistry } from "./company.js";
 
 const JSON_H = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: JSON_H });
@@ -287,6 +288,8 @@ async function api(req, env) {
   if (p === "/api/gmail/new-draft" && m === "POST") return gmailNewDraft(env, await readBody(req, 8_000_000));
   const ga = p.match(/^\/api\/gmail\/accounts\/([^/]+)$/);
   if (ga && m === "DELETE") return gmailRemove(env, decodeURIComponent(ga[1]));
+  if (p === "/api/company/page" && m === "POST") return companyPage(await readBody(req));
+  if (p === "/api/company/registry" && m === "POST") return companyRegistry(await readBody(req));
   return err(404, "not_found", "Nie ma takiej ścieżki.");
 }
 

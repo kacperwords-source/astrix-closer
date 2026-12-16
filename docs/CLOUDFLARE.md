@@ -125,4 +125,7 @@ Plik `.dev.vars` (nie trafia do repo) z linijkami `DEV_EMAIL=test@example.com` i
 
 ## Koszty i limity
 
+Dane firmy ze strony sklepu: Worker tylko pobiera strony i pyta rejestry, a analiza HTML działa w przeglądarce, bo plan Free daje 10 ms procesora na zapytanie (analiza dużej strony trwa 5 do 50 ms). Biała lista VAT i KRS są darmowe i bez klucza. CEIDG wymaga rejestracji i klucza API Hurtowni danych (dane.biznes.gov.pl), na razie nie jest podłączony.
+
+
 Plan Free Workers: 100 000 zapytań dziennie. D1 Free: 5 GB, 5 mln odczytów i 100 tys. zapisów wierszy dziennie. Zero Trust Free: do 50 osób. Ta apka zużyje ułamek procenta. Cloudflare pisze, że adres `workers.dev` jest przeznaczony dla projektów osobistych i hobbystycznych, a dla produkcji poleca własną domenę. Dla narzędzia jednej osoby wystarczy, a własną domenę można podpiąć później.

@@ -142,6 +142,18 @@
   .conv .srvrow select{flex:1 1 200px;min-width:180px}
   .nipbox{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
   .nipbox .acts{margin-top:6px}
+  .nipbox ul{margin:4px 0;padding-left:18px}
+  .corow{border-top:1px solid var(--line);padding:7px 0}
+  .corow:first-of-type{border-top:0}
+  .cochk{display:flex;gap:8px;align-items:center;margin:0;font-size:13px}
+  .cochk input{width:20px;height:20px;min-height:0;flex:none}
+  .coval{font-weight:600;overflow-wrap:anywhere;margin:2px 0 0 28px}
+  .corow .hint,.cowarn{margin:2px 0 0 28px}
+  .cowarn,.cobad{color:var(--danger);font-size:12px}
+  .cosrc a{color:inherit}
+  .cofrag{font-size:12px;color:var(--mut);margin:2px 0 0 28px;overflow-wrap:anywhere}
+  .nipbox details{border:0;background:none;padding:0;margin:4px 0;box-shadow:none}
+  .nipbox details>summary{padding:2px 0;font-size:12px;min-height:0;color:var(--mut);cursor:pointer;background:none;border:0}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
     background:var(--good);color:#06281c;padding:10px 18px;border-radius:999px;
     font-weight:600;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
@@ -270,8 +282,10 @@
       <input class="f cl" id="cRep" placeholder="puste przy jednoosobowej działalności">
       <div class="row">
         <div><label>E-mail klienta</label><input class="f cl" id="cMail" type="email" placeholder="np. kontakt@sklep.pl"><div class="fieldst" id="stMail"></div></div>
-        <div><label>Adres sklepu</label><input class="f cl" id="cSite" placeholder="np. https://sklep.pl"></div>
+        <div><label>Adres sklepu</label><input class="f cl" id="cSite" placeholder="np. https://sklep.pl">
+          <button class="minibtn" id="coBtn" hidden onclick="coRun()">🏢 Pobierz dane firmy ze strony</button></div>
       </div>
+      <div id="coRes"></div>
       <div class="row">
         <div><label>Miejscowość zawarcia umowy (opcjonalnie)</label><input class="f cl" id="cPlace" placeholder="puste = pomijana"></div>
         <div><label>Platforma</label><input class="f cl" id="cPlat" value="Shoper" list="plats"></div>
@@ -489,7 +503,7 @@ function load(){
 async function newClient(ask=true){
   if(ask&&!confirm("Zacząć nowego klienta? Dane klienta, warunki, zakres i przebieg wrócą do domyślnych. Twoje dane i ustawienia zostają."+(SRV?" Obecny klient zostaje zapisany na liście.":"")))return;
   if(SRV){await push();if(CONFLICT){toast("Najpierw rozwiąż konflikt wersji");return;}ST.id=newId();ST.rev=0;ST.snapC=null;}
-  PAK=null;$("nipRes").innerHTML="";
+  PAK=null;$("nipRes").innerHTML="";CO=null;$("coRes").innerHTML="";
   FIELDS.forEach(el=>{if(el.classList.contains("cl")){if(el.type==="checkbox")el.checked=DEF[el.id];else el.value=DEF[el.id];}});
   ST.scope={};ST.comp={};ST.chk={};ST.conv=null;FOUND=null;DRAFTS={};
   $("dDate").value=todayWaw();
@@ -1251,7 +1265,7 @@ function profilePart(){const f={};FIELDS.filter(el=>!isCl(el)).forEach(el=>f[el.
   return {f,cta:ST.cta};}
 function setField(el,val){if(el.type==="checkbox")el.checked=!!val;else el.value=val==null?"":val;}
 function applyClient(d){FIELDS.filter(isCl).forEach(el=>setField(el,d.f&&el.id in d.f?d.f[el.id]:DEF[el.id]));
-  ST.scope=d.scope||{};ST.comp=d.comp||{};ST.chk=d.chk||{};ST.conv=d.conv||null;FOUND=null;DRAFTS={};PAK=null;$("nipRes").innerHTML="";buildItems();buildChk();}
+  ST.scope=d.scope||{};ST.comp=d.comp||{};ST.chk=d.chk||{};ST.conv=d.conv||null;FOUND=null;DRAFTS={};PAK=null;$("nipRes").innerHTML="";CO=null;$("coRes").innerHTML="";buildItems();buildChk();}
 // onlyEmpty: pierwsze połączenie tego urządzenia; z serwera bierze tylko pola, które tu są jeszcze domyślne albo puste
 function applyProfile(d,onlyEmpty){FIELDS.filter(el=>!isCl(el)).forEach(el=>{
     if(!d.f||!(el.id in d.f))return;
@@ -1356,6 +1370,7 @@ async function srvInit(){
   $("srvBar").hidden=false;$("srvWho").textContent="Zalogowano: "+SRV.email+" ·";
   $("privBar").innerHTML="<b>Prywatne.</b> Dane zapisują się w tej przeglądarce i na Twoim serwerze Cloudflare (tylko po zalogowaniu), więc telefon i komputer widzą to samo.";
   document.querySelectorAll('[onclick^="suggestNo"]').forEach(b=>b.textContent="Nadaj numer");
+  $("coBtn").hidden=false;
   $("srvClients").onchange=e=>switchClient(e.target.value);$("srvArchive").onclick=archiveCurrent;
   renderSrv();
   const q=new URLSearchParams(location.search).get("gmail");
@@ -1483,6 +1498,98 @@ async function mailDraft(k,btn){
     DRAFTS[k]={...out,key:r.body,at:new Date().toLocaleString("pl-PL",{timeStyle:"short"})};toast("Szkic gotowy w Gmailu");}
   catch(e){alert("Szkic nie powstał: "+e.message);}
   render();
+}
+
+// ---------- dane firmy ze strony sklepu ----------
+// Serwer pobiera strony sklepu i pyta rejestry. Formularz zmienia się dopiero po zatwierdzeniu,
+// a pola z wpisaną ręcznie inną wartością są domyślnie odznaczone.
+let CO=null;
+const CO_FIELDS=[["cName","Pełna nazwa prawna"],["cNip","NIP"],["cRegon","REGON"],["cAddr","Adres przedsiębiorcy"]];
+const coNorm=s=>String(s||"").toUpperCase().replace(/[\s.,\-\/"„”]/g,"");
+let COM=null; // moduł analizy (company.js), ładowany przy pierwszym użyciu
+async function coRun(nipChoice){
+  const site=v("cSite").trim(),box=$("coRes"),btn=$("coBtn");
+  const st=t=>{box.innerHTML='<div class="nipbox">'+esc(t)+'</div>';};
+  if(!site){st("Najpierw wpisz adres sklepu.");return;}
+  btn.disabled=true;
+  try{
+    if(!COM)COM=await import("./company.js");
+    let pages=null,failed=[];
+    if(nipChoice&&CO&&CO.site===site){pages=CO.pages;failed=CO.failed;}
+    else{
+      st("Pobieram stronę główną…");
+      const get=async url=>{const r=await apiCall("company/page",{method:"POST",body:JSON.stringify({url})});
+        if(!r.ok)return {error:r.body.message||"błąd "+r.status};return r.body;};
+      const h=await get(site);
+      if(h.error)throw new Error("strona główna: "+h.error);
+      pages=[{url:h.url,cat:"strona główna",hits:COM.extractPage(h.html,h.url)}];
+      const links=COM.discoverLinks(h.html,h.url);let done=0;
+      const msg=()=>st("Przeszukuję regulamin, kontakt i politykę prywatności: "+done+" z "+links.length+"…");msg();
+      const one=async l=>{
+        const r=await get(l.url).catch(x=>({error:x.message}));done++;msg();
+        if(!r.error){if(!pages.some(p=>p.url===r.url))pages.push({url:r.url,cat:l.cat,hits:COM.extractPage(r.html,r.url)});}
+        else if(!l.guess)failed.push({url:l.url,cat:l.cat,error:r.error});
+      };
+      for(let i=0;i<links.length;i+=4)await Promise.all(links.slice(i,i+4).map(one));
+    }
+    st("Sprawdzam w Białej liście VAT i KRS…");
+    const ids=COM.pickIds(pages,nipChoice);
+    const r=await apiCall("company/registry",{method:"POST",body:JSON.stringify({nip:ids.nip,regon:ids.regon,krs:ids.krs})});
+    if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
+    const res=COM.resolve(pages,r.body,ids);res.errors=r.body.errors||[];
+    CO={site,pages,failed,res};coRender();
+  }catch(x){st("Nie udało się: "+x.message+". Wpisz dane ręcznie albo użyj „Pobierz dane po NIP”.");}
+  btn.disabled=false;
+}
+function coSrc(sources){
+  const seen=new Set(),list=[],frags=[];
+  for(const s of sources){const k=s.label+"|"+(s.url||"");if(seen.has(k))continue;seen.add(k);
+    list.push(s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`:esc(s.label));
+    if(s.ctx&&frags.length<2)frags.push(s.ctx);}
+  return `<div class="hint cosrc">Źródło: ${list.join(", ")}</div>`+(frags.length?`<details class="cofrag"><summary>Fragment ze strony</summary>${frags.map(x=>"<p>„"+esc(x)+"”</p>").join("")}</details>`:"");
+}
+function coRender(){
+  const R=CO.res,box=$("coRes");
+  const rows=CO_FIELDS.map(([id,label])=>{
+    const f=R.fields[id];
+    if(!f)return `<div class="corow"><div class="cochk"><b>${label}</b></div><div class="hint">Nie ustalono wiarygodnie, pole zostaje bez zmian.</div></div>`;
+    const cur=v(id).trim(),same=coNorm(cur)===coNorm(f.value),manual=!!cur&&!same,on=!same&&!manual&&f.verified&&!R.conflicts.length;
+    return `<div class="corow">
+      <label class="cochk">${same?"<span>✓</span>":`<input type="checkbox" data-co="${id}"${on?" checked":""}>`}<b>${label}</b></label>
+      <div class="coval">${esc(f.value)}${f.verified?"":' <span class="cobad">nie potwierdzony w rejestrze</span>'}</div>
+      ${same?'<div class="hint">W formularzu jest już to samo.</div>':manual?`<div class="cowarn">W formularzu jest inna wartość: „${esc(cur)}”. Zostaje, chyba że zaznaczysz to pole.</div>`:""}
+      ${coSrc(f.sources)}</div>`;
+  }).join("");
+  const I=R.info,inf=[];
+  if(I.krs)inf.push(`KRS: <b>${esc(I.krs.value)}</b> <button class="minibtn" data-copy="${esc(I.krs.value)}">Kopiuj</button> <span class="hint">(${esc(I.krs.sources.join(", "))})</span>`);
+  if(I.form)inf.push(I.form.value?`Forma prawna: <b>${esc(I.form.value)}</b> <span class="hint">(${esc(I.form.sources.join(", "))})</span>`:`Forma prawna: <span class="hint">${esc(I.form.note)}</span>`);
+  if(I.trade)inf.push(`Nazwa firmy podana na stronie: <b>${esc(I.trade.value)}</b> <button class="minibtn" data-copy="${esc(I.trade.value)}">Kopiuj</button> <span class="hint">(${esc(I.trade.sources.join(", "))}; pełną nazwę jednoosobowej firmy sprawdź w CEIDG)</span>`);
+  if(I.vat)inf.push(`Status VAT: <b${I.vat.value==="Czynny"?"":' class="cobad"'}>${esc(I.vat.value)}</b>`);
+  const ceidg=!R.fields.cName&&R.fields.cNip?`<p class="hint"><a href="https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/search.aspx" target="_blank" rel="noopener">Wyszukiwarka CEIDG</a>: wpisz tam NIP ${esc(R.fields.cNip.value)} i przepisz dane ręcznie.</p>`:"";
+  const nips=R.candidates.nips||[];
+  const others=nips.length>1?`<details><summary>Inne NIP-y znalezione na stronie (${nips.length-1})</summary>${nips.filter(n=>!n.chosen).map(n=>`<div class="corow"><b>${esc(n.value)}</b> ${n.third?'<span class="hint">(prawdopodobnie inna firma: operator płatności, kurier itp.)</span>':""} <span class="hint">${esc(n.where.join(", "))}</span>
+      <div class="cofrag">„${esc(n.ctx)}”</div><button class="minibtn" data-nip="${esc(n.value)}">Użyj tego NIP</button></div>`).join("")}</details>`:"";
+  const list=(arr,cls)=>arr&&arr.length?`<ul class="${cls}">${arr.map(x=>"<li>"+esc(x)+"</li>").join("")}</ul>`:"";
+  const failed=CO.failed.length?`<p class="hint">Nie udało się pobrać: ${CO.failed.map(x=>esc(x.cat+" ("+x.error+")")).join(", ")}.</p>`:"";
+  const any=CO_FIELDS.some(([id])=>R.fields[id]);
+  box.innerHTML=`<div class="nipbox">
+    <b>Dane firmy ze strony ${esc(CO.site)}</b> <span class="hint">(przeszukane strony: ${CO.pages.length})</span>
+    ${R.conflicts.length?`<div class="cobad"><b>Sprzeczności, sprawdź przed zatwierdzeniem (dlatego nic nie jest zaznaczone):</b>${list(R.conflicts,"")}</div>`:""}
+    ${rows}
+    ${inf.length?`<div class="corow">${inf.map(x=>"<div>"+x+"</div>").join("")}</div>`:""}
+    ${list(R.notes,"hint")}${list((R.errors||[]).map(x=>"Błąd rejestru: "+x),"cobad")}${failed}${ceidg}${others}
+    <div class="acts">${any?'<button class="btn" id="coApply">Uzupełnij zaznaczone</button>':""}<button class="btn ghost" id="coClose">Zamknij</button></div>
+    <p class="hint">Nazwy i adresy z rejestrów są zapisane wielkimi literami: popraw je, jeśli w umowie mają wyglądać inaczej. Adres ze strony sklepu (np. do zwrotów) nigdy nie trafia do formularza.</p></div>`;
+  if($("coApply"))$("coApply").onclick=coApply;
+  $("coClose").onclick=()=>{box.innerHTML="";};
+  box.querySelectorAll("[data-nip]").forEach(b=>b.onclick=()=>coRun(b.dataset.nip));
+  box.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
+}
+function coApply(){
+  const done=[];
+  $("coRes").querySelectorAll("input[data-co]:checked").forEach(c=>{const f=CO.res.fields[c.dataset.co];if(f){$(c.dataset.co).value=f.value;done.push(c.dataset.co);}});
+  if(!done.length){toast("Nic nie zaznaczono");return;}
+  render();coRender();toast("Uzupełniono pola: "+done.length);
 }
 
 // ---------- NIP: Wykaz podatników VAT (Ministerstwo Finansów, bez klucza, prosto z przeglądarki) ----------
