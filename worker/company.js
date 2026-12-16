@@ -299,7 +299,9 @@ export async function fetchPage(raw) {
       if (!next) return { url: u.href, error: "przekierowanie na niedozwolony adres" };
       u = next; continue;
     }
-    if (r.status >= 400) return { url: u.href, status: r.status, error: r.status === 403 || r.status === 429 || r.status === 503 ? "strona blokuje pobieranie (" + r.status + ")" : "brak strony (" + r.status + ")" };
+    // 403, 421, 429, 503: sklep (albo jego platforma) nie wpuszcza zapytań z serwerów Cloudflare, choć w przeglądarce działa
+    if (r.status >= 400) return { url: u.href, status: r.status, blocked: [403, 421, 429, 503].includes(r.status),
+      error: [403, 421, 429, 503].includes(r.status) ? "sklep nie wpuszcza zapytań z serwera (kod " + r.status + ")" : "brak strony (" + r.status + ")" };
     const type = (r.headers.get("content-type") || "").toLowerCase();
     if (type && !/html|xml|text\/plain/.test(type)) return { url: u.href, error: "to nie jest strona HTML" };
     const bytes = await readLimited(r);
@@ -376,7 +378,7 @@ export async function registryLookup({ nip, regon, krs }) {
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 export async function companyPage(body) {
   const p = await fetchPage(body.url);
-  if (p.error) return json({ url: p.url || String(body.url || "").slice(0, 300), error: p.error });
+  if (p.error) return json({ url: p.url || String(body.url || "").slice(0, 300), error: p.error, blocked: !!p.blocked });
   return json({ url: p.url, html: p.html });
 }
 export async function companyRegistry(body) {

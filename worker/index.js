@@ -221,6 +221,8 @@ function mimeOr400(opts) {
   try { return { raw: buildMime(opts) }; }
   catch (e) { return { error: err(400, "bad_message", "Nie da się zbudować maila: " + e.message + ".") }; }
 }
+// Link do Gmaila w przeglądarce. Konto wybiera parametr authuser: adres w ścieżce (/mail/u/a%40b/) Gmail odrzuca błędem 404.
+const gmailLink = (account, hash) => "https://mail.google.com/mail/?authuser=" + encodeURIComponent(account) + hash;
 // szkic odpowiedzi w istniejącym wątku: nagłówki wątku pobiera serwer, przeglądarka podaje tylko skrzynkę, wątek i treść
 async function gmailReplyDraft(env, body) {
   const account = await accountOf(env, body.account);
@@ -236,7 +238,7 @@ async function gmailReplyDraft(env, body) {
   const d = await gapi(env, account, "/drafts", { method: "POST",
     body: JSON.stringify({ message: { raw: bytesToB64url(new TextEncoder().encode(m.raw)), threadId: thread.id } }) });
   return json({ id: d.id, account, to: plan.to, subject: plan.subject, threadId: d.message?.threadId,
-    url: "https://mail.google.com/mail/u/" + encodeURIComponent(account) + "/#all/" + encodeURIComponent(d.message?.threadId || thread.id) });
+    url: gmailLink(account, "#all/" + encodeURIComponent(d.message?.threadId || thread.id)), draftsUrl: gmailLink(account, "#drafts") });
 }
 // szkic nowej wiadomości (gdy rozmowy nie ma) w wybranej skrzynce
 async function gmailNewDraft(env, body) {
@@ -248,7 +250,7 @@ async function gmailNewDraft(env, body) {
   const d = await gapi(env, account, "/drafts", { method: "POST",
     body: JSON.stringify({ message: { raw: bytesToB64url(new TextEncoder().encode(m.raw)) } }) });
   return json({ id: d.id, account, to: addrOf(body.to || "") || "", subject: body.subject,
-    url: "https://mail.google.com/mail/u/" + encodeURIComponent(account) + "/#drafts" });
+    url: gmailLink(account, d.message?.id ? "#drafts?compose=" + encodeURIComponent(d.message.id) : "#drafts"), draftsUrl: gmailLink(account, "#drafts") });
 }
 async function gmailRemove(env, email) {
   const a = addrOf(email || "");

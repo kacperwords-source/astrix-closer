@@ -1088,7 +1088,7 @@ function render(){
     const acts=r.mail
       ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`+(k!=="mail1"&&convReady()?`<button class="btn ok" onclick="mailDraft('${k}',this)">✉️ Szkic w Gmailu</button>`:"")
       :`<button class="btn" onclick="downloadK('${k}',this)">⬇️ Pobierz PDF</button><button class="btn ghost" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj</button>`;
-    const dr=DRAFTS[k]&&DRAFTS[k].key===r.body?`<div class="ready ok">Szkic gotowy ${esc(DRAFTS[k].at)} w skrzynce ${esc(DRAFTS[k].account)}. <a href="${esc(DRAFTS[k].url)}" target="_blank" rel="noopener">Otwórz</a>, sprawdź i wyślij sam.</div>`:"";
+    const dr=DRAFTS[k]&&DRAFTS[k].key===r.body?`<div class="ready ok">Szkic gotowy ${esc(DRAFTS[k].at)} w skrzynce ${esc(DRAFTS[k].account)}. <a href="${esc(DRAFTS[k].url)}" target="_blank" rel="noopener">Otwórz</a>${DRAFTS[k].draftsUrl?` albo <a href="${esc(DRAFTS[k].draftsUrl)}" target="_blank" rel="noopener">wersje robocze</a>`:""}, sprawdź i wyślij sam.</div>`:"";
     el.innerHTML=`<div class="acts">${acts}</div>${dr}${r.file?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
   });
   renderCta(d);
@@ -1219,7 +1219,7 @@ function renderPak(d){
       ${PAK&&!stale?`<button class="btn ghost" id="pakDl">⬇️ Pobierz oba PDF-y</button>`:""}
       ${PAK&&!stale&&convReady()?`<button class="btn ok" id="pakGmail">✉️ ${ST.conv.threadId?"Szkic odpowiedzi w wątku":"Szkic nowej wiadomości"}</button>`:""}
     </div>
-    ${PAK&&!stale&&PAK.draft?`<div class="ready ok">Szkic z oboma PDF-ami jest w skrzynce ${esc(PAK.draft.account)} (do: ${esc(PAK.draft.to)}, temat: ${esc(PAK.draft.subject)}). <a href="${esc(PAK.draft.url)}" target="_blank" rel="noopener">Otwórz</a>, sprawdź i wyślij sam. Na iPhonie: aplikacja Gmail, ta skrzynka, wątek albo Wersje robocze.</div>`:""}
+    ${PAK&&!stale&&PAK.draft?`<div class="ready ok">Szkic z oboma PDF-ami jest w skrzynce ${esc(PAK.draft.account)} (do: ${esc(PAK.draft.to)}, temat: ${esc(PAK.draft.subject)}). <a href="${esc(PAK.draft.url)}" target="_blank" rel="noopener">Otwórz ${PAK.draft.threadId?"wątek ze szkicem":"szkic"}</a>${PAK.draft.draftsUrl?` albo <a href="${esc(PAK.draft.draftsUrl)}" target="_blank" rel="noopener">wersje robocze tej skrzynki</a>`:""}, sprawdź i wyślij sam. Na iPhonie: aplikacja Gmail, ta skrzynka, wątek albo Wersje robocze.</div>`:""}
     ${convHtml()}
     <div class="acts">
       <button class="btn ghost" onclick="copyK('mail1','subject')">📋 Kopiuj temat</button>
@@ -1473,6 +1473,9 @@ function b64OfBytes(u){let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromC
 async function gmailDraft(subject,body,files){
   const c=ST.conv;
   if(!convReady())throw new Error("najpierw wybierz rozmowę albo skrzynkę");
+  const wm=v("wMail").trim();
+  // podpis w szablonie ma adres z danych wykonawcy: w szkicu ma być adres skrzynki, z której idzie wiadomość
+  if(wm&&wm.toLowerCase()!==c.account){const re=new RegExp("(?<![\\w.+-])"+wm.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\w-]|\\.\\w)","gi");body=body.replace(re,c.account);subject=subject.replace(re,c.account);}
   if(/\[uzupełnij:/.test(body+(c.threadId?"":subject)))throw new Error("w treści albo temacie są puste pola [uzupełnij: …]");
   const attachments=await Promise.all(files.map(async f=>({name:f.name,type:f.type,b64:b64OfBytes(new Uint8Array(await f.arrayBuffer()))})));
   const r=c.threadId
@@ -1521,7 +1524,7 @@ async function coRun(nipChoice){
       const get=async url=>{const r=await apiCall("company/page",{method:"POST",body:JSON.stringify({url})});
         if(!r.ok)return {error:r.body.message||"błąd "+r.status};return r.body;};
       const h=await get(site);
-      if(h.error)throw new Error("strona główna: "+h.error);
+      if(h.error)throw new Error("strona główna: "+h.error+(h.blocked?". Otwórz regulamin sklepu w przeglądarce, przepisz NIP sprzedawcy do pola NIP i kliknij „Pobierz dane po NIP”":""));
       pages=[{url:h.url,cat:"strona główna",hits:COM.extractPage(h.html,h.url)}];
       const links=COM.discoverLinks(h.html,h.url);let done=0;
       const msg=()=>st("Przeszukuję regulamin, kontakt i politykę prywatności: "+done+" z "+links.length+"…");msg();

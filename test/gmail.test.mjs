@@ -135,7 +135,9 @@ test("szkic odpowiedzi w wątku: nadawca, odbiorca, nagłówki, temat, podpis, P
   assert.equal(r.status, 200);
   const out = await r.json();
   assert.equal(out.to, "anna@butik-test.pl");
-  assert.match(out.url, /mail\.google\.com\/mail\/u\/b%40astrix-test\.pl\/#all\/18c0ffee01/);
+  assert.equal(out.url, "https://mail.google.com/mail/?authuser=b%40astrix-test.pl#all/18c0ffee01");
+  assert.equal(out.draftsUrl, "https://mail.google.com/mail/?authuser=b%40astrix-test.pl#drafts");
+  assert.doesNotMatch(out.url, /\/mail\/u\/[^/]*%40/, "adres skrzynki nie może być w ścieżce (Gmail zwraca 404)");
   const { who, d, raw } = G.drafts[0];
   assert.equal(who, B, "szkic powstaje w skrzynce, w której jest rozmowa");
   assert.equal(d.message.threadId, THREAD.id);
