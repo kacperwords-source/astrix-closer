@@ -173,7 +173,9 @@ test("prośba o brakujące dane: przykład dla polskiej firmy i GTM, bez powtarz
   assert.match(U.askMessage({ ...o, f: { cKind: "firma_pl", cImpl: "panel" } }).body, /dostępu do panelu sklepu/);
   assert.doesNotMatch(U.askMessage({ ...o, f: { cKind: "firma_pl", cImpl: "gtm" } }).body, /panel/);
   const prv = U.askMessage({ ...o, f: { cKind: "osoba", cImpl: "gtm" } }).body;
-  assert.doesNotMatch(prv, /NIP/); assert.match(prv, /imię i nazwisko/);
+  assert.doesNotMatch(prv, /NIP/);
+  assert.match(prv, /Podeślij proszę imię i nazwisko, kraj zamieszkania, adres \(ulica, numer domu, kod pocztowy, miejscowość\) i adres e-mail do rozliczenia przez Useme\./);
+  assert.doesNotMatch(U.askMessage({ ...o, f: { cKind: "osoba", cImpl: "gtm", cName: "Anna Fikcyjna", cCountry: "Polska", cAddr: "ul. Fikcyjna 1, 00-001 Warszawa" } }).body, /imię|kraj|ulica/);
   assert.match(U.askMessage({ ...o, f: { cImpl: "gtm" } }).body, /albo informację, że zamawiasz jako osoba prywatna/);
   assert.match(U.askMessage({ ...o, hasAccess: true, f: { cKind: "firma_pl", cNip: "1234563218", cDocMail: "a@b-test.pl" } }).body, /⟦nic nie brakuje/);
   assert.equal(U.askMessage({ ...o, f: { uDataInUseme: true, cImpl: "gtm" } }).need.length, 0);
@@ -198,4 +200,15 @@ test("podgląd do wysyłki: zmiana klienta, wątku, skrzynki albo treści uniewa
   for (const ch of [{ client: "c_b" }, { account: "b@astrix-test.pl" }, { thread: "t2" }, { body: "B2" }, { to: "z@x-test.pl" }, { files: 1 }])
     assert.notEqual(U.sendKey({ ...base, ...ch }), k, JSON.stringify(ch));
   assert.equal(U.sendKey({ ...base }), k);
+});
+
+test("dane do umowy: polska firma tylko NIP i e-mail, osoba prywatna wszystkie pola wymagane przez Useme", () => {
+  const pl = { ...FULL(), cName: "", cAddr: "" };
+  assert.deepEqual(fields("contract", S(pl)), [], "nazwę i adres firmy Useme uzupełnia z NIP");
+  assert.ok(U.obstacles("contract", S(pl)).some(x => x.lvl === "warn" && /sprawdź dane firmy/.test(x.why)));
+  const os = { ...FULL(), cKind: "osoba", cNip: "", cName: "", cAddr: "", cCountry: "" };
+  assert.deepEqual(fields("contract", S(os)).sort(), ["cAddr", "cCountry", "cName"]);
+  const ok = { ...os, cName: "Anna Fikcyjna", cCountry: "Polska", cAddr: "ul. Fikcyjna 1, 00-001 Warszawa" };
+  assert.deepEqual(fields("contract", S(ok)), []);
+  assert.ok(U.obstacles("contract", S({ ...ok, cAddr: "Warszawa" })).some(x => x.lvl === "warn" && x.field === "cAddr"));
 });

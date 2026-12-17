@@ -257,6 +257,9 @@
         <option value="attach">Umowa w załączniku, do podpisu</option>
       </select></div>
       <label class="inl"><input type="checkbox" class="f" id="sGtm" checked> Komponenty wdrażam przez Google Tag Manager</label>
+      <label>Adres do zaproszeń (GTM, panel sklepu)</label>
+      <input class="f" id="sInvite" type="email" placeholder="konto Google, na które klienci nadają dostęp">
+      <p class="hint">Niezależny od skrzynki, z której piszesz do klienta. Trafia do próśb o dostęp. Puste = w treści pole do uzupełnienia, nic nie jest zgadywane.</p>
       <label>Link do instrukcji nadania dostępu (opcjonalnie, tylko sprawdzona instrukcja)</label>
       <input class="f" id="sAccessLink" placeholder="puste = w mailu zdanie „podeślę Ci krótką instrukcję”">
       <div class="od"><label>Stopka podatkowa dokumentów rozliczeniowych</label>
@@ -311,7 +314,9 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
       </div>
       <div class="ou"><label>Klient to</label>
         <select class="f cl" id="cKind"><option value="">nie ustalono (brak NIP niczego nie przesądza)</option><option value="firma_pl">firma z Polski</option><option value="firma_zagr">firma zagraniczna</option><option value="osoba">osoba prywatna</option></select>
-        <label class="inl"><input type="checkbox" class="f cl" id="uDataInUseme"> Klient wpisał swoje dane bezpośrednio w Useme (nie wymagam ich tutaj)</label></div>
+        <label class="inl"><input type="checkbox" class="f cl" id="uDataInUseme"> Klient wpisał swoje dane bezpośrednio w Useme (nie wymagam ich tutaj)</label>
+        <p class="hint">Polska firma: wystarczą NIP i e-mail, resztę Useme uzupełnia z NIP (sprawdzasz w formularzu). Osoba prywatna: e-mail, kraj, imię i nazwisko, ulica, numer domu, kod pocztowy, miejscowość.</p>
+        <label>Kraj zamieszkania albo siedziby (osoba prywatna, firma zagraniczna)</label><input class="f cl" id="cCountry" placeholder="np. Polska"></div>
       <label>Pełna nazwa prawna Zamawiającego (jak w CEIDG / KRS)</label>
       <input class="f cl" id="cName" placeholder="np. Anna Nowak Butik Luna">
       <div class="row">
@@ -320,7 +325,7 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
       </div>
       <button class="minibtn" id="nipBtn" onclick="nipLookup()">🔎 Pobierz dane po NIP (Biała lista VAT)</button>
       <div id="nipRes"></div>
-      <label>Adres siedziby / wykonywania działalności</label>
+      <label>Adres siedziby albo zamieszkania (ulica, numer domu i mieszkania, kod pocztowy, miejscowość)</label>
       <input class="f cl" id="cAddr" placeholder="np. ul. Przykładowa 1, 00-000 Miasto">
       <label>Reprezentacja (tylko spółki, np. „Jan Kowalski, Prezes Zarządu”)</label>
       <input class="f cl" id="cRep" placeholder="puste przy jednoosobowej działalności">
@@ -387,13 +392,13 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         <h4>Wdrożenie i dostęp</h4>
         <div class="row">
           <div><label>Metoda wdrożenia</label><select class="f cl" id="cImpl"><option value="">nie ustalono</option><option value="gtm">Google Tag Manager</option><option value="panel">panel sklepu</option><option value="both">GTM i panel sklepu</option></select></div>
-          <div><label>Adres do zaproszenia (dostęp)</label><input class="f cl" id="uInvite" type="email" placeholder="puste = skrzynka, z której piszesz"></div>
+          <div><label>Inny adres do zaproszenia tylko w tym zleceniu (opcjonalnie)</label><input class="f cl" id="uInvite" type="email" placeholder="puste = adres z ustawień (sekcja 0)"></div>
         </div>
         <p class="hint">Gdy wystarcza GTM, nie proszę o panel sklepu. Adres do zaproszenia przy GTM musi być kontem Google.</p>
       </div>
 
       <label>Krótki zakres do maila (jedno zdanie)</label>
-      <input class="f cl" id="dShort" value="Przeprojektowanie karty produktu i wdrożenie uzgodnionych elementów zwiększających sprzedaż">
+      <input class="f cl" id="dShort" value="Optymalizacja karty produktu poprzez wdrożenie uzgodnionych komponentów ułatwiających klientom podejmowanie decyzji zakupowych">
 
       <h4>Zakres prac (umowa §1 i Załącznik nr 1)</h4>
       <p class="hint">Odznacz, czego nie robisz. Tekst możesz edytować. {PLAT} podmienia się na platformę.</p>
@@ -709,9 +714,8 @@ async function newClient(ask=true){
   FIELDS.forEach(el=>{if(el.classList.contains("cl")){if(el.type==="checkbox")el.checked=DEF[el.id];else el.value=DEF[el.id];}});
   // nowe zlecenie: Useme i kopia bieżących ustawień domyślnych (wyłączenia, gwarancje, terminy)
   $("dMode").value="useme";FIELDS.filter(el=>el.dataset.def).forEach(el=>el.value=$(el.dataset.def).value);
-  // zlecenie zaczęte w trybie TEST jest rekordem testowym; opis bez obietnicy wzrostu sprzedaży
+  // zlecenie zaczęte w trybie TEST jest rekordem testowym
   $("cTestRec").checked=v("sTest");$("cImpl").value=v("sGtm")?"gtm":"";
-  $("dShort").value="Przeprojektowanie karty produktu i wdrożenie uzgodnionych elementów optymalizacji";
   ST.scope={};ST.comp={};ST.chk={};ST.conv=null;FOUND=null;DRAFTS={};PREP=null;SHOTS={before:[],after:[]};
   $("dDate").value=todayWaw();
   buildItems();buildChk();render();
@@ -882,7 +886,7 @@ function data(){
     comp:comp.filter(x=>x.on).map(x=>sub(x.t.trim())).filter(Boolean),
     compNeeds:comp.filter(x=>x.on&&x.need).map(x=>x.need),
     out:lines(sub(v("kOut"))),
-    uTermMatch:v("uTermMatch"),useme:v("dMode")==="useme",sender:senderAddr(),impl:v("cImpl"),invite:v("uInvite")||senderAddr(),kind:v("cKind"),
+    uTermMatch:v("uTermMatch"),useme:v("dMode")==="useme",sender:senderAddr(),impl:v("cImpl"),invite:v("uInvite")||v("sInvite")||M("adres do zaproszeń: ustaw w sekcji 0"),kind:v("cKind"),
     guarTxt:USEME.guaranteeText(fv()),
     basis:v("dBasis"),price,priceTxt:price?`${money(price.net)} netto (${money(price.gross)} brutto)`:M("cena: wybierz netto albo brutto w sekcji 3"),
     docMail:v("cDocMail")||v("cMail"),agreeDate:v("uAgreeDate"),agreeRef:v("uAgreeRef"),was5050:v("uWas5050"),
@@ -1500,7 +1504,7 @@ function render(){
       :r.mail
       ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`+share+(k!=="mail1"&&convReady()?`<button class="btn ok" onclick="prepOpen('${k}')">✉️ Szkic w Gmailu</button>`:"")
       :`<button class="btn" onclick="downloadK('${k}',this)">⬇️ Pobierz PDF</button><button class="btn ghost" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj</button>`;
-    const dr=DRAFTS[k]&&DRAFTS[k].key===r.body?`<div class="ready ok">Szkic gotowy ${esc(DRAFTS[k].at)} w skrzynce ${esc(DRAFTS[k].account)}. <a href="${esc(DRAFTS[k].url)}" target="_blank" rel="noopener">Otwórz</a>${DRAFTS[k].draftsUrl?` albo <a href="${esc(DRAFTS[k].draftsUrl)}" target="_blank" rel="noopener">wersje robocze</a>`:""}, sprawdź i wyślij sam.</div>`:"";
+    const dr=DRAFTS[k]&&DRAFTS[k].key===r.body?`<div class="ready ok">Szkic gotowy ${esc(DRAFTS[k].at)} w skrzynce ${esc(DRAFTS[k].account)}. <a href="${esc(DRAFTS[k].url)}" target="_blank" rel="noopener">Otwórz</a>${DRAFTS[k].draftsUrl?` albo <a href="${esc(DRAFTS[k].draftsUrl)}" target="_blank" rel="noopener">wersje robocze</a>`:""}, sprawdź i wyślij sam.${draftHelp(DRAFTS[k])}</div>`:"";
     const usemeInfo=r.opis?`<p class="hint" style="margin:0 0 8px">Do formularza Useme: e-mail do rozliczenia ${esc(v("cDocMail")||"(klient jeszcze nie podał)")}, NIP ${esc(d.cNip||"(brak)")}. Zlecenie zakładasz ręcznie; warunki w Useme muszą zgadzać się z tym opisem.</p>`+contractHtml(d):"";
     const raportInfo=r.raport?`<p class="hint" style="margin:0 0 8px">Zrzuty zostają tylko w tej karcie (nie zapisują się na serwerze). Na iPhonie „Drukuj” i gest rozsunięcia podglądu albo „Zapisz w Plikach” daje PDF.</p>`:"";
     el.innerHTML=`<div class="acts">${acts}</div>${blk}${prepHtml(k)}${dr}${usemeInfo}${raportInfo}${r.file&&!r.raport?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
@@ -1640,7 +1644,7 @@ function renderPak(d){
       ${PAK&&!stale&&!d.useme?`<button class="btn ghost" id="pakDl">⬇️ Pobierz oba PDF-y</button>`:""}
       ${PAK&&!stale&&convReady()?`<button class="btn ok" id="pakGmail">✉️ ${ST.conv.threadId?"Szkic odpowiedzi w wątku":"Szkic nowej wiadomości"}</button>`:""}
     </div>
-    ${PAK&&!stale&&PAK.draft?`<div class="ready ok">Szkic ${PAK.files.length?"z oboma PDF-ami":"bez załączników"} jest w skrzynce ${esc(PAK.draft.account)} (do: ${esc(PAK.draft.to)}, temat: ${esc(PAK.draft.subject)}). <a href="${esc(PAK.draft.url)}" target="_blank" rel="noopener">Otwórz ${PAK.draft.threadId?"wątek ze szkicem":"szkic"}</a>${PAK.draft.draftsUrl?` albo <a href="${esc(PAK.draft.draftsUrl)}" target="_blank" rel="noopener">wersje robocze tej skrzynki</a>`:""}, sprawdź i wyślij sam. Na iPhonie: aplikacja Gmail, ta skrzynka, wątek albo Wersje robocze.</div>`:""}
+    ${PAK&&!stale&&PAK.draft?`<div class="ready ok">Szkic ${PAK.files.length?"z oboma PDF-ami":"bez załączników"} jest w skrzynce ${esc(PAK.draft.account)} (do: ${esc(PAK.draft.to)}, temat: ${esc(PAK.draft.subject)}). <a href="${esc(PAK.draft.url)}" target="_blank" rel="noopener">Otwórz ${PAK.draft.threadId?"wątek ze szkicem":"szkic"}</a>${PAK.draft.draftsUrl?` albo <a href="${esc(PAK.draft.draftsUrl)}" target="_blank" rel="noopener">wersje robocze tej skrzynki</a>`:""}, sprawdź i wyślij sam.${draftHelp(PAK.draft)}</div>`:""}
     ${prepHtml("pak")}
     ${convHtml()}
     <div class="acts">
@@ -1673,6 +1677,8 @@ async function sharePak(){
 
 // ---------- konto i synchronizacja (tylko na Cloudflare, gdzie działa /api; na GitHub Pages wszystko zostaje lokalne) ----------
 let SRV=null,CONFLICT=null,pushT=null,pushing=false,retryT=null;
+// wersja zapisu: serwer odrzuca zapisy starszych stron (426), żeby karta otwarta przed aktualizacją nie skasowała nowych pól
+const APP_VER=3;
 function newId(){return "c_"+crypto.randomUUID().replace(/-/g,"").slice(0,20);}
 async function apiCall(path,opt={}){
   const r=await fetch("api/"+path,{...opt,credentials:"same-origin",redirect:"manual",
@@ -1711,14 +1717,14 @@ async function push(){
     const c=JSON.stringify(clientPart()),p=JSON.stringify(profilePart());
     if(c!==ST.snapC&&(ST.rev||hasClientData())){
       syncSt("Zapisuję…");
-      const r=await apiCall("clients/"+ST.id,{method:"PUT",body:JSON.stringify({base:ST.rev||0,brand:v("cBrand")||v("cName"),data:JSON.parse(c)})});
+      const r=await apiCall("clients/"+ST.id,{method:"PUT",body:JSON.stringify({app:APP_VER,base:ST.rev||0,brand:v("cBrand")||v("cName"),data:JSON.parse(c)})});
       if(r.status===409){showConflict("c",r.body.server);return;}
       if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
       ST.rev=r.body.updated_at;ST.snapC=c;refreshList();
     }
     if(p!==ST.snapP){
       syncSt("Zapisuję…");
-      const r=await apiCall("profile",{method:"PUT",body:JSON.stringify({base:ST.prev||0,data:JSON.parse(p)})});
+      const r=await apiCall("profile",{method:"PUT",body:JSON.stringify({app:APP_VER,base:ST.prev||0,data:JSON.parse(p)})});
       if(r.status===409){showConflict("p",r.body.server);return;}
       if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
       ST.prev=r.body.updated_at;ST.snapP=p;
@@ -1913,7 +1919,7 @@ async function gmailDraft(subject,body,files){
     :await apiCall("gmail/new-draft",{method:"POST",body:JSON.stringify({account:c.account,to:c.email,subject,body,attachments,client_id:ST.id})});
   if(r.body.error==="gmail_reconnect")markReconnect([{email:c.account,code:"gmail_reconnect"}]);
   if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
-  return r.body;
+  return {...r.body,account:r.body.account||c.account,subject:(c.threadId&&c.subject)||subject};
 }
 async function gmailDraftPak(btn){
   btn.disabled=true;btn.textContent="⏳ Tworzę szkic…";
@@ -1922,6 +1928,14 @@ async function gmailDraftPak(btn){
     PAK.draft=await gmailDraft(CUR.mail1.subject,CUR.mail1.body,PAK.files);toast("Szkic gotowy w Gmailu");}
   catch(e){alert("Szkic nie powstał: "+e.message);}
   render();
+}
+// Droga zastępcza do szkicu: link do wątku na iPhonie może otworzyć Gmaila w przeglądarce zamiast w aplikacji.
+// Aplikacja Gmail nie ma udokumentowanego linku do konkretnego wątku, więc: otwórz aplikację, przełącz skrzynkę, wklej frazę.
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function draftHelp(dr){
+  const subj=String(dr.subject||"").replace(/^(re|odp|fwd?):\s*/i,""),q=`in:draft "${subj}"`;
+  return `<div class="hint" style="margin-top:6px">${IOS?`Na iPhonie link może otworzyć Gmaila w przeglądarce. Wygodniej: <a class="minibtn" href="googlegmail://">Otwórz aplikację Gmail</a>, przełącz na skrzynkę <b>${esc(dr.account)}</b> i wklej frazę w wyszukiwarkę.`:`Jeśli link nie otworzy wątku: w Gmailu przełącz na skrzynkę <b>${esc(dr.account)}</b> i wklej frazę w wyszukiwarkę.`}
+    <button class="minibtn" onclick="copyText(${esc(JSON.stringify(q))})">📋 Kopiuj frazę: ${esc(q)}</button></div>`;
 }
 // Podgląd do wysyłki: nadawca, adresat, wątek i załączniki przed utworzeniem szkicu. Zmiana klienta, treści, wątku albo skrzynki go unieważnia.
 let PREP=null;

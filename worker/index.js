@@ -46,9 +46,24 @@ async function getState(env) {
     "SELECT id, brand, updated_at FROM clients WHERE archived = 0 ORDER BY updated_at DESC LIMIT 500").all();
   return { profile: p ? { data: JSON.parse(p.data), updated_at: p.updated_at } : null, clients: results };
 }
+// Wersja strony, która zapisuje. Karta otwarta przed wdrożeniem nie zna nowych pól: jej zapis jest odrzucany (426),
+// a ona sama pokazuje błąd zapisu i trzyma zmiany lokalnie, aż strona zostanie odświeżona.
+const MIN_APP = 3;
+const oldApp = body => !(Number(body.app) >= MIN_APP)
+  ? err(426, "old_app", "Ta karta ma starszą wersję aplikacji. Odśwież stronę, zanim zapiszesz zmiany (nic nie zostało nadpisane).") : null;
+// Pola, których zapisująca strona nie wysłała (nie zna ich), zostają z zapisu na serwerze. Strona zawsze wysyła wszystkie znane jej pola.
+function keepUnknown(oldJson, data) {
+  let old; try { old = JSON.parse(oldJson || "{}"); } catch { old = {}; }
+  const out = { ...old, ...data };
+  if (old.f && typeof old.f === "object") out.f = { ...old.f, ...(data.f || {}) };
+  return out;
+}
 // zapis z kontrolą wersji: base = updated_at, który zna przeglądarka (0 = nowy rekord)
 async function putProfile(env, body) {
-  const base = +body.base || 0, data = JSON.stringify(body.data || {});
+  const old = oldApp(body); if (old) return old;
+  const base = +body.base || 0;
+  const prev = base ? await env.DB.prepare("SELECT data FROM profile WHERE id = 1").first() : null;
+  const data = JSON.stringify(prev ? keepUnknown(prev.data, body.data || {}) : (body.data || {}));
   const now = Math.max(Date.now(), base + 1);
   const r = base
     ? await env.DB.prepare("UPDATE profile SET data = ?1, updated_at = ?2 WHERE id = 1 AND updated_at = ?3").bind(data, now, base).run()
@@ -61,7 +76,10 @@ async function getClient(env, id) {
   return c ? json({ data: JSON.parse(c.data), updated_at: c.updated_at }) : err(404, "not_found", "Nie ma takiego klienta.");
 }
 async function putClient(env, id, body) {
-  const base = +body.base || 0, data = JSON.stringify(body.data || {});
+  const old = oldApp(body); if (old) return old;
+  const base = +body.base || 0;
+  const prev = base ? await env.DB.prepare("SELECT data FROM clients WHERE id = ?1").bind(id).first() : null;
+  const data = JSON.stringify(prev ? keepUnknown(prev.data, body.data || {}) : (body.data || {}));
   const brand = String(body.brand || "").slice(0, 120);
   const now = Math.max(Date.now(), base + 1);
   const r = base

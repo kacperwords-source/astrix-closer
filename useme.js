@@ -112,8 +112,9 @@
     if (f.uDataInUseme === true) return [];
     const need = [], kind = f.cKind;
     if (kind === "firma_pl" || !kind) { if (!nipOk(f.cNip)) need.push(kind ? "NIP firmy" : "NIP firmy (albo informację, że zamawiasz jako osoba prywatna)"); }
-    else if (kind === "osoba") { if (!str(f.cName)) need.push("imię i nazwisko"); if (!str(f.cAddr)) need.push("adres zamieszkania"); }
-    else if (kind === "firma_zagr") { if (!str(f.cName)) need.push("pełną nazwę firmy"); if (!str(f.cAddr)) need.push("adres firmy"); if (!str(f.cNip)) need.push("numer identyfikacji podatkowej (np. VAT UE)"); }
+    // osoba prywatna: pola wymagane w formularzu Useme (numer mieszkania i telefon są opcjonalne)
+    else if (kind === "osoba") { if (!str(f.cName)) need.push("imię i nazwisko"); if (!str(f.cCountry)) need.push("kraj zamieszkania"); if (!str(f.cAddr)) need.push("adres (ulica, numer domu, kod pocztowy, miejscowość)"); }
+    else if (kind === "firma_zagr") { if (!str(f.cName)) need.push("pełną nazwę firmy"); if (!str(f.cCountry)) need.push("kraj siedziby"); if (!str(f.cAddr)) need.push("adres firmy"); if (!str(f.cNip)) need.push("numer identyfikacji podatkowej (np. VAT UE)"); }
     if (!mailOk(f.cDocMail)) need.push("adres e-mail do rozliczenia przez Useme");
     return need;
   }
@@ -225,17 +226,21 @@
     if (G.has("client") && f.uDataInUseme !== true) {
       const k = f.cKind;
       if (!k) B("cKind", "Rodzaj klienta", "Ustal, czy klient to firma z Polski, firma zagraniczna czy osoba prywatna. Brak NIP tego nie przesądza.");
+      // polska firma: wystarczą NIP i e-mail; dane firmy Useme uzupełnia z NIP, a Ty je sprawdzasz w formularzu
       if (k === "firma_pl") {
         if (!str(f.cNip)) B("cNip", "NIP", "Firma z Polski: brak NIP. Poproś o niego mailem „Brakujące dane”.");
         else if (!nipOk(f.cNip)) B("cNip", "NIP", "NIP ma błędną sumę kontrolną.");
-        if (!str(f.cName)) B("cName", "Nazwa firmy", "Brak pełnej nazwy firmy (pobierz dane po NIP).");
-        if (!str(f.cAddr)) B("cAddr", "Adres firmy", "Brak adresu firmy (pobierz dane po NIP).");
+        else W("cNip", "Dane firmy", "Po wpisaniu NIP w Useme sprawdź dane firmy, które platforma uzupełni automatycznie.");
       }
+      // osoba prywatna: wymagane pola formularza Useme
       if (k === "osoba") {
         if (!str(f.cName)) B("cName", "Imię i nazwisko", "Osoba prywatna: brak imienia i nazwiska.");
-        if (!str(f.cAddr)) W("cAddr", "Adres", "Osoba prywatna: brak adresu. Sprawdź, czego wymaga formularz Useme.");
+        if (!str(f.cCountry)) B("cCountry", "Kraj", "Osoba prywatna: brak kraju zamieszkania.");
+        if (!str(f.cAddr)) B("cAddr", "Adres", "Osoba prywatna: brak adresu (ulica, numer domu, kod pocztowy, miejscowość).");
+        else if (!/\d/.test(f.cAddr) || !/\d{2}-\d{3}|\b\d{4,6}\b/.test(f.cAddr)) W("cAddr", "Adres", "Adres nie wygląda na pełny: Useme wymaga ulicy, numeru domu, kodu pocztowego i miejscowości.");
       }
       if (k === "firma_zagr") {
+        if (!str(f.cCountry)) B("cCountry", "Kraj", "Firma zagraniczna: brak kraju siedziby.");
         if (!str(f.cName)) B("cName", "Nazwa firmy", "Firma zagraniczna: brak pełnej nazwy.");
         if (!str(f.cAddr)) B("cAddr", "Adres firmy", "Firma zagraniczna: brak adresu.");
         if (!str(f.cNip)) W("cNip", "Identyfikator podatkowy", "Firma zagraniczna: brak numeru identyfikacji podatkowej. Sprawdź, czego wymaga formularz Useme.");
