@@ -1793,6 +1793,16 @@ function renderSrv(){
     g.accounts=acc.filter(y=>y!==x);if(ST.conv&&ST.conv.account===x.email){ST.conv=null;save();}
     FOUND=null;renderSrv();render();});
 }
+// Czy dane w karcie są takie, jak przy ostatnim zapisie na serwerze. Pola, których migawka nie zna
+// (dodane w nowszej wersji aplikacji, z wartościami domyślnymi), nie liczą się jako zmiana użytkownika,
+// inaczej każda aktualizacja zgłaszałaby fałszywy konflikt wersji.
+function sameAsSnap(part,snap){
+  if(!snap)return false;let o;try{o=JSON.parse(snap);}catch(e){return false;}
+  const norm=x=>{const out={};Object.keys(x||{}).sort().forEach(k=>out[k]=x[k]);return out;};
+  const f={},g={},of=o.f||{};Object.keys(part.f||{}).forEach(k=>{if(k in of){f[k]=part.f[k];g[k]=of[k];}});
+  const a={...part,f:norm(f)},b={...o,f:norm(g)};
+  return JSON.stringify(norm(a))===JSON.stringify(norm(b));
+}
 async function srvInit(){
   if(location.hostname.endsWith("github.io")||location.protocol==="file:")return; // tam nie ma serwera
   let me;try{me=await apiCall("me");}catch(e){return;}
@@ -1812,14 +1822,14 @@ async function srvInit(){
   if(!ST.id){ST.id=newId();ST.rev=0;}
   const s=await refreshList();if(!s){syncSt("Nie udało się pobrać danych z serwera.",true);return;}
   // dane i ustawienia
-  const pLocal=JSON.stringify(profilePart()),pDirty=pLocal!==ST.snapP;
+  const pDirty=!sameAsSnap(profilePart(),ST.snapP);
   if(s.profile&&s.profile.updated_at>(ST.prev||0)){
     if(!ST.prev){applyProfile(s.profile.data,true);ST.prev=s.profile.updated_at;ST.snapP=JSON.stringify(s.profile.data);}
     else if(!pDirty){applyProfile(s.profile.data);ST.prev=s.profile.updated_at;ST.snapP=JSON.stringify(profilePart());}
     else showConflict("p",s.profile);
   }
   // bieżący klient
-  const cur=LIST.find(c=>c.id===ST.id),cDirty=JSON.stringify(clientPart())!==ST.snapC;
+  const cur=LIST.find(c=>c.id===ST.id),cDirty=!sameAsSnap(clientPart(),ST.snapC);
   if(cur&&cur.updated_at>(ST.rev||0)){
     if(!cDirty||!ST.rev){const r=await apiCall("clients/"+encodeURIComponent(ST.id));
       if(r.ok){ST.rev=r.body.updated_at;applyClient(r.body.data);ST.snapC=JSON.stringify(clientPart());}}
@@ -1833,11 +1843,11 @@ async function srvRefresh(){
   if(!SRV||CONFLICT||pushing)return;
   const s=await refreshList();if(!s)return;
   const cur=LIST.find(c=>c.id===ST.id);
-  if(cur&&cur.updated_at>(ST.rev||0)&&JSON.stringify(clientPart())===ST.snapC){
+  if(cur&&cur.updated_at>(ST.rev||0)&&sameAsSnap(clientPart(),ST.snapC)){
     const r=await apiCall("clients/"+encodeURIComponent(ST.id)).catch(()=>null);
     if(r&&r.ok){ST.rev=r.body.updated_at;applyClient(r.body.data);ST.snapC=JSON.stringify(clientPart());render();toast("Wczytano zmiany z innego urządzenia");}
   }
-  if(s.profile&&s.profile.updated_at>(ST.prev||0)&&JSON.stringify(profilePart())===ST.snapP){
+  if(s.profile&&s.profile.updated_at>(ST.prev||0)&&sameAsSnap(profilePart(),ST.snapP)){
     applyProfile(s.profile.data);ST.prev=s.profile.updated_at;ST.snapP=JSON.stringify(profilePart());render();
   }
 }
