@@ -51,7 +51,7 @@
     if (!on(scope, "s3") && on(comp, "K3")) out.push("Komponent K3 (tabela rozmiarów) jest zaznaczony, ale pozycja zakresu o rozmiarówce jest odznaczona.");
     if (on(scope, "s4") && !on(comp, "K4") && !on(comp, "K13")) out.push("W zakresie jest sekcja opinii, ale nie zaznaczono komponentu K4 ani K13.");
     if (!on(scope, "s4") && (on(comp, "K4") || on(comp, "K13"))) out.push("Komponent opinii (K4 albo K13) jest zaznaczony, ale pozycja zakresu o opiniach jest odznaczona.");
-    if (on(scope, "s2") && !comp.some(x => x.on)) out.push("Zakres obejmuje komponenty CRO, ale żaden komponent nie jest zaznaczony.");
+    if (on(scope, "s2") && !comp.some(x => x.on)) out.push("Zakres obejmuje uzgodnione komponenty, ale żaden komponent nie jest zaznaczony.");
     return out;
   }
 
@@ -81,7 +81,7 @@
     const day = f.kGuarDay === "robocze" ? "dzień roboczy" : f.kGuarDay === "kalendarzowe" ? "dzień kalendarzowy" : "dzień " + M("roboczy czy kalendarzowy");
     const cap = f.kGuarCap === "limit" ? "łącznie nie więcej niż " + (parseInt(f.kGuarCapAmt) > 0 ? money(parseInt(f.kGuarCapAmt) * 100) : M("kwota limitu"))
       : f.kGuarCap === "none" ? "bez górnego limitu" : M("limit albo brak limitu");
-    const how = str(f.kGuarHow) || M("sposób i termin rekompensaty");
+    const how = str(f.kGuarHow).replace(/[\s.]+$/, "") || M("sposób i termin rekompensaty");
     return `${amt}${basis} za każdy ${day} opóźnienia z mojej winy, ${cap}. Rekompensata: ${how}.`;
   }
 

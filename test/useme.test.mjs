@@ -212,3 +212,16 @@ test("dane do umowy: polska firma tylko NIP i e-mail, osoba prywatna wszystkie p
   assert.deepEqual(fields("contract", S(ok)), []);
   assert.ok(U.obstacles("contract", S({ ...ok, cAddr: "Warszawa" })).some(x => x.lvl === "warn" && x.field === "cAddr"));
 });
+
+test("rekompensata wpisana z kropką na końcu: w zdaniu jedna kropka", () => {
+  const f = { kDelay: "100", kGuarBasis: "brutto", kGuarDay: "robocze", kGuarCap: "none", kGuarHow: "przelew w ciągu 7 dni od odbioru. " };
+  const t = U.guaranteeText(f);
+  assert.doesNotMatch(t, /\.\./);
+  assert.match(t, /Rekompensata: przelew w ciągu 7 dni od odbioru\.$/);
+});
+
+test("raport w Useme: zakres bez odwołań do Załącznika nr 1", () => {
+  const t = U.cleanRefs("Wdrożenie uzgodnionych komponentów dopasowanych do sklepu, zgodnie z listą komponentów w Załączniku nr 1.");
+  assert.doesNotMatch(t.text, /Załącznik/);
+  assert.equal(t.suspect, false);
+});

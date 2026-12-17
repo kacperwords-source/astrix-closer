@@ -172,13 +172,16 @@
   .toast.show{opacity:1}
   #printArea{display:none;background:#fff;color:#000}
   @page{size:A4;margin:16mm 15mm}
+  /* iPhone (aplikacja na ekranie początkowym, przezroczysty pasek statusu): treść przewija się pod tłem, nie pod godziną i baterią */
+  body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:100;pointer-events:none}
   @media print{
+    body::before{display:none}
     body{background:#fff;padding:0}
     body.printing .wrap{display:none}
     body.printing #printArea{display:block}
     body.printing #printArea .preview{border:none;padding:0;border-radius:0;font-size:11.5pt}
     .doc h2,.doc h3{break-after:avoid}
-    .doc p,.doc li,.doc tr,.doc .sig,.doc .party{break-inside:avoid}
+    .doc p,.doc li,.doc tr,.doc .sig,.doc .party,.doc .keep,.doc img{break-inside:avoid;page-break-inside:avoid}
     .doc .annex{break-before:page}
     .miss{background:none;color:#a40000;text-decoration:underline}
   }
@@ -265,6 +268,8 @@
       <div class="od"><label>Stopka podatkowa dokumentów rozliczeniowych</label>
       <textarea class="f" id="sTaxFooter" style="min-height:70px" placeholder="Puste do czasu konsultacji z księgową. Wpisz tu dokładnie tę treść, którą zatwierdzi."></textarea></div>
 
+      <h4>Domyślny krótki zakres dla nowych zleceń (jedno zdanie)</h4>
+      <input class="f" id="gShort" value="Przeprojektowanie i optymalizacja karty produktu wraz z wdrożeniem uzgodnionych zmian w istniejącym sklepie internetowym">
       <h4>Domyślna lista wyłączeń dla nowych zleceń (każda linia = jeden punkt)</h4>
       <textarea class="f" id="dOut">pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu
 migracja sklepu i przebudowa natywnego kodu szablonu platformy (poza minimalnymi czynnościami niezbędnymi do wdrożenia, jeśli zostaną osobno uzgodnione)
@@ -398,7 +403,7 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
       </div>
 
       <label>Krótki zakres do maila (jedno zdanie)</label>
-      <input class="f cl" id="dShort" value="Optymalizacja karty produktu poprzez wdrożenie uzgodnionych komponentów ułatwiających klientom podejmowanie decyzji zakupowych">
+      <input class="f cl" id="dShort" data-def="gShort" value="Przeprojektowanie i optymalizacja karty produktu wraz z wdrożeniem uzgodnionych zmian w istniejącym sklepie internetowym">
 
       <h4>Zakres prac (umowa §1 i Załącznik nr 1)</h4>
       <p class="hint">Odznacz, czego nie robisz. Tekst możesz edytować. {PLAT} podmienia się na platformę.</p>
@@ -451,6 +456,8 @@ integracje z systemami CRM, ERP, mailingiem lub rezerwacjami, chyba że zostaną
 konfiguracja i obsługa płatnych reklam
 stałe utrzymanie strony po uzgodnionym okresie poprawek
 przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
+      <button class="minibtn" onclick="setDefaultsFromOrder()">Ustaw krótki zakres i wyłączenia z tego zlecenia jako domyślne dla nowych zleceń</button>
+      <p class="hint">Zmienia tylko ustawienia w sekcji 0. Zapisane zlecenia mają własną kopię i się nie zmieniają.</p>
 
       <details class="ou nipbox"><summary>Wyjątki i notatki tego zlecenia</summary>
         <p class="hint">Notatki wewnętrzne nie trafiają do klienta i same niczego nie odblokowują: liczą się dane zlecenia powyżej.</p>
@@ -638,6 +645,23 @@ const SCOPE_DEF=[
   {id:"s7",on:true,t:"Przygotowanie krótkich tekstów potrzebnych bezpośrednio do wdrażanych komponentów, na podstawie prawdziwych informacji o sklepie i produktach."},
   {id:"s8",on:true,t:"Wdrożenie na uzgodnionych kartach produktów w istniejącym sklepie i publikacja na platformie {PLAT}."}
 ];
+// Zakres v2 (17.12.2026): przeprojektowanie i optymalizacja karty, wdrożenie przez GTM albo w panelu sklepu, nie tylko komponenty.
+// Nowe zlecenie zapisuje pełną kopię tej listy (poznaje się po punkcie s9). Zlecenia zapisane wcześniej trzymają tylko
+// zmienione punkty, więc dalej korzystają z listy SCOPE_DEF i ich treść się nie zmienia.
+const SCOPE_V2=[
+  {id:"s1",on:true,t:"Przeprojektowanie i optymalizacja karty produktu, obejmujące czytelną hierarchię informacji, widoczny przycisk „Dodaj do koszyka” oraz elementy ograniczające niepewność zakupową (np. warunki dostawy, zwrotów i płatności)."},
+  {id:"s9",on:true,t:"Wdrożenie uzgodnionych zmian bezpośrednio w panelu sklepu lub przez Google Tag Manager, zależnie od uzgodnionej metody i możliwości platformy."},
+  {id:"s2",on:true,t:"Wdrożenie uzgodnionych komponentów dopasowanych do sklepu, zgodnie z listą komponentów w Załączniku nr 1."},
+  SCOPE_DEF[2],SCOPE_DEF[3],SCOPE_DEF[4],SCOPE_DEF[5],
+  {id:"s7",on:true,t:"Przygotowanie krótkich tekstów potrzebnych bezpośrednio do wprowadzanych zmian, na podstawie prawdziwych informacji o sklepie i produktach."},
+  SCOPE_DEF[7]
+];
+const scopeSnapshot=()=>Object.fromEntries(SCOPE_V2.map(x=>[x.id,{on:x.on,t:x.t}]));
+function setDefaultsFromOrder(){
+  if(!confirm("Ustawić krótki zakres i listę wyłączeń z tego zlecenia jako domyślne dla nowych zleceń? Zapisane zlecenia się nie zmienią."))return;
+  $("gShort").value=v("dShort");$("dOut").value=v("kOut");
+  ["gShort","dOut"].forEach(id=>$(id).dispatchEvent(new Event("input",{bubbles:true})));toast("Ustawione jako domyślne dla nowych zleceń");
+}
 const COMP_DEF=[
   {id:"K1",on:false,t:"K1 Sticky CTA: przycisk „Dodaj do koszyka” widoczny podczas przewijania karty produktu.",need:""},
   {id:"K2",on:false,t:"K2 Pasek redukcji ryzyka pod przyciskiem zakupu: dostawa, zwroty i płatności według zasad sklepu.",need:""},
@@ -716,7 +740,7 @@ async function newClient(ask=true){
   $("dMode").value="useme";FIELDS.filter(el=>el.dataset.def).forEach(el=>el.value=$(el.dataset.def).value);
   // zlecenie zaczęte w trybie TEST jest rekordem testowym
   $("cTestRec").checked=v("sTest");$("cImpl").value=v("sGtm")?"gtm":"";
-  ST.scope={};ST.comp={};ST.chk={};ST.conv=null;FOUND=null;DRAFTS={};PREP=null;SHOTS={before:[],after:[]};
+  ST.scope=scopeSnapshot();ST.comp={};ST.chk={};ST.conv=null;FOUND=null;DRAFTS={};PREP=null;SHOTS={before:[],after:[]};
   $("dDate").value=todayWaw();
   buildItems();buildChk();render();
 }
@@ -794,7 +818,7 @@ function v(id){const el=$(id);return el.type==="checkbox"?el.checked:el.value.tr
 function joinPl(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" i "+a[a.length-1];}
 
 // ---------- listy zakresu i komponentów ----------
-function itemState(g){const defs=g==="scope"?SCOPE_DEF:COMP_DEF;
+function itemState(g){const defs=g==="scope"?(ST.scope&&ST.scope.s9?SCOPE_V2:SCOPE_DEF):COMP_DEF;
   return defs.map(x=>({...x,...(ST[g][x.id]||{})}));}
 function buildItems(){
   ["scope","comp"].forEach(g=>{
@@ -940,9 +964,8 @@ function T_mail1(d){
   if(d.useme){
     // Useme: bez zaliczki, numeru konta i własnej umowy; zlecenie zakładam ręcznie po otrzymaniu dostępu, umowę i pro formę wysyła platforma
     const comp=d.noComp?[]:d.comp,has=!!ST.chk.u_access,what=USEME.accessWhat(d.impl);
-    const steps=[];if(!has)steps.push(`Nadajesz mi osobny dostęp ${what}.`);
-    steps.push("Zakładam zlecenie w Useme. Otrzymasz od Useme wiadomość z warunkami umowy i fakturą pro forma do opłacenia.",
-      "Po wpłacie Useme zabezpiecza całą kwotę i wypłaca mi ją dopiero po odbiorze projektu.");
+    const steps=[(has?"Zakładam":"Po otrzymaniu dostępu zakładam")+" zlecenie w Useme. Otrzymasz od Useme wiadomość z warunkami umowy i fakturą pro forma do opłacenia.",
+      "Po wpłacie Useme zabezpiecza całą kwotę i wypłaca mi ją dopiero po odbiorze projektu."];
     const gu=[];if(d.guarOn)gu.push(d.guarTxt);
     gu.push(`Informacja o postępach prac co ${d.g.status} godzin.`,`${d.g.fix} dni poprawek od publikacji w cenie, w ramach uzgodnionego zakresu.`);
     const ga=d.analytics?d.ga4:null,extraU=ga==="tak"?"\n\nPrzy okazji dodaj mnie też jako użytkownika w Google Analytics 4. Może być później, nie wstrzymuje to startu."
@@ -1123,7 +1146,7 @@ function T_raport(d){
     <p><b>Sklep:</b> ${esc(d.brand)}, ${esc(d.cSite)}</p>
     <p><b>Adres wdrożenia:</b> ${esc(d.liveLink||M("adres wdrożenia w sklepie, sekcja 4"))}</p>
     <p><b>Data publikacji:</b> ${esc(d.pub?plDate(d.pub):M("data publikacji, sekcja 4"))}</p>
-    <h3>Zakres</h3>${li(d.scope)}${!d.noComp&&d.comp.length?"<h3>Uzgodnione komponenty</h3>"+li(d.comp):""}
+    <h3>Zakres</h3>${li(d.useme?d.scope.map(x=>USEME.cleanRefs(x).text):d.scope)}${!d.noComp&&d.comp.length?"<h3>Uzgodnione komponenty</h3>"+li(d.comp):""}
     <h3>Opis wykonanych prac</h3><p>${esc(v("uReportDesc")||M("opis wykonanych prac, sekcja 4"))}</p>
     <h3>Zrzuty przed wdrożeniem</h3>${img(SHOTS.before)}
     <h3>Zrzuty po wdrożeniu</h3>${img(SHOTS.after)}
@@ -1500,7 +1523,7 @@ function render(){
     const acts=r.opis
       ?`<button class="btn" onclick="copyK('useme','title')">📋 Kopiuj tytuł</button><button class="btn" onclick="copyK('useme','body')">📋 Kopiuj opis</button><a class="btn ghost" style="text-decoration:none" href="https://useme.com/pl/" target="_blank" rel="noopener">↗️ Otwórz Useme</a>`
       :r.raport
-      ?`<button class="btn" onclick="printK('raport')">🖨️ Zapisz jako PDF (drukuj)</button><label class="btn ghost">🖼️ Zrzuty przed<input type="file" accept="image/*" multiple hidden onchange="addShots('before',this)"></label><label class="btn ghost">🖼️ Zrzuty po<input type="file" accept="image/*" multiple hidden onchange="addShots('after',this)"></label>`+(SHOTS.before.length+SHOTS.after.length?`<button class="btn ghost" onclick="SHOTS={before:[],after:[]};render()">Usuń zrzuty</button>`:"")
+      ?`<button class="btn" onclick="downloadK('raport',this)">⬇️ Pobierz PDF</button>${navigator.share?`<button class="btn" onclick="sharePdf('raport',this)">📤 Udostępnij PDF</button>`:""}<button class="btn ghost" onclick="printK('raport')">🖨️ Drukuj</button><label class="btn ghost">🖼️ Zrzuty przed<input type="file" accept="image/*" multiple hidden onchange="addShots('before',this)"></label><label class="btn ghost">🖼️ Zrzuty po<input type="file" accept="image/*" multiple hidden onchange="addShots('after',this)"></label>`+(SHOTS.before.length+SHOTS.after.length?`<button class="btn ghost" onclick="SHOTS={before:[],after:[]};render()">Usuń zrzuty</button>`:"")
       :r.mail
       ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`+share+(k!=="mail1"&&convReady()?`<button class="btn ok" onclick="prepOpen('${k}')">✉️ Szkic w Gmailu</button>`:"")
       :`<button class="btn" onclick="downloadK('${k}',this)">⬇️ Pobierz PDF</button><button class="btn ghost" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj</button>`;
@@ -1573,6 +1596,8 @@ function pdfNodes(el){
     else if(c.contains("party"))out.push({columns:[...ch.children].map(d=>({text:trimRuns(runs(d)),fontSize:10})),columnGap:20,margin:[0,6,0,8]});
     else if(c.contains("sig"))out.push({columns:[...ch.children].map(d=>sigLine(d.textContent.trim())),columnGap:40,margin:[0,34,0,0],unbreakable:true});
     else if(c.contains("annex"))out.push({stack:pdfNodes(ch),pageBreak:"before"});
+    else if(c.contains("shots")){const im=[...ch.querySelectorAll("img")].map(i=>i.getAttribute("src")).filter(u=>/^data:image\//.test(u));
+      for(let i=0;i<im.length;i+=2)out.push({columns:[0,1].map(j=>im[i+j]?{image:im[i+j],fit:[245,340],alignment:"center"}:{text:""}),columnGap:15,margin:[0,4,0,8],unbreakable:true});}
     else if(tag==="DIV")out.push(...pdfNodes(ch));
   });
   return out;
@@ -1602,6 +1627,14 @@ async function pdfFile(k){
 function saveFile(f){
   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+// iPhone: menu udostępniania pozwala zapisać PDF w Plikach albo wysłać go dalej
+async function sharePdf(k,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent="⏳ Tworzę PDF...";
+  try{const f=await pdfFile(k);
+    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:f.name});else saveFile(f);}
+  catch(e){if(e.name!=="AbortError")alert(e.message);}
+  finally{btn.disabled=false;btn.textContent=old;}
 }
 async function downloadK(k,btn){
   const old=btn.textContent;btn.disabled=true;btn.textContent="⏳ Tworzę PDF...";
@@ -2119,8 +2152,18 @@ function copyText(t){
     const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
     ta.select();document.execCommand("copy");ta.remove();toast("Skopiowane");});}
 function copyK(k,part){const b=blockNow(k,data());if(b){alert("Kopiowanie wersji finalnej zablokowane: "+b+" Robocze kopiowanie działa w trybie TEST.");return;}copyText(CUR[k][part]);}
+function keepHeads(root){
+  root.querySelectorAll("h3,h4").forEach(h=>{
+    const nx=h.nextElementSibling;if(!nx||nx.matches("h2,h3,h4"))return;
+    const box=document.createElement("div");box.className="keep";if(h.classList.contains("annex"))box.classList.add("annex");
+    h.before(box);box.append(h);
+    if((nx.matches("ul,ol")&&nx.children.length>1)||(nx.matches(".shots")&&nx.children.length>1)){
+      const first=nx.cloneNode(false);first.append(nx.firstElementChild);box.append(first);}
+    else box.append(nx);
+  });
+}
 function printK(k){
-  const el=$("printArea");el.innerHTML=CUR[k].html;
+  const el=$("printArea");el.innerHTML=CUR[k].html;keepHeads(el);
   const old=document.title;document.title=CUR[k].file;
   document.body.classList.add("printing");
   const done=()=>{document.body.classList.remove("printing");document.title=old;window.removeEventListener("afterprint",done);};
