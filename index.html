@@ -102,6 +102,12 @@
   .mode select{flex:1 1 220px;min-width:0;font-weight:600}
   .qrow{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
   .qrow .hint{margin:2px 0}
+  .qrow .kind{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:#1b2440;color:#c9d6ff;margin-right:4px}
+  .obs li{margin:3px 0} .obs .fix{background:none;border:0;color:var(--acc2);text-decoration:underline;cursor:pointer;padding:0 0 0 6px;font:inherit}
+  .prep{border:1px solid var(--acc2);background:#141c33;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px}
+  .prep dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:6px 0} .prep dt{color:var(--muted)} .prep dd{margin:0;overflow-wrap:anywhere}
+  .shots img{max-width:100%;border:1px solid var(--line);border-radius:6px;margin:4px 0}
+  .urgent{background:#3a1414;border:1px solid var(--danger);color:#ffd9d6;padding:8px 10px;border-radius:8px;font-size:13px;margin:8px 0;font-weight:600}
   .btn{background:var(--acc2);color:#fff;border:none;border-radius:8px;padding:9px 14px;
     font-size:13.5px;font-weight:600;cursor:pointer}
   .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
@@ -210,8 +216,9 @@
     <summary><span>0 · Oferta i ustawienia dokumentów</span><span class="chev">›</span></summary>
     <div class="body">
       <label class="inl"><input type="checkbox" class="f" id="sTest" checked> Tryb testowy (znak „TEST” na dokumentach i w temacie maili)</label>
-      <label class="inl"><input type="checkbox" class="f" id="sApproved"> Wzór umowy i dokumentów rozliczeniowych zatwierdzony przez prawnika i księgową</label>
-      <p class="hint">Dopóki to pole jest odznaczone, każdy dokument ma znak „WZÓR ROBOCZY, NIE DO WYSYŁKI”. Zaznacz dopiero po konsultacji.</p>
+      <div class="od"><label class="inl"><input type="checkbox" class="f" id="sApproved"> Wzór umowy i dokumentów rozliczeniowych zatwierdzony przez prawnika i księgową</label>
+      <p class="hint">Dopóki to pole jest odznaczone, każdy dokument ma znak „WZÓR ROBOCZY, NIE DO WYSYŁKI”. Zaznacz dopiero po konsultacji.</p></div>
+      <p class="hint ou">Rozliczenie przez Useme: własna umowa, zaliczka, rachunki, stopka podatkowa i ich zatwierdzenie dotyczą tylko trybu bezpośredniego i są tu ukryte. Zapisane dane zostają.</p>
 
       <h4>Domyślne gwarancje i terminy dla nowych zleceń</h4>
       <p class="hint">Nowe zlecenie kopiuje te wartości do sekcji 3. Zapisane zlecenia mają własną kopię, więc zmiana tutaj nie rusza warunków uzgodnionych wcześniej z klientami.</p>
@@ -221,13 +228,25 @@
         <div><label>Poprawki od publikacji (dni)</label><input class="f" id="gFix" type="number" value="14"></div>
       </div>
       <div class="row">
-        <div><label>Termin zaliczki (dni od podpisania)</label><input class="f" id="gAdvDays" type="number" value="3"></div>
+        <div class="od"><label>Termin zaliczki (dni od podpisania)</label><input class="f" id="gAdvDays" type="number" value="3"></div>
         <div><label>Czas na uwagi do podglądu (dni robocze)</label><input class="f" id="gAcceptDays" type="number" value="3"></div>
-        <div><label>Płatność końcowa (dni od odbioru)</label><input class="f" id="gPayDays" type="number" value="7"></div>
+        <div class="od"><label>Płatność końcowa (dni od odbioru)</label><input class="f" id="gPayDays" type="number" value="7"></div>
+      </div>
+      <div class="ou">
+        <p class="hint">Gwarancja za opóźnienie z winy wykonawcy (Useme): domyślne warunki dla nowych zleceń. Puste = do ustalenia w zleceniu. Useme nie zwraca rekompensaty automatycznie.</p>
+        <div class="row">
+          <div><label>Kwota należna klientowi to</label><select class="f" id="gGuarBasis"><option value="">nie ustalono</option><option value="brutto">brutto</option><option value="netto">netto</option></select></div>
+          <div><label>Rodzaj dnia</label><select class="f" id="gGuarDay"><option value="">nie ustalono</option><option value="robocze">dni robocze</option><option value="kalendarzowe">dni kalendarzowe</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Limit</label><select class="f" id="gGuarCap"><option value="">nie ustalono</option><option value="limit">jest limit</option><option value="none">świadomie bez limitu</option></select></div>
+          <div><label>Kwota limitu (zł)</label><input class="f" id="gGuarCapAmt" type="number" min="0" placeholder="tylko przy limicie"></div>
+        </div>
+        <label>Sposób i termin rekompensaty</label><input class="f" id="gGuarHow" placeholder="np. zwrot przelewem w ciągu 7 dni od odbioru">
       </div>
 
       <h4>Dokumenty i wysyłka</h4>
-      <label>Dokument przy zaliczce</label>
+      <div class="od"><label>Dokument przy zaliczce</label>
       <select class="f" id="sAdvDoc">
         <option value="info">Informacja o płatności zaliczki (bez numeru, nie jest dokumentem księgowym)</option>
         <option value="rachunek">Rachunek zaliczkowy (z numerem)</option>
@@ -236,12 +255,12 @@
       <select class="f" id="sSign">
         <option value="qes">Kopia w załączniku, link do podpisu elektronicznego osobno</option>
         <option value="attach">Umowa w załączniku, do podpisu</option>
-      </select>
+      </select></div>
       <label class="inl"><input type="checkbox" class="f" id="sGtm" checked> Komponenty wdrażam przez Google Tag Manager</label>
       <label>Link do instrukcji nadania dostępu (opcjonalnie, tylko sprawdzona instrukcja)</label>
       <input class="f" id="sAccessLink" placeholder="puste = w mailu zdanie „podeślę Ci krótką instrukcję”">
-      <label>Stopka podatkowa dokumentów rozliczeniowych</label>
-      <textarea class="f" id="sTaxFooter" style="min-height:70px" placeholder="Puste do czasu konsultacji z księgową. Wpisz tu dokładnie tę treść, którą zatwierdzi."></textarea>
+      <div class="od"><label>Stopka podatkowa dokumentów rozliczeniowych</label>
+      <textarea class="f" id="sTaxFooter" style="min-height:70px" placeholder="Puste do czasu konsultacji z księgową. Wpisz tu dokładnie tę treść, którą zatwierdzi."></textarea></div>
 
       <h4>Domyślna lista wyłączeń dla nowych zleceń (każda linia = jeden punkt)</h4>
       <textarea class="f" id="dOut">pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu
@@ -253,8 +272,8 @@ konfiguracja i obsługa płatnych reklam
 stałe utrzymanie strony po uzgodnionym okresie poprawek
 przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
 
-      <h4>Do potwierdzenia: ustalenia z Useme (wspólne dla wszystkich zleceń)</h4>
-      <p class="hint">Rozstrzygnięte jest tylko ustalenie ze statusem, treścią, źródłem i datą. Wyjątek dla jednego zlecenia wpiszesz w sekcji 3. Nierozstrzygnięte nie blokują podglądu, testów ani maili pomocniczych, tylko finalizację.</p>
+      <h4>Zasady Useme i notatki wewnętrzne (wspólne dla wszystkich zleceń)</h4>
+      <p class="hint">Nic z tej sekcji nie trafia do klienta. Każda pozycja rozróżnia fakt z panelu, regułę platformy, własną decyzję i uzgodnienie z klientem (to ostatnie zapisujesz przy zleceniu, w sekcji 3). Sam status nie zastępuje brakujących danych: blokady zależą od danych zlecenia. Reguły platformy sprawdzasz w <a href="https://help.useme.com/regulamin-serwisu-useme" target="_blank" rel="noopener">regulaminie Useme</a>; decyzje tej aplikacji nie są deklaracjami Useme.</p>
       <div id="qBox"></div>
     </div>
   </details>
@@ -282,6 +301,7 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
   <details open>
     <summary><span>2 · Dane klienta</span><span class="chev">›</span></summary>
     <div class="body">
+      <label class="inl"><input type="checkbox" class="f cl" id="cTestRec"> Rekord testowy (fikcyjny klient: wersje finalne zawsze zablokowane, także po wyłączeniu trybu TEST)</label>
       <label>Marka (temat maila, nazwy plików)</label>
       <input class="f cl" id="cBrand" placeholder="np. Butik Luna">
       <div class="row" style="grid-template-columns:120px minmax(0,1fr)">
@@ -289,6 +309,9 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
           <select class="f" id="cHello"><option>Hej</option><option>Cześć</option></select></div>
         <div><label>Imię w powitaniu, tak jak chcesz napisać</label><input class="f cl" id="cFirst" placeholder="np. Aniu (puste = samo powitanie)"></div>
       </div>
+      <div class="ou"><label>Klient to</label>
+        <select class="f cl" id="cKind"><option value="">nie ustalono (brak NIP niczego nie przesądza)</option><option value="firma_pl">firma z Polski</option><option value="firma_zagr">firma zagraniczna</option><option value="osoba">osoba prywatna</option></select>
+        <label class="inl"><input type="checkbox" class="f cl" id="uDataInUseme"> Klient wpisał swoje dane bezpośrednio w Useme (nie wymagam ich tutaj)</label></div>
       <label>Pełna nazwa prawna Zamawiającego (jak w CEIDG / KRS)</label>
       <input class="f cl" id="cName" placeholder="np. Anna Nowak Butik Luna">
       <div class="row">
@@ -307,9 +330,9 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
           <button class="minibtn" id="coBtn" hidden onclick="coRun()">🏢 Pobierz dane firmy ze strony</button></div>
       </div>
       <div id="coRes"></div>
-      <div class="ou"><label>E-mail do dokumentów Useme (gdy inny niż e-mail klienta)</label>
-        <input class="f cl" id="cDocMail" type="email" placeholder="puste = e-mail klienta">
-        <p class="hint">Tylko do formularza Useme. Rozmowa i szkice w Gmailu zostają na e-mailu klienta powyżej.</p></div>
+      <div class="ou"><label>E-mail do rozliczenia przez Useme</label>
+        <input class="f cl" id="cDocMail" type="email" placeholder="wpisz, gdy klient go poda (także gdy ten sam)">
+        <p class="hint">Do formularza Useme. Puste = mail „Brakujące dane” o niego poprosi. Rozmowa i szkice w Gmailu zostają na e-mailu klienta powyżej.</p></div>
       <div class="row">
         <div class="od"><label>Miejscowość zawarcia umowy (opcjonalnie)</label><input class="f cl" id="cPlace" placeholder="puste = pomijana"></div>
         <div><label>Platforma</label><input class="f cl" id="cPlat" value="Shoper" list="plats"></div>
@@ -359,8 +382,14 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         <label>Karty produktów objęte wdrożeniem</label>
         <input class="f cl" id="uCards" placeholder="np. szablon karty produktu dla wszystkich produktów sklepu">
         <label class="inl"><input type="checkbox" class="f cl" id="uNoComp"> To zlecenie świadomie nie obejmuje komponentów CRO (sekcja komponentów zniknie z opisu)</label>
-        <label class="inl"><input type="checkbox" class="f cl" id="uGuarOn" checked> Gwarancja terminowości uzgodniona z klientem (obniżka za dzień opóźnienia z mojej winy)</label>
-        <p class="hint">Obniżki nic nie rozlicza automatycznie. Korekta w Useme wymaga potwierdzonej procedury (sekcja 0, Do potwierdzenia).</p>
+        <label class="inl"><input type="checkbox" class="f cl" id="uGuarOn" checked> Gwarancja terminowości w ofercie (kwota za dzień opóźnienia z mojej winy)</label>
+        <p class="hint">Rekompensaty nic nie rozlicza automatycznie, a Useme nie zwraca jej samo. Warunki gwarancji zapisujesz niżej, w „Warunkach tego zlecenia”.</p>
+        <h4>Wdrożenie i dostęp</h4>
+        <div class="row">
+          <div><label>Metoda wdrożenia</label><select class="f cl" id="cImpl"><option value="">nie ustalono</option><option value="gtm">Google Tag Manager</option><option value="panel">panel sklepu</option><option value="both">GTM i panel sklepu</option></select></div>
+          <div><label>Adres do zaproszenia (dostęp)</label><input class="f cl" id="uInvite" type="email" placeholder="puste = skrzynka, z której piszesz"></div>
+        </div>
+        <p class="hint">Gdy wystarcza GTM, nie proszę o panel sklepu. Adres do zaproszenia przy GTM musi być kontem Google.</p>
       </div>
 
       <label>Krótki zakres do maila (jedno zdanie)</label>
@@ -388,6 +417,26 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         <div><label>Czas na uwagi do podglądu (dni robocze)</label><input class="f cl" id="kAcceptDays" data-def="gAcceptDays" type="number" value="3"></div>
         <div class="od"><label>Płatność końcowa (dni od odbioru)</label><input class="f cl" id="kPayDays" data-def="gPayDays" type="number" value="7"></div>
       </div>
+      <div class="ou">
+        <div class="row">
+          <div><label>Gwarancja: kwota należna klientowi to</label><select class="f cl" id="kGuarBasis" data-def="gGuarBasis"><option value="">nie ustalono</option><option value="brutto">brutto</option><option value="netto">netto</option></select></div>
+          <div><label>Gwarancja: rodzaj dnia</label><select class="f cl" id="kGuarDay" data-def="gGuarDay"><option value="">nie ustalono</option><option value="robocze">dni robocze</option><option value="kalendarzowe">dni kalendarzowe</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Gwarancja: limit</label><select class="f cl" id="kGuarCap" data-def="gGuarCap"><option value="">nie ustalono</option><option value="limit">jest limit</option><option value="none">świadomie bez limitu</option></select></div>
+          <div><label>Kwota limitu (zł)</label><input class="f cl" id="kGuarCapAmt" data-def="gGuarCapAmt" type="number" min="0" placeholder="tylko przy limicie"></div>
+        </div>
+        <label>Gwarancja: sposób i termin rekompensaty</label><input class="f cl" id="kGuarHow" data-def="gGuarHow" placeholder="np. zwrot przelewem w ciągu 7 dni od odbioru">
+        <h4>Licencja w tym zleceniu</h4>
+        <p class="hint">Standard Useme (do sprawdzenia w regulaminie): licencja niewyłączna na 15 lat, inny okres możliwy, jeśli strony go udokumentują. Twój cel: bezterminowe korzystanie i modyfikowanie wdrożenia bez abonamentu u Ciebie, z prawem do ponownego użycia Twojej biblioteki. Aplikacja nie zamienia celu na 15 lat sama.</p>
+        <label>Uzgodniony wariant</label>
+        <select class="f cl" id="kLicVar"><option value="">nie uzgodniono</option><option value="std15">standard Useme: niewyłączna, 15 lat</option><option value="other">inny okres, udokumentowany przez strony</option></select>
+        <div class="row">
+          <div><label>Okres (tylko inny wariant)</label><input class="f cl" id="kLicPeriod" placeholder="np. bezterminowo albo 20 lat"></div>
+          <div><label>Gdzie jest udokumentowane uzgodnienie stron (notatka wewnętrzna)</label><input class="f cl" id="kLicRef" placeholder="np. odpowiedź klienta w wątku, data"></div>
+        </div>
+        <label class="inl"><input type="checkbox" class="f cl" id="kLicDocs"> Sprawdziłem: wariant zgadza się z dokumentami zlecenia w Useme</label>
+      </div>
       <label>Poza zakresem (każda linia = jeden punkt)</label>
       <textarea class="f cl" id="kOut" data-def="dOut">pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu
 migracja sklepu i przebudowa natywnego kodu szablonu platformy (poza minimalnymi czynnościami niezbędnymi do wdrożenia, jeśli zostaną osobno uzgodnione)
@@ -398,12 +447,12 @@ konfiguracja i obsługa płatnych reklam
 stałe utrzymanie strony po uzgodnionym okresie poprawek
 przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
 
-      <details class="ou nipbox"><summary>Wyjątki od wspólnych ustaleń z Useme (tylko to zlecenie)</summary>
-        <p class="hint">Wpisz, co uzgodniono indywidualnie albo dlaczego kwestia nie dotyczy tego zlecenia, z czego to wynika i kiedy. Pusty = obowiązuje wspólne ustalenie z sekcji 0.</p>
-        <label>Licencja (treść trafi do opisu w Useme)</label><textarea class="f cl" id="xLic" style="min-height:60px" placeholder="np. licencja niewyłączna na 20 lat, uzgodniona z klientem w wątku 16.12.2026"></textarea>
-        <label>Termin</label><input class="f cl" id="xTerm" placeholder="puste = wspólne ustalenie">
-        <label>Gwarancja terminowości</label><input class="f cl" id="xGuar" placeholder="puste = wspólne ustalenie">
-        <label>Oddanie i odbiór</label><input class="f cl" id="xDel" placeholder="puste = wspólne ustalenie">
+      <details class="ou nipbox"><summary>Wyjątki i notatki tego zlecenia</summary>
+        <p class="hint">Notatki wewnętrzne nie trafiają do klienta i same niczego nie odblokowują: liczą się dane zlecenia powyżej.</p>
+        <label>Własna treść licencji dla klienta (opcjonalnie, zastępuje treść z wariantu; trafia do opisu w Useme)</label><textarea class="f cl" id="xLic" style="min-height:60px" placeholder="puste = treść z uzgodnionego wariantu"></textarea>
+        <label>Termin (notatka wewnętrzna)</label><input class="f cl" id="xTerm" placeholder="np. klient prosił o start po 7.01">
+        <label>Gwarancja (notatka wewnętrzna)</label><input class="f cl" id="xGuar">
+        <label>Oddanie i odbiór (notatka wewnętrzna)</label><input class="f cl" id="xDel">
       </details>
     </div>
   </details>
@@ -417,14 +466,19 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
       <div class="ready" id="ready"></div>
 
       <h4>Start i termin</h4>
-      <label><span class="od">Data spełnienia warunków startu (ostatnie z: podpis obu stron, zaksięgowana zaliczka, dostęp do sklepu)</span><span class="ou">Data spełnienia warunków startu (ostatnie z: umowa zawarta w Useme, płatność zabezpieczona, dostęp do sklepu)</span></label>
+      <label><span class="od">Data spełnienia warunków startu (ostatnie z: podpis obu stron, zaksięgowana zaliczka, dostęp do sklepu)</span><span class="ou">Data informacji z Useme o zabezpieczeniu środków (od niej liczy się termin, także gdy dostępu jeszcze brak)</span></label>
       <input class="f cl" id="eStart" type="date">
       <div class="calc" id="deadlineCalc"></div>
       <div class="ou">
         <div class="row">
           <div><label>Numer umowy Useme (opcjonalny do zawarcia)</label><input class="f cl" id="uContractNo"></div>
-          <div><label>Termin realizacji widoczny w Useme</label><input class="f cl" id="uPlatformDeadline" type="date"></div>
+          <div><label>Data końca terminu widoczna w Useme (jeśli ją pokazuje)</label><input class="f cl" id="uPlatformDeadline" type="date"></div>
         </div>
+        <div class="row">
+          <div><label>Termin wpisany w formularzu Useme (dokładnie jak w formularzu)</label><input class="f cl" id="uTermForm" placeholder="np. 10 i jednostka z formularza"></div>
+          <div><label>Porównanie z ofertą</label><select class="f cl" id="uTermMatch"><option value="">nie porównano</option><option value="ok">zgodny z ofertą</option><option value="diff">niezgodny z ofertą</option></select></div>
+        </div>
+        <p class="hint">Jednostki pola terminu w Useme aplikacja nie zakłada. Porównaj sam i zapisz wynik przed finalizacją.</p>
         <div class="calc" id="uTermCalc"></div>
       </div>
 
@@ -458,8 +512,15 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         </div>
         <label>Faktycznie otrzymana kwota (zł)</label>
         <input class="f cl" id="uPaidAmount" inputmode="decimal" placeholder="kwota, która wpłynęła na Twoje konto">
+        <h4>Raport i przekazanie do odbioru</h4>
+        <label>Opis wykonanych prac (do raportu)</label>
+        <textarea class="f cl" id="uReportDesc" style="min-height:60px" placeholder="co wdrożono, gdzie to widać"></textarea>
+        <label>Pliki wynikowe i kod do przekazania w Useme (każda linia = jeden plik)</label>
+        <textarea class="f cl" id="uFiles" style="min-height:50px" placeholder="np. eksport kontenera GTM (JSON), pliki CSS i JS komponentów"></textarea>
+        <div id="handBox"></div>
+        <p class="hint">Akceptacja podglądu, publikacja, przekazanie w Useme, odbiór i wypłata to osobne etapy. Sam PDF może nie wystarczyć jako dzieło. Wypłatę oznaczasz dopiero po faktycznym wpływie.</p>
         <label>Potwierdzone dni opóźnienia z mojej winy</label>
-        <p class="hint">Tylko informacja. Nic nie koryguje się w Useme automatycznie: korekta wymaga potwierdzonej procedury.</p>
+        <p class="hint">Tylko informacja. Rekompensatę rozliczasz sposobem zapisanym w warunkach zlecenia; Useme nie zwraca jej automatycznie.</p>
       </div>
 
       <h4 class="od">Rozliczenie</h4>
@@ -507,7 +568,8 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
       <div class="tab" data-k="mStatus">📧 Status prac</div></div>
     <div class="grp"><span>Odbiór</span>
       <div class="tab" data-k="mAccept">📧 Projekt do akceptacji</div>
-      <div class="tab od" data-k="odbior">✅ Protokół odbioru</div></div>
+      <div class="tab od" data-k="odbior">✅ Protokół odbioru</div>
+      <div class="tab ou" data-k="raport">📄 Raport oddania</div></div>
     <div class="grp"><span>Rozliczenie</span>
       <div class="tab" data-k="mFinal">📧 <span class="od">Publikacja i rozliczenie</span><span class="ou">Publikacja i odbiór</span></div>
       <div class="tab od" data-k="r2">🧾 Rachunek końcowy</div>
@@ -527,6 +589,7 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
   <div class="out" data-k="mStatus"></div>
   <div class="out" data-k="mAccept"></div>
   <div class="out" data-k="odbior"></div>
+  <div class="out" data-k="raport"></div>
   <div class="out" data-k="mFinal"></div>
   <div class="out" data-k="r2"></div>
   <div class="out" data-k="mPaid"></div>
@@ -539,21 +602,23 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
 <script src="useme.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-// sekcja 0, „Do potwierdzenia”: wspólne ustalenia z Useme (profil). Pola powstają przed zebraniem FIELDS.
+// sekcja 0, „Zasady Useme i notatki wewnętrzne”: rozróżnia fakt z panelu, regułę platformy, własną decyzję i uzgodnienie z klientem.
+// Pola q_* to notatki (profil). Nie trafiają do klienta i same niczego nie odblokowują. Pola powstają przed zebraniem FIELDS.
+const QK={panel:"Fakt z panelu",rule:"Reguła platformy (sprawdź w regulaminie)",own:"Twoja decyzja",client:"Uzgodnienie z klientem (sekcja 3)",info:"Informacja wewnętrzna"};
 const QDEF=[
-  ["acc","Konto i wypłata","konto zarejestrowane, dane i konto PLN uzupełnione (Flex); bot: dane uzupełnia się przy rozliczeniu.","weryfikacja do wypłaty, wymagane dokumenty, kwalifikacja zatrudnienia. 2FA nie jest weryfikacją tożsamości."],
-  ["guar","Gwarancja za dzień opóźnienia","bot wskazał możliwość korekty faktury, bez procedury zwrotu.","korekta po proformie, częściowy zwrot, wpływ na wypłatę, moment i mechanizm, definicja dnia, limit, podstawa netto albo brutto."],
-  ["term","Termin realizacji","bot: licznik Useme rusza od zabezpieczenia wpłaty, przedłużenie za zgodą klienta.","jednostka terminu w formularzu, sposób przedłużenia, zgodność z dniami roboczymi od ostatniego warunku i z czasem akceptacji."],
-  ["lic","Licencja","niewyłączna, standard Useme 15 lat, inny okres do uzgodnienia; bezterminowość niepotwierdzona.","okres, modyfikacje, biblioteka komponentów, brak opłat, skuteczność zapisu w opisie. Treść ustalenia trafi do opisu w Useme."],
-  ["pit","Umowa i PIT","indywidualne dzieło może kwalifikować się do umowy o dzieło i ewentualnych 50% KUP.","ocena przez Useme, bez gwarancji 50% KUP. Nie blokuje zlecenia."],
-  ["del","Oddanie i odbiór","bot: zrzuty, fragmenty kodu, pliki wynikowe; 7 dni kalendarzowych na odbiór i automatyczna akceptacja.","czy raport PDF wystarczy, jaki kod albo plik jest wymagany, zasady weryfikacji i wypłaty."]
+  ["acc","Konto i wypłata",[["panel","Obserwacja właściciela z panelu, 17.12.2026: profil zweryfikowany, zapisany rachunek PLN. To nie potwierdza pierwszej wypłaty."],["own","Przypomnienie przy rozliczeniu, bez blokowania korespondencji. Danych bankowych ani PESEL nie zapisujesz w aplikacji."]]],
+  ["guar","Gwarancja za dzień opóźnienia",[["own","100 zł za dzień opóźnienia z winy wykonawcy. Bez sugestii korekty faktury i bez założenia automatycznego zwrotu przez Useme."],["client","Rodzaj dnia, kwota należna klientowi (brutto czy netto), limit albo świadomy brak limitu, sposób i termin rekompensaty. Bez nich prośba o dostęp działa, a finalna oferta z gwarancją jest zablokowana."]]],
+  ["term","Termin realizacji",[["own","Najpierw dostęp, potem ręczne założenie zlecenia. 10 dni roboczych od informacji Useme o zabezpieczeniu środków, bez doliczania dodatkowych dni. Brak dostępu po wpłacie nie przesuwa startu, tylko pokazuje pilny alert."],["rule","Jednostki pola terminu w formularzu Useme nie zakładamy: porównujesz termin w formularzu z ofertą (sekcja 4)."],["own","Status co 48 godzin, poprawki w zakresie przez 14 dni od publikacji."]]],
+  ["lic","Licencja",[["rule","Standard: licencja niewyłączna na 15 lat, inny okres możliwy po udokumentowaniu przez strony."],["own","Cel: bezterminowe korzystanie i modyfikowanie wdrożenia bez abonamentu u wykonawcy, z prawem do ponownego użycia biblioteki. Bez obietnic nieodwołalności i braku kosztów platformy sklepu."],["client","Uzgodniony wariant, zgodność z dokumentami, przy odstępstwie odniesienie do udokumentowanego uzgodnienia stron. Sam opis zlecenia nie potwierdza uzgodnienia."]]],
+  ["pit","Umowa i PIT",[["info","Wyłącznie informacja wewnętrzna. Bez obietnic kwalifikacji umowy ani 50% kosztów uzyskania przychodu."]]],
+  ["del","Oddanie i odbiór",[["own","Raport do zapisu jako PDF (data publikacji, adres, zakres, opis, zrzuty przed i po) oraz pliki wynikowe i kod, bez sekretów, danych kupujących i obcych projektów. Sam PDF może nie wystarczyć."],["rule","7 dni na odbiór od przekazania pracy w Useme. Wypłaty nie oznaczasz na podstawie upływu czasu."]]]
 ];
-$("qBox").innerHTML=QDEF.map(([k,n,known,open])=>`<div class="qrow"><b>${n}</b>
-  <p class="hint">Wiadomo roboczo: ${known}</p><p class="hint">Do potwierdzenia: ${open}</p>
-  <div class="row"><div><label>Status</label><select class="f" id="q_${k}_st"><option value="open">otwarte</option><option value="ok">potwierdzone</option><option value="na">nie dotyczy</option></select></div>
-  <div><label>Data ustalenia</label><input class="f" id="q_${k}_date" type="date"></div></div>
-  <label>Ustalenie (co dokładnie potwierdzono)</label><textarea class="f" id="q_${k}_txt" style="min-height:50px"></textarea>
-  <label>Źródło (kto i gdzie)</label><input class="f" id="q_${k}_src" placeholder="np. konsultant Useme, czat, numer zgłoszenia"></div>`).join("");
+$("qBox").innerHTML=QDEF.map(([k,n,ls])=>`<div class="qrow"><b>${n}</b>${ls.map(([t,x])=>`<p class="hint"><span class="kind">${QK[t]}</span>${x}</p>`).join("")}
+  <div class="row"><div><label>Status notatki</label><select class="f" id="q_${k}_st"><option value="open">otwarte</option><option value="ok">sprawdzone</option><option value="na">nie dotyczy</option></select></div>
+  <div><label>Data</label><input class="f" id="q_${k}_date" type="date"></div></div>
+  <label>Notatka wewnętrzna (nie trafia do klienta)</label><textarea class="f" id="q_${k}_txt" style="min-height:50px"></textarea>
+  <label>Źródło (kto i gdzie)</label><input class="f" id="q_${k}_src" placeholder="np. panel Useme, regulamin, rozmowa z klientem"></div>`).join("");
+$("handBox").innerHTML=USEME.HANDLIST.map(([id,l])=>`<label class="inl"><input type="checkbox" class="f cl" id="${id}"> ${l}</label>`).join("");
 const KEY2="astrix_closer_v2", KEY1="astrix_closer_v1";
 const FIELDS=[...document.querySelectorAll(".f")];
 const DEF={};FIELDS.forEach(el=>DEF[el.id]=el.type==="checkbox"?el.checked:el.value);
@@ -592,12 +657,14 @@ const START_REQ=[["c_signed","podpisy obu stron"],["c_adv","zaksięgowana zalicz
 // tryb Useme: osobne statusy (u_*), potwierdzenia z trybu bezpośredniego do nich nie przechodzą
 const CHK_U=[
   ["u_data","Dane klienta sprawdzone"],["u_terms","Warunki rozliczenia przez Useme zaakceptowane przez klienta"],["u_pack","Pakiet startowy przygotowany"],
-  ["u_mail","Mail startowy wysłany"],["u_sent","Umowa wysłana przez Useme"],["u_contract","Umowa zawarta"],["u_secured","Płatność zabezpieczona przez Useme"],
-  ["u_access","Dostęp do sklepu otrzymany i sprawdzony"],["u_work","Realizacja w toku"],["u_preview","Podgląd wysłany do akceptacji"],
-  ["u_accept","Projekt zaakceptowany przez klienta (zgoda na publikację)"],["u_pub","Publikacja w sklepie"],["u_handover","Dzieło przekazane do odbioru w Useme"],
-  ["u_receipt","Dzieło odebrane w Useme"],["u_paid","Wynagrodzenie otrzymane"],["u_fixdone","Okres poprawek zakończony"]
+  ["u_mail","Mail startowy wysłany"],["u_access","Dostęp otrzymany i sprawdzony (GTM albo panel, według metody)"],["u_sent","Zlecenie założone ręcznie w Useme, umowa wysłana"],
+  ["u_contract","Umowa zawarta"],["u_secured","Płatność zabezpieczona przez Useme (od tej informacji liczy się termin)"],
+  ["u_work","Realizacja w toku"],["u_preview","Podgląd wysłany do akceptacji"],
+  ["u_accept","Podgląd zaakceptowany przez klienta (zgoda na publikację)"],["u_pub","Publikacja w sklepie"],["u_handover","Raport, pliki i kod przekazane do odbioru w Useme"],
+  ["u_receipt","Dzieło odebrane w Useme"],["u_paid","Wynagrodzenie faktycznie otrzymane"],["u_fixdone","Okres poprawek zakończony"]
 ];
-const START_REQ_U=[["u_contract","umowa zawarta w Useme"],["u_secured","płatność zabezpieczona przez Useme"],["u_access","dostęp do sklepu sprawdzony"]];
+// etapy, których nie da się zaznaczyć z blokadami (poza trybem TEST)
+const CHK_GUARD={u_sent:"contract",u_handover:"handover"};
 const isU=()=>$("dMode").value==="useme";
 
 let ST={f:{},scope:{},comp:{},chk:{},cta:{sel:null,edits:{},def:null}};
@@ -630,6 +697,8 @@ function fillMissing(src,legacy){
     if(el.id in src)return;
     if(el.dataset.def){el.value=$(el.dataset.def).value;filled=true;}
     else if(el.id==="dMode"&&legacy){el.value="direct";filled=true;}
+    // rekord sprzed tej wersji: testowy, jeśli marka albo nazwa zawiera słowo TEST
+    else if(el.id==="cTestRec"){el.checked=/\bTEST\b/.test(v("cBrand")+" "+v("cName"));filled=true;}
   });
   return filled;
 }
@@ -640,7 +709,10 @@ async function newClient(ask=true){
   FIELDS.forEach(el=>{if(el.classList.contains("cl")){if(el.type==="checkbox")el.checked=DEF[el.id];else el.value=DEF[el.id];}});
   // nowe zlecenie: Useme i kopia bieżących ustawień domyślnych (wyłączenia, gwarancje, terminy)
   $("dMode").value="useme";FIELDS.filter(el=>el.dataset.def).forEach(el=>el.value=$(el.dataset.def).value);
-  ST.scope={};ST.comp={};ST.chk={};ST.conv=null;FOUND=null;DRAFTS={};
+  // zlecenie zaczęte w trybie TEST jest rekordem testowym; opis bez obietnicy wzrostu sprzedaży
+  $("cTestRec").checked=v("sTest");$("cImpl").value=v("sGtm")?"gtm":"";
+  $("dShort").value="Przeprojektowanie karty produktu i wdrożenie uzgodnionych elementów optymalizacji";
+  ST.scope={};ST.comp={};ST.chk={};ST.conv=null;FOUND=null;DRAFTS={};PREP=null;SHOTS={before:[],after:[]};
   $("dDate").value=todayWaw();
   buildItems();buildChk();render();
 }
@@ -743,7 +815,10 @@ function buildChk(){
     const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!ST.chk[id];
     const ts=document.createElement("span");ts.className="ts";
     const show=()=>{ts.textContent=ST.chk[id]?new Date(ST.chk[id]).toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"}):"";};
-    cb.onchange=()=>{if(cb.checked)ST.chk[id]=new Date().toISOString();else delete ST.chk[id];show();render();};
+    cb.onchange=()=>{
+      if(cb.checked&&isU()&&CHK_GUARD[id]){const d=data(),b=d.test?"":useBlock(CHK_GUARD[id],d);
+        if(b){cb.checked=false;alert("Etap „"+label+"” jeszcze nie: "+b);return;}}
+      if(cb.checked)ST.chk[id]=new Date().toISOString();else delete ST.chk[id];show();render();};
     show();row.append(cb,document.createTextNode(label),ts);box.append(row);
   });
 }
@@ -754,7 +829,7 @@ function modeChange(){
   if(MODE&&now!==MODE){
     const started=Object.keys(ST.chk).length>0||!!PAK;
     if(started&&!confirm("To zlecenie jest już rozpoczęte. Zmienić model rozliczenia na „"+(now==="useme"?"Useme":"bezpośrednie")+"”? Dane i cena zostają bez zmian, a statusy jednego trybu nie przechodzą do drugiego.")){$("dMode").value=MODE;return;}
-    PAK=null;DRAFTS={};
+    PAK=null;DRAFTS={};PREP=null;
   }
   MODE=now;buildChk();
 }
@@ -807,7 +882,8 @@ function data(){
     comp:comp.filter(x=>x.on).map(x=>sub(x.t.trim())).filter(Boolean),
     compNeeds:comp.filter(x=>x.on&&x.need).map(x=>x.need),
     out:lines(sub(v("kOut"))),
-    useme:v("dMode")==="useme",sender:senderAddr(),
+    uTermMatch:v("uTermMatch"),useme:v("dMode")==="useme",sender:senderAddr(),impl:v("cImpl"),invite:v("uInvite")||senderAddr(),kind:v("cKind"),
+    guarTxt:USEME.guaranteeText(fv()),
     basis:v("dBasis"),price,priceTxt:price?`${money(price.net)} netto (${money(price.gross)} brutto)`:M("cena: wybierz netto albo brutto w sekcji 3"),
     docMail:v("cDocMail")||v("cMail"),agreeDate:v("uAgreeDate"),agreeRef:v("uAgreeRef"),was5050:v("uWas5050"),
     cards:v("uCards"),noComp:v("uNoComp"),guarOn:v("uGuarOn"),
@@ -832,15 +908,8 @@ function senderAddr(){
   if(!(SRV&&SRV.gmail&&SRV.gmail.configured&&gAcc().length))return v("wMail");
   return convReady()?ST.conv.account:M("adres skrzynki nadawczej: wybierz rozmowę albo skrzynkę w Pakiecie startowym");
 }
-// ustalenia z sekcji „Do potwierdzenia” i wyjątki przy zleceniu
-const XOF={lic:"xLic",term:"xTerm",guar:"xGuar",del:"xDel"};
-function qRow(k){return {st:v("q_"+k+"_st"),txt:v("q_"+k+"_txt"),src:v("q_"+k+"_src"),date:v("q_"+k+"_date")};}
-function qOk(k){return USEME.resolved(qRow(k),XOF[k]?v(XOF[k]):"");}
-function licenseText(){
-  if(v("xLic"))return v("xLic");
-  const r=qRow("lic");if(USEME.resolved(r))return r.txt;
-  return USEME.LICENSE_DRAFT+" "+M("licencja do potwierdzenia: okres, modyfikacje, biblioteka komponentów (sekcja 0)");
-}
+// wszystkie pola formularza (wartości surowe) dla czystych funkcji z useme.js
+function fv(){const o={};FIELDS.forEach(el=>o[el.id]=el.type==="checkbox"?el.checked:el.value);return o;}
 
 // ---------- maile ----------
 function subj(d,s){return(d.test?"[TEST] ":"")+s;}
@@ -865,33 +934,34 @@ function T_mail1(d){
   if(no.length)extra.push(joinPl(no)+" skonfigurujemy na Twoim koncie w trakcie realizacji.");
   if(nw)extra.push("Narzędzia analityczne ustalimy w trakcie prac.");
   if(d.useme){
-    // Useme: bez zaliczki, numeru konta i własnej umowy; umowę i fakturę pro forma wysyła platforma
-    const need=ST.chk.u_access?"Dostęp do panelu Twojego sklepu już mam, więc z tej strony wszystko gotowe.":"Dostępu do panelu Twojego sklepu. Nie potrzebuję Twojego loginu ani hasła, wystarczy osobny dostęp dla mnie.\n\n"+access;
-    const gu=[];if(d.guarOn)gu.push(`${money(d.g.delay*100)} mniej za każdy dzień opóźnienia z mojej strony.`);
-    gu.push(`Informacja o postępach prac co ${d.g.status} godzin.`,`${d.g.fix} dni poprawek po publikacji w cenie, w ramach uzgodnionego zakresu.`);
+    // Useme: bez zaliczki, numeru konta i własnej umowy; zlecenie zakładam ręcznie po otrzymaniu dostępu, umowę i pro formę wysyła platforma
+    const comp=d.noComp?[]:d.comp,has=!!ST.chk.u_access,what=USEME.accessWhat(d.impl);
+    const steps=[];if(!has)steps.push(`Nadajesz mi osobny dostęp ${what}.`);
+    steps.push("Zakładam zlecenie w Useme. Otrzymasz od Useme wiadomość z warunkami umowy i fakturą pro forma do opłacenia.",
+      "Po wpłacie Useme zabezpiecza całą kwotę i wypłaca mi ją dopiero po odbiorze projektu.");
+    const gu=[];if(d.guarOn)gu.push(d.guarTxt);
+    gu.push(`Informacja o postępach prac co ${d.g.status} godzin.`,`${d.g.fix} dni poprawek od publikacji w cenie, w ramach uzgodnionego zakresu.`);
+    const ga=d.analytics?d.ga4:null,extraU=ga==="tak"?"\n\nPrzy okazji dodaj mnie też jako użytkownika w Google Analytics 4. Może być później, nie wstrzymuje to startu."
+      :ga==="nie"?"\n\nGoogle Analytics 4 skonfigurujemy na Twoim koncie w trakcie realizacji.":ga==="nw"?"\n\nNarzędzia analityczne ustalimy w trakcie prac.":"";
+    const need=has?"Dostęp już mam, więc z mojej strony wszystko gotowe do założenia zlecenia."
+      :`Osobnego dostępu ${what}. Zaproszenie wyślij na adres ${d.invite}. ${d.accessLink?"Instrukcja: "+d.accessLink:"Jeśli chcesz, podeślę krótką instrukcję."} Nie wysyłaj mi swojego hasła.`;
     const bodyU=`${d.hello}
 
 Cieszę się, że zaczynamy działać. Poniżej znajdziesz podsumowanie naszych ustaleń.
 
 Co ustaliliśmy:
 • ${d.short} na platformie ${d.plat}.
-• Cena: ${d.priceTxt}.
-• Termin realizacji: ${d.days} dni roboczych od zawarcia umowy, otrzymania niezbędnych dostępów i zabezpieczenia płatności.
+• Cena: ${d.priceTxt}, płatna w całości przez Useme przed rozpoczęciem prac.
+• Termin realizacji: ${d.days} dni roboczych od otrzymania z Useme informacji o zabezpieczeniu płatności.${comp.length?"\n\nUzgodnione komponenty:\n"+comp.map(x=>"• "+x).join("\n"):""}
 
-Umowa i płatność:
-
-Rozliczenie przeprowadzimy przez Useme. Otrzymasz osobną wiadomość z warunkami umowy oraz fakturę pro forma do opłacenia.
-
-Środki zostaną zabezpieczone przez Useme i wypłacone mi po odbiorze projektu.
+Jak to przebiegnie:
+${steps.map(x=>"• "+x).join("\n")}
 
 Moje gwarancje:
 ${gu.map(x=>"• "+x).join("\n")}
 
 Czego potrzebuję od Ciebie do startu:
-
-${need}${extra.length?"\n\n"+extra.join("\n"):""}
-
-Po zawarciu umowy, zabezpieczeniu płatności i otrzymaniu niezbędnych dostępów przystępuję do realizacji. O pozostałe materiały dopytam Cię w trakcie prac.
+${need}${extraU}
 
 ${d.signName}
 ${d.sender}`;
@@ -928,9 +998,13 @@ ${d.sender}`;
   return mailOut(d,subj(d,`${d.brand} - optymalizacja strony produktu`),body,d.sender);
 }
 function T_mStart(d){
+  // Useme: termin biegnie od informacji o zabezpieczeniu; brak dostępu nie przesuwa startu
+  const first=!d.useme?"Mam już wszystkie niezbędne dostępy, a zaliczka została zaksięgowana. Rozpoczynam pracę nad Twoim sklepem."
+    :ST.chk.u_access?"Useme potwierdziło zabezpieczenie płatności, a dostęp już mam. Rozpoczynam pracę nad Twoim sklepem."
+    :`Useme potwierdziło zabezpieczenie płatności, więc rozpoczynam pracę nad Twoim sklepem. Do wdrożenia potrzebuję jeszcze osobnego dostępu ${USEME.accessWhat(d.impl)}. Zaproszenie wyślij na adres ${d.invite}. Nie wysyłaj mi swojego hasła.`;
   const body=`${d.hello}
 
-Mam już wszystkie niezbędne dostępy, a ${d.useme?"płatność została zabezpieczona przez Useme":"zaliczka została zaksięgowana"}. Rozpoczynam pracę nad Twoim sklepem.
+${first}
 
 Termin realizacji: ${d.deadline?plDate(d.deadline):M("data startu w sekcji 4")+"."}
 
@@ -1009,18 +1083,10 @@ ${d.signName}`;
 }
 
 // ---------- Useme: maile pomocnicze i opis zlecenia ----------
-// tylko brakujące dane; pierwszy mail działa bez NIP
+// tylko brakujące dane i dostęp; nie powtarza próśb o dane już otrzymane ani wpisane przez klienta w Useme
 function T_mAsk(d){
-  const need=[];
-  if(!v("cName"))need.push("pełną nazwę firmy");
-  if(!v("cNip"))need.push("NIP");else if(!nipOk(v("cNip")))need.push("poprawny NIP");
-  if(!v("cAddr"))need.push("adres firmy do dokumentów");
-  const body=`${d.hello}
-
-Cieszę się, że zaczynamy działać. Podeślij mi proszę ${need.length?joinPl(need):M("nic nie brakuje, ta wiadomość nie jest potrzebna")}. Przygotuję podsumowanie ustaleń oraz informacje dotyczące rozpoczęcia realizacji.
-
-${d.signName}`;
-  return mailOut(d,subj(d,`${d.brand} - dane do zlecenia`),body);
+  const r=USEME.askMessage({f:fv(),hasAccess:!!ST.chk.u_access,invite:d.invite,accessLink:d.accessLink,hello:d.hello,sign:d.signName});
+  return mailOut(d,subj(d,`${d.brand} - dane do zlecenia`),r.body);
 }
 // propozycja rozliczenia, gdy klient zaakceptował ofertę bez ustalenia Useme
 function T_mProp(d){
@@ -1035,11 +1101,39 @@ ${d.signName}`;
 }
 function T_useme(d){
   const r=USEME.describe({shop:d.brand,site:d.cSite,plat:d.plat,cards:d.cards||M("karty produktów objęte wdrożeniem, sekcja 3"),
-    scope:d.scope,comp:d.noComp?null:d.comp,out:d.out,price:d.priceTxt,days:d.days,
-    guar:d.guarOn?`${money(d.g.delay*100)} mniej za każdy dzień opóźnienia z winy wykonawcy.`:"",status:d.g.status,fix:d.g.fix,license:licenseText()});
+    scope:d.scope,comp:d.noComp?null:d.comp,out:d.out,price:d.priceTxt,days:d.days,access:USEME.accessWhat(d.impl),
+    guar:d.guarOn?d.guarTxt:"",status:d.g.status,fix:d.g.fix,license:USEME.licenseText(fv())});
   const title=(d.test?"[TEST] ":"")+r.title,full="Tytuł: "+title+"\n\n"+r.body;
   return {opis:true,title:missText(title),body:missText(r.body),text:missText(title+"\n\n"+r.body),flags:r.flags,
     html:'<div class="preview mail">'+missHtml(esc(full))+"</div>"};
+}
+
+// raport z realizacji do zapisu jako PDF (drukowanie przeglądarki); zrzuty tylko w pamięci tej karty, nie na serwerze
+let SHOTS={before:[],after:[]};
+function T_raport(d){
+  const li=a=>a.length?"<ul>"+a.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"";
+  const img=a=>a.length?'<div class="shots">'+a.map(u=>'<img src="'+u+'" alt="">').join("")+"</div>":"<p>"+M("zrzuty ekranu")+"</p>";
+  const files=lines(v("uFiles")),clean=["uH3","uH4","uH5"].every(id=>v(id));
+  const h=`<div class="preview doc">${d.test?'<div class="wm">TEST · NIE DO WYSYŁKI</div>':""}
+    <h2>Raport z realizacji zlecenia</h2>
+    <p><b>Sklep:</b> ${esc(d.brand)}, ${esc(d.cSite)}</p>
+    <p><b>Adres wdrożenia:</b> ${esc(d.liveLink||M("adres wdrożenia w sklepie, sekcja 4"))}</p>
+    <p><b>Data publikacji:</b> ${esc(d.pub?plDate(d.pub):M("data publikacji, sekcja 4"))}</p>
+    <h3>Zakres</h3>${li(d.scope)}${!d.noComp&&d.comp.length?"<h3>Uzgodnione komponenty</h3>"+li(d.comp):""}
+    <h3>Opis wykonanych prac</h3><p>${esc(v("uReportDesc")||M("opis wykonanych prac, sekcja 4"))}</p>
+    <h3>Zrzuty przed wdrożeniem</h3>${img(SHOTS.before)}
+    <h3>Zrzuty po wdrożeniu</h3>${img(SHOTS.after)}
+    <h3>Pliki wynikowe i kod przekazane w Useme</h3>${files.length?li(files):"<p>"+M("lista plików, sekcja 4")+"</p>"}
+    ${clean?"<p><small>Przekazane pliki i kod nie zawierają danych dostępowych, danych kupujących ani elementów innych projektów.</small></p>":""}</div>`;
+  const html=missHtml(h);
+  return {raport:true,html,text:stripHtml(html),file:fileName("Raport",d,d.pub||d.today)};
+}
+function addShots(kind,input){
+  const fl=[...input.files].slice(0,6);
+  Promise.all(fl.map(f=>new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+    const k=Math.min(1,1400/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.82));};im.onerror=()=>res(null);im.src=r.result;};r.readAsDataURL(f);})))
+    .then(a=>{SHOTS[kind]=SHOTS[kind].concat(a.filter(Boolean));render();});
 }
 
 // ---------- dokumenty ----------
@@ -1283,53 +1377,26 @@ function ctaDefault(){ST.cta.def=ctaSel();render();toast("Zapisano jako domyśln
 function ctaRestore(){delete ST.cta.edits[ctaSel()];render();}
 
 // ---------- kontrola ----------
-// Useme: sprawy, które blokują wersję finalną (mail startowy, opis do Useme, gotowość do umowy). Podgląd i TEST działają mimo nich.
-function finalIssues(d){
-  const I=[];
-  if(!v("cName"))I.push("Brak pełnej nazwy firmy klienta.");
-  if(!v("cAddr"))I.push("Brak adresu firmy klienta.");
-  if(!v("cSite"))I.push("Brak adresu sklepu.");
-  if(!mailOk(v("cMail")))I.push("Brak poprawnego e-maila klienta.");
-  if(!v("cNip"))I.push("Brak NIP klienta (pobierz dane firmy albo wyślij mail „Brakujące dane”).");
-  else if(!nipOk(v("cNip")))I.push("NIP ma błędną sumę kontrolną.");
-  if(v("cRegon")&&!regonOk(v("cRegon")))I.push("REGON ma błędną sumę kontrolną.");
-  if(v("cDocMail")&&!mailOk(v("cDocMail")))I.push("E-mail do dokumentów Useme wygląda na błędny.");
-  if(!ST.chk.u_data)I.push("Dane klienta nie są oznaczone jako sprawdzone (sekcja 4, pierwszy etap).");
-  if(!d.price)I.push(d.total>0?"Wybierz, czy kwota jest netto czy brutto (sekcja 3).":"Kwota zlecenia jest pusta albo niepoprawna.");
-  else if(d.usemeGross!=null&&d.usemeGross!==d.price.gross)I.push(`Kwota brutto z Useme (${money(d.usemeGross)}) różni się od wyliczonej (${money(d.price.gross)}). Wyjaśnij różnicę przed finalizacją.`);
-  if(!d.agreeDate||!d.agreeRef)I.push("Brak zapisanej zgody klienta na Useme, cenę i pełną wpłatę przed startem (data i gdzie jest zgoda, sekcja 3)."+(d.was5050?" Wcześniej uzgodniono 50/50: potrzebna jawna zgoda na zmianę.":""));
-  if(!d.cards)I.push("Nie określono, których kart produktów dotyczy wdrożenie (sekcja 3).");
-  const sc=itemState("scope"),co=itemState("comp");
-  USEME.collisions(sc,co).forEach(x=>I.push(x));
-  if(d.noComp&&d.comp.length)I.push("Zaznaczono „bez komponentów”, a jednocześnie są zaznaczone komponenty.");
-  if(!d.noComp&&!d.comp.length&&!sc.some(x=>x.id==="s2"&&x.on))I.push("Nie zaznaczono żadnego komponentu. Jeśli zlecenie ich nie obejmuje, zaznacz to świadomie w sekcji 3.");
-  T_useme(d).flags.forEach(f=>I.push("Odwołanie do umowy do sprawdzenia w tekście zakresu: „"+f.slice(0,100)+"”."));
-  if(!qOk("lic"))I.push("Licencja: brak potwierdzonego ustalenia (sekcja 0) ani wyjątku dla tego zlecenia (sekcja 3).");
-  if(!qOk("term"))I.push("Termin w Useme: brak potwierdzonego ustalenia (sekcja 0) ani wyjątku dla tego zlecenia.");
-  if(d.guarOn&&!qOk("guar"))I.push("Gwarancja terminowości: mechanizm korekty w Useme niepotwierdzony. Potwierdź procedurę albo zapisz indywidualne ustalenie; obietnicy nie usuwaj bez zgody klienta.");
-  return I;
+// Useme: przeszkody zależą od czynności (useme.js, USEME.obstacles). Podgląd działa zawsze; w trybie TEST blokady są ostrzeżeniem.
+// Tryb bezpośredni: dotychczasowa kontrola (checks, pakBlock) bez zmian.
+const ACTMAP={cta:"cta",mAsk:"ask",mProp:"prop",pak:"offer",mail1:"offer",useme:"opis",mStart:"start",mStatus:"status",mAccept:"accept",raport:"handover",mFinal:"final",mPaid:"paid"};
+const ACT_TEXT={ask:"mAsk",prop:"mProp",offer:"mail1",opis:"useme",contract:"useme",start:"mStart",status:"mStatus",accept:"mAccept",final:"mFinal",paid:"mPaid"};
+function ostate(d){
+  const texts={};Object.entries(ACT_TEXT).forEach(([a,k])=>{if(CUR[k])texts[a]=CUR[k].text;});
+  const notes=QDEF.flatMap(([k])=>[v("q_"+k+"_txt"),v("q_"+k+"_src")]).concat([v("xTerm"),v("xGuar"),v("xDel"),v("kLicRef"),v("uAgreeRef")]);
+  return {mode:d.useme?"useme":"direct",test:d.test,f:fv(),chk:ST.chk,scope:itemState("scope"),comp:itemState("comp"),
+    price:d.price,deadline:d.deadline,flags:CUR.useme?CUR.useme.flags:[],texts,notes};
 }
-// Blokady etapów w trybie Useme. Zwraca powód albo "". W trybie bezpośrednim nic nie zmienia.
-function useBlock(k,d){
-  if(!d.useme)return "";
-  const R=[];
-  const fin=()=>{const n=finalIssues(d).length;if(n)R.push(n+(n===1?" sprawa":n<5?" sprawy":" spraw")+" do rozstrzygnięcia w kontroli przed finalizacją");};
-  if(k==="mail1"||k==="useme")fin();
-  if(k==="mStart"){START_REQ_U.forEach(([id,l])=>{if(!ST.chk[id])R.push("brak etapu: "+l);});if(!d.start)R.push("brak daty startu");fin();}
-  if(k==="mFinal"){if(!d.pub)R.push("brak daty publikacji");if(!ST.chk.u_handover)R.push("brak etapu: dzieło przekazane do odbioru w Useme");if(!qOk("del"))R.push("zasady oddania i odbioru w Useme nierozstrzygnięte");}
-  if(k==="mPaid"){if(!ST.chk.u_paid)R.push("brak etapu: wynagrodzenie otrzymane");if(!d.paidDate)R.push("brak daty rzeczywistej wypłaty");}
-  return R.length?R.join("; ")+".":"";
-}
+function obst(k,d){return d.useme?USEME.obstacles(ACTMAP[k]||k,ostate(d)):[];}
+function useBlock(k,d){const b=obst(k,d).filter(x=>x.lvl==="block");return b.length?b.map(x=>x.why.replace(/\.$/,"")).join("; ")+".":"";}
 const blockNow=(k,d)=>d.test?"":useBlock(k,d); // w trybie TEST blokada jest tylko ostrzeżeniem
+const pl=(n,a,b,c)=>{const u=n%10,t=n%100;return n===1?a:(u>=2&&u<=4&&!(t>=12&&t<=14)?b:c);};
+function obsHtml(L){return '<ul class="obs">'+L.map(o=>`<li class="${o.lvl==="block"?"err":"warn"}"><b>${esc(o.label)}:</b> ${esc(o.why)}${o.field?`<button class="fix" onclick="goField('${o.field}')">Popraw</button>`:""}</li>`).join("")+"</ul>";}
+function goField(id){const el=$(id);if(!el)return;for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;
+  el.scrollIntoView({behavior:"smooth",block:"center"});if(el.focus)setTimeout(()=>el.focus({preventScroll:true}),350);}
 function checks(d){
   const I=[];const err=m=>I.push(["err",m]),warn=m=>I.push(["warn",m]);
-  if(d.useme){
-    finalIssues(d).forEach(err);
-    if(d.platDeadline&&d.deadline&&d.platDeadline!==d.deadline)warn(`Termin w Useme (${plDate(d.platDeadline)}) różni się od terminu z dni roboczych (${plDate(d.deadline)}). Platforma nie przesunie go sama.`);
-    if(qRow("acc").st==="open")warn("Konto Useme: gotowość do wypłaty niepotwierdzona (sekcja 0, Do potwierdzenia).");
-    if(d.test)warn("Tryb testowy jest włączony: tematy maili i tytuł zlecenia mają znak TEST, a blokady finalizacji są tylko ostrzeżeniem.");
-    return I;
-  }
+  if(d.useme)return I; // Useme: przeszkody per czynność (obst)
   if(!v("cName"))err("Brak pełnej nazwy Zamawiającego.");
   if(!v("cAddr"))err("Brak adresu Zamawiającego.");
   if(!v("cSite"))err("Brak adresu sklepu.");
@@ -1353,20 +1420,28 @@ function checks(d){
 
 // ---------- render ----------
 const TPL={mAsk:T_mAsk,mProp:T_mProp,useme:T_useme,mail1:T_mail1,umowa:T_umowa,r1:T_zaliczka,mStart:T_mStart,mStatus:T_mStatus,mAccept:T_mAccept,
-  odbior:T_odbior,mFinal:T_mFinal,r2:T_r2,mPaid:T_mPaid,przek:T_przek};
+  odbior:T_odbior,raport:T_raport,mFinal:T_mFinal,r2:T_r2,mPaid:T_mPaid,przek:T_przek};
 let CUR={};
 function setSt(id,txt,ok){const el=$(id);el.textContent=txt;el.className="fieldst"+(txt?(ok?" ok":" err"):"");}
+function activeK(){const a=document.querySelector(".tab.active");return a?a.dataset.k:"mail1";}
+function setTab(k){document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.k===k));
+  document.querySelectorAll(".out").forEach(o=>o.classList.toggle("active",o.dataset.k===k));}
+// gotowość polskiej firmy (albo innego klienta) do umowy w Useme: pokazywana przy opisie
+function contractHtml(d){const L=obst("contract",d),nb=L.filter(x=>x.lvl==="block").length;
+  return `<div class="${nb?"stale":"ready ok"}" style="margin:0 0 10px"><b>${USEME.ACTIONS.contract}:</b> ${nb?nb+" "+pl(nb,"blokada","blokady","blokad")+". Etap „Zlecenie założone ręcznie w Useme” odblokuje się po ich usunięciu."+obsHtml(L):"wszystko gotowe. Zlecenie zakładasz ręcznie w Useme."+(L.length?obsHtml(L):"")}</div>`;}
 function render(){
   const d=data();
   // tryb rozliczenia: klasa na body ukrywa elementy drugiego trybu; ukryta aktywna zakładka wraca do maila startowego
   MODE=$("dMode").value;document.body.classList.toggle("m-useme",d.useme);
-  const act=document.querySelector(".tab.active");if(act&&act.offsetParent===null)document.querySelector('.tab[data-k="mail1"]').click();
+  const act=document.querySelector(".tab.active");if(act&&act.offsetParent===null)setTab("mail1");
   $("calcU").innerHTML=d.price?`Netto: <b>${money(d.price.net)}</b> &nbsp;·&nbsp; VAT ${d.price.rate}%: <b>${money(d.price.vat)}</b> &nbsp;·&nbsp; Brutto: <b>${money(d.price.gross)}</b>`
     +(d.usemeGross!=null&&d.usemeGross!==d.price.gross?` <span style="color:var(--danger)">· Useme pokazuje ${money(d.usemeGross)} brutto: wyjaśnij różnicę</span>`:"")
     +`<br><span class="hint">VAT ${d.price.rate}% to robocza stawka dla krajowej usługi. Wyliczona kwota zaokrąglona do grosza, VAT to różnica brutto i netto. Porównaj z kwotami w Useme przed zatwierdzeniem.</span>`
     :(d.total>0?"Wybierz, czy kwota jest netto czy brutto. Bez tego nic się nie przelicza.":"Wpisz uzgodnioną kwotę.");
   $("uTermCalc").innerHTML=(d.platDeadline&&d.deadline?(d.platDeadline===d.deadline?"Termin w Useme zgadza się z terminem z dni roboczych.":`<span style="color:var(--danger)">Termin w Useme: ${plDate(d.platDeadline)} (z dni roboczych: ${plDate(d.deadline)}). Platforma nie przesunie go sama.</span>`):"")
-    +(ST.chk.u_handover?`<br>Przekazane do odbioru w Useme: ${new Date(ST.chk.u_handover).toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"})}`:"");
+    +(d.uTermMatch==="diff"?`<br><span style="color:var(--danger)">Termin w formularzu Useme jest niezgodny z ofertą: popraw go przed finalizacją.</span>`:"")
+    +(ST.chk.u_handover?(()=>{const h=new Date(ST.chk.u_handover),e=new Date(h.getTime()+7*864e5),f={dateStyle:"short",timeStyle:"short"};
+      return `<br>Przekazane do odbioru w Useme: ${h.toLocaleString("pl-PL",f)}. Na odbiór jest 7 dni od przekazania (reguła platformy, sprawdź w regulaminie), czyli do ${e.toLocaleString("pl-PL",f)}. Wypłatę oznaczasz dopiero po faktycznym wpływie.`;})():"");
   // statusy pól
   const bn=nrbNorm(v("wBank"));
   setSt("stBank",!v("wBank")?"":nrbOk(bn)?"✓ "+nrbFmt(bn):(/^\d{26}$/.test(bn)?"✗ błędna suma kontrolna":"✗ "+bn.replace(/\D/g,"").length+" z 26 cyfr"),nrbOk(bn));
@@ -1383,33 +1458,52 @@ function render(){
   else $("statusCalc").textContent=accDone?(d.useme?"Projekt zaakceptowany, statusy nie są już wymagane.":"Odbiór potwierdzony, statusy nie są już wymagane."):"Licznik ruszy po wpisaniu daty startu albo ostatniego statusu.";
   $("finalCalc").innerHTML=`Po obniżeniu: <b>${money(d.total-d.cut)}</b> · Pozostało brutto: <b>${money(Math.max(0,d.remain))}</b> · Do przelewu: <b>${money(d.toPay)}</b>`+(d.overflow?` <span style="color:var(--danger)">· obniżka przekracza resztę</span>`:"");
   // gotowość do startu
-  const miss=(d.useme?START_REQ_U:START_REQ).filter(([id])=>!ST.chk[id]).map(x=>x[1]);
-  if(d.useme&&finalIssues(d).length)miss.push("uzgodnione warunki (kontrola przed finalizacją)");
-  $("ready").className="ready "+(miss.length?"no":"ok");
-  $("ready").textContent=miss.length?"Start blokuje: "+miss.join(", ")+". Tabela rozmiarów i opinie nie blokują startu"+(d.useme?", ale muszą dotrzeć, jeśli są w uzgodnionym zakresie.":"."):"Warunki startu spełnione. Wpisz datę startu i przygotuj mail „Rozpoczęcie prac”.";
-  // pasek statusu szablonów
-  const openQ=QDEF.filter(([k])=>k!=="pit"&&!qOk(k)).map(x=>x[1].toLowerCase());
-  if(d.useme){$("draftBar").style.display=openQ.length||d.test?"block":"none";
-    $("draftBar").innerHTML="<b>Tryb Useme.</b> "+(openQ.length?"Otwarte ustalenia z Useme: "+esc(openQ.join(", "))+". Podgląd, testy i maile pomocnicze działają, finalizacja czeka na rozstrzygnięcie. ":"")+(d.test?"<b>Tryb testowy włączony.</b>":"");}
-  else{$("draftBar").style.display=d.approved&&!d.test?"none":"block";
-  $("draftBar").innerHTML=(d.approved?"":"<b>Model rozliczeń i wzór umowy niezatwierdzone.</b> Podgląd i testy działają, ale dokumenty mają znak „WZÓR ROBOCZY” i nie są do wysyłki. ")+(d.test?"<b>Tryb testowy włączony.</b>":"");}
-  // kontrola
-  const I=checks(d),lbl=d.useme?"Kontrola przed finalizacją (Useme)":"Kontrola przed wysyłką";
-  $("issues").innerHTML=I.length?`<b>${lbl} (${I.filter(x=>x[0]==="err").length} do poprawy)</b><ul>${I.map(([l,m])=>`<li class="${l}">${esc(m)}</li>`).join("")}</ul>`:`<b>${lbl}: wszystko gotowe.</b>`;
+  const urgent=d.useme&&ST.chk.u_secured&&!ST.chk.u_access;
+  if(d.useme){
+    $("ready").className="ready "+(ST.chk.u_secured&&!urgent?"ok":"no");
+    $("ready").textContent=urgent?"PILNE: płatność zabezpieczona, a dostępu nadal brak. Termin biegnie od informacji o zabezpieczeniu: poproś o dostęp od razu (mail „Brakujące dane”)."
+      :!ST.chk.u_secured?`Kolejność: dostęp, ręczne założenie zlecenia w Useme, wpłata klienta. Termin (${d.days} dni roboczych) ruszy od informacji Useme o zabezpieczeniu środków.`
+      :"Płatność zabezpieczona, dostęp jest. Wpisz datę informacji o zabezpieczeniu i przygotuj mail „Rozpoczęcie prac”.";
+  }else{
+    const miss=START_REQ.filter(([id])=>!ST.chk[id]).map(x=>x[1]);
+    $("ready").className="ready "+(miss.length?"no":"ok");
+    $("ready").textContent=miss.length?"Start blokuje: "+miss.join(", ")+". Tabela rozmiarów i opinie nie blokują startu.":"Warunki startu spełnione. Wpisz datę startu i przygotuj mail „Rozpoczęcie prac”.";
+  }
+  // treści najpierw: przeszkody sprawdzają gotowe teksty
+  CUR={};Object.keys(TPL).forEach(k=>CUR[k]=TPL[k](d));
+  const ak=activeK();
+  if(d.useme){
+    const L=obst(ak,d),nb=L.filter(x=>x.lvl==="block").length,nw=L.length-nb,name=USEME.ACTIONS[ACTMAP[ak]]||"Ta zakładka";
+    $("draftBar").style.display="block";
+    $("draftBar").innerHTML=`<b>Tryb Useme.</b> ${esc(name)}: ${nb?nb+" "+pl(nb,"blokada","blokady","blokad"):"bez blokad"}. Podgląd działa zawsze.`
+      +(urgent?' <b style="color:#ffb4b0">PILNE: płatność zabezpieczona, brak dostępu.</b>':"")
+      +(v("cTestRec")?" <b>Rekord testowy:</b> wersje finalne zablokowane.":"")+(d.test?" <b>Tryb testowy włączony:</b> blokady są tylko ostrzeżeniem.":"");
+    $("issues").innerHTML=`<b>Przed czynnością „${esc(name)}”: ${nb} ${pl(nb,"blokada","blokady","blokad")}, ${nw} ${pl(nw,"ostrzeżenie","ostrzeżenia","ostrzeżeń")}</b>`
+      +(d.test&&nb?' <span class="hint">(tryb TEST: nie blokują)</span>':"")+(L.length?obsHtml(L):"");
+  }else{
+    $("draftBar").style.display=d.approved&&!d.test?"none":"block";
+    $("draftBar").innerHTML=(d.approved?"":"<b>Model rozliczeń i wzór umowy niezatwierdzone.</b> Podgląd i testy działają, ale dokumenty mają znak „WZÓR ROBOCZY” i nie są do wysyłki. ")+(d.test?"<b>Tryb testowy włączony.</b>":"");
+    const I=checks(d),lbl="Kontrola przed wysyłką";
+    $("issues").innerHTML=I.length?`<b>${lbl} (${I.filter(x=>x[0]==="err").length} do poprawy)</b><ul>${I.map(([l,m])=>`<li class="${l}">${esc(m)}</li>`).join("")}</ul>`:`<b>${lbl}: wszystko gotowe.</b>`;
+  }
   // wyniki
-  CUR={};
+  // wyniki
   Object.keys(TPL).forEach(k=>{
-    const r=TPL[k](d);CUR[k]=r;
+    const r=CUR[k];
     const el=document.querySelector(`.out[data-k="${k}"]`);
     const bl=useBlock(k,d),blk=bl?(d.test?`<p class="note">Poza trybem TEST zablokowane: ${esc(bl)}</p>`:`<div class="ready no">Wersja finalna zablokowana: ${esc(bl)} Podgląd poniżej jest roboczy.</div>`):"";
+    const share=r.mail&&navigator.share?`<button class="btn ghost" onclick="shareK('${k}')">📤 Udostępnij</button>`:"";
     const acts=r.opis
       ?`<button class="btn" onclick="copyK('useme','title')">📋 Kopiuj tytuł</button><button class="btn" onclick="copyK('useme','body')">📋 Kopiuj opis</button><a class="btn ghost" style="text-decoration:none" href="https://useme.com/pl/" target="_blank" rel="noopener">↗️ Otwórz Useme</a>`
+      :r.raport
+      ?`<button class="btn" onclick="printK('raport')">🖨️ Zapisz jako PDF (drukuj)</button><label class="btn ghost">🖼️ Zrzuty przed<input type="file" accept="image/*" multiple hidden onchange="addShots('before',this)"></label><label class="btn ghost">🖼️ Zrzuty po<input type="file" accept="image/*" multiple hidden onchange="addShots('after',this)"></label>`+(SHOTS.before.length+SHOTS.after.length?`<button class="btn ghost" onclick="SHOTS={before:[],after:[]};render()">Usuń zrzuty</button>`:"")
       :r.mail
-      ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`+(k!=="mail1"&&convReady()?`<button class="btn ok" onclick="mailDraft('${k}',this)">✉️ Szkic w Gmailu</button>`:"")
+      ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`+share+(k!=="mail1"&&convReady()?`<button class="btn ok" onclick="prepOpen('${k}')">✉️ Szkic w Gmailu</button>`:"")
       :`<button class="btn" onclick="downloadK('${k}',this)">⬇️ Pobierz PDF</button><button class="btn ghost" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj</button>`;
     const dr=DRAFTS[k]&&DRAFTS[k].key===r.body?`<div class="ready ok">Szkic gotowy ${esc(DRAFTS[k].at)} w skrzynce ${esc(DRAFTS[k].account)}. <a href="${esc(DRAFTS[k].url)}" target="_blank" rel="noopener">Otwórz</a>${DRAFTS[k].draftsUrl?` albo <a href="${esc(DRAFTS[k].draftsUrl)}" target="_blank" rel="noopener">wersje robocze</a>`:""}, sprawdź i wyślij sam.</div>`:"";
-    const usemeInfo=r.opis?`<p class="hint" style="margin:0 0 8px">Do formularza Useme: e-mail klienta do dokumentów ${esc(d.docMail||"(brak)")}, NIP ${esc(d.cNip||"(brak)")}. Warunki w Useme muszą zgadzać się z tym opisem: sprawdź je ręcznie na platformie, przed zatwierdzeniem umowy.</p>`:"";
-    el.innerHTML=`<div class="acts">${acts}</div>${blk}${dr}${usemeInfo}${r.file?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
+    const usemeInfo=r.opis?`<p class="hint" style="margin:0 0 8px">Do formularza Useme: e-mail do rozliczenia ${esc(v("cDocMail")||"(klient jeszcze nie podał)")}, NIP ${esc(d.cNip||"(brak)")}. Zlecenie zakładasz ręcznie; warunki w Useme muszą zgadzać się z tym opisem.</p>`+contractHtml(d):"";
+    const raportInfo=r.raport?`<p class="hint" style="margin:0 0 8px">Zrzuty zostają tylko w tej karcie (nie zapisują się na serwerze). Na iPhonie „Drukuj” i gest rozsunięcia podglądu albo „Zapisz w Plikach” daje PDF.</p>`:"";
+    el.innerHTML=`<div class="acts">${acts}</div>${blk}${prepHtml(k)}${dr}${usemeInfo}${raportInfo}${r.file&&!r.raport?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
   });
   renderCta(d);
   renderPak(d);
@@ -1516,11 +1610,11 @@ async function downloadK(k,btn){
 let PAK=null;
 // klucz pakietu bez adresu w podpisie: wybór skrzynki po przygotowaniu pakietu nie robi z niego starej wersji
 function pakKey(){const m=CUR.mail1,t=m.sender?m.text.split(m.sender).join(""):m.text;
-  return (isU()?[v("cMail"),"useme",t,CUR.useme.text]:[v("cMail"),t,CUR.umowa.html,CUR.r1.html]).join("\u0000");}
+  return (isU()?[ST.id,v("cMail"),"useme",t,CUR.useme.text]:[ST.id,v("cMail"),t,CUR.umowa.html,CUR.r1.html]).join("\u0000");}
 function pakBlock(d){
   const errs=checks(d).filter(x=>x[0]==="err");
   if(d.test)return "";
-  if(d.useme)return errs.length?"Najpierw rozstrzygnij sprawy z kontroli przed finalizacją ("+errs.length+"). Robocze maile pomocnicze i opis działają bez tego.":"";
+  if(d.useme){const b=obst("pak",d).filter(x=>x.lvl==="block");return b.length?"Najpierw usuń blokady maila startowego ("+b.length+"): "+b.map(x=>x.label).filter((x,i,a)=>a.indexOf(x)===i).join(", ")+". Prośba o dane, propozycja i podgląd działają bez tego.":"";}
   if(!d.approved)return "Wzór umowy i dokumentów nie jest zatwierdzony (sekcja 0). Poza trybem testowym pakietu nie da się przygotować.";
   if(errs.length)return "Najpierw popraw błędy z „Kontroli przed wysyłką” ("+errs.length+").";
   return "";
@@ -1531,7 +1625,7 @@ function renderPak(d){
   const canShare=PAK&&!stale&&(d.useme?!!navigator.share:navigator.canShare&&navigator.canShare({files:PAK.files}));
   const list=d.useme
     ?`<ol><li>Mail startowy: ${esc(CUR.mail1.subject)} (bez załączników)</li><li>Tytuł i opis zlecenia do Useme, kopiowane osobno</li></ol>
-    <p class="hint">Bez PDF-ów: umowę i fakturę pro forma wysyła Useme. Nic nie wysyła się samo, a w Useme niczego nie tworzę: zlecenie zakładasz ręcznie.</p>`
+    <p class="hint">Bez PDF-ów: umowę i fakturę pro forma wysyła Useme. Nic nie wysyła się samo, a w Useme niczego nie tworzę: zlecenie zakładasz ręcznie. Przygotowanie pakietu to jeszcze nie szkic: szkic tworzysz osobno, po sprawdzeniu nadawcy, adresata i wątku.</p>`
     :`<ol><li>Mail startowy: ${esc(CUR.mail1.subject)}</li><li>${esc(CUR.umowa.file)}.pdf (umowa z Załącznikiem nr 1)</li><li>${esc(CUR.r1.file)}.pdf</li></ol>
     <p class="hint">Nic się nie wysyła samo. Na telefonie „Udostępnij” otworzy menu, w którym wybierasz Gmaila albo Pocztę: załączniki i treść trafią do nowej wiadomości, którą sprawdzasz i wysyłasz sam.</p>`;
   el.innerHTML=`<div class="pak">
@@ -1547,6 +1641,7 @@ function renderPak(d){
       ${PAK&&!stale&&convReady()?`<button class="btn ok" id="pakGmail">✉️ ${ST.conv.threadId?"Szkic odpowiedzi w wątku":"Szkic nowej wiadomości"}</button>`:""}
     </div>
     ${PAK&&!stale&&PAK.draft?`<div class="ready ok">Szkic ${PAK.files.length?"z oboma PDF-ami":"bez załączników"} jest w skrzynce ${esc(PAK.draft.account)} (do: ${esc(PAK.draft.to)}, temat: ${esc(PAK.draft.subject)}). <a href="${esc(PAK.draft.url)}" target="_blank" rel="noopener">Otwórz ${PAK.draft.threadId?"wątek ze szkicem":"szkic"}</a>${PAK.draft.draftsUrl?` albo <a href="${esc(PAK.draft.draftsUrl)}" target="_blank" rel="noopener">wersje robocze tej skrzynki</a>`:""}, sprawdź i wyślij sam. Na iPhonie: aplikacja Gmail, ta skrzynka, wątek albo Wersje robocze.</div>`:""}
+    ${prepHtml("pak")}
     ${convHtml()}
     <div class="acts">
       <button class="btn ghost" onclick="copyK('mail1','subject')">📋 Kopiuj temat</button>
@@ -1556,7 +1651,7 @@ function renderPak(d){
   </div>`;
   $("pakMake").onclick=makePak;
   if($("pakShare"))$("pakShare").onclick=sharePak;
-  if($("pakGmail"))$("pakGmail").onclick=()=>gmailDraftPak($("pakGmail"));
+  if($("pakGmail"))$("pakGmail").onclick=()=>prepOpen("pak");
   bindConv(el);
   if($("pakDl"))$("pakDl").onclick=()=>{PAK.files.forEach((f,i)=>setTimeout(()=>saveFile(f),i*400));};
 }
@@ -1595,7 +1690,7 @@ function setField(el,val){if(el.type==="checkbox")el.checked=!!val;else el.value
 function applyClient(d){FIELDS.filter(isCl).forEach(el=>setField(el,d.f&&el.id in d.f?d.f[el.id]:DEF[el.id]));
   // zlecenie sprzed trybu Useme: zostaje bezpośrednie, a jego warunki zapisujemy przy nim, żeby późniejsza zmiana ustawień ich nie ruszyła
   if(fillMissing(d.f||{},true))setTimeout(()=>{ST.snapC=null;if(SRV)schedulePush();},0);
-  ST.scope=d.scope||{};ST.comp=d.comp||{};ST.chk=d.chk||{};ST.conv=d.conv||null;FOUND=null;DRAFTS={};PAK=null;$("nipRes").innerHTML="";CO=null;$("coRes").innerHTML="";buildItems();buildChk();}
+  ST.scope=d.scope||{};ST.comp=d.comp||{};ST.chk=d.chk||{};ST.conv=d.conv||null;FOUND=null;DRAFTS={};PAK=null;PREP=null;SHOTS={before:[],after:[]};$("nipRes").innerHTML="";CO=null;$("coRes").innerHTML="";buildItems();buildChk();}
 // onlyEmpty: pierwsze połączenie tego urządzenia; z serwera bierze tylko pola, które tu są jeszcze domyślne albo puste
 function applyProfile(d,onlyEmpty){FIELDS.filter(el=>!isCl(el)).forEach(el=>{
     if(!d.f||!(el.id in d.f))return;
@@ -1810,6 +1905,8 @@ async function gmailDraft(subject,body,files){
   // podpis w szablonie ma adres z danych wykonawcy: w szkicu ma być adres skrzynki, z której idzie wiadomość
   if(wm&&wm.toLowerCase()!==c.account){const re=new RegExp("(?<![\\w.+-])"+wm.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\w-]|\\.\\w)","gi");body=body.replace(re,c.account);subject=subject.replace(re,c.account);}
   if(/\[uzupełnij:/.test(body+(c.threadId?"":subject)))throw new Error("w treści albo temacie są puste pola [uzupełnij: …]");
+  // odpowiedź w wątku ma temat wątku, więc znak TEST musi być też w treści
+  if(v("sTest"))body="[TEST: szkic testowy z Astrix Closer, nie wysyłaj go klientowi]\n\n"+body;
   const attachments=await Promise.all(files.map(async f=>({name:f.name,type:f.type,b64:b64OfBytes(new Uint8Array(await f.arrayBuffer()))})));
   const r=c.threadId
     ?await apiCall("gmail/reply-draft",{method:"POST",body:JSON.stringify({account:c.account,threadId:c.threadId,body,attachments,client_id:ST.id})})
@@ -1826,6 +1923,29 @@ async function gmailDraftPak(btn){
   catch(e){alert("Szkic nie powstał: "+e.message);}
   render();
 }
+// Podgląd do wysyłki: nadawca, adresat, wątek i załączniki przed utworzeniem szkicu. Zmiana klienta, treści, wątku albo skrzynki go unieważnia.
+let PREP=null;
+function prepFor(k){const r=k==="pak"?CUR.mail1:CUR[k],c=ST.conv||{},d=data();
+  const files=k==="pak"?(PAK?PAK.files.length:0):(!d.useme&&k==="mFinal"&&d.toPay>0?1:0);
+  return {k,files,key:USEME.sendKey({client:ST.id,account:c.account,thread:c.threadId,to:c.email,subject:r.subject,body:r.body,files})};}
+function prepOpen(k){const d=data(),b=blockNow(k==="pak"?"mail1":k,d);
+  if(b){alert("Szkic nie powstanie: "+b+" W trybie TEST szkic działa.");return;}
+  if(!convReady()){alert("Najpierw wybierz rozmowę albo skrzynkę.");return;}
+  PREP=prepFor(k);render();}
+function prepHtml(k){
+  if(!PREP||PREP.k!==k)return "";
+  if(prepFor(k).key!==PREP.key)return `<div class="stale">Klient, treść, wątek albo skrzynka zmieniły się po otwarciu podglądu. <button class="minibtn" onclick="prepOpen('${k}')">Pokaż podgląd ponownie</button></div>`;
+  const c=ST.conv,r=k==="pak"?CUR.mail1:CUR[k];
+  return `<div class="prep"><b>Sprawdź przed utworzeniem szkicu (nic się nie wyśle)</b><dl>
+    <dt>Od</dt><dd>${esc(c.account)}</dd><dt>Do</dt><dd>${esc(c.email)}</dd>
+    ${c.threadId?`<dt>Wątek</dt><dd>„${esc(c.subject||"")}” (odpowiedź, temat wątku zostaje)</dd>`:`<dt>Temat</dt><dd>${esc(r.subject)}</dd>`}
+    <dt>Załączniki</dt><dd>${PREP.files?PREP.files+" PDF":"brak"}</dd>
+    ${v("sTest")?"<dt>TEST</dt><dd>Na początku treści będzie dopisek o szkicu testowym.</dd>":""}</dl>
+    <div class="acts"><button class="btn ok" onclick="prepGo('${k}',this)">✉️ Utwórz szkic</button><button class="btn ghost" onclick="PREP=null;render()">Anuluj</button></div></div>`;}
+async function prepGo(k,btn){if(!PREP||prepFor(k).key!==PREP.key){render();return;}PREP=null;
+  if(k==="pak")await gmailDraftPak(btn);else await mailDraft(k,btn);}
+function shareK(k){const b=blockNow(k,data());if(b){alert("Udostępnianie wersji finalnej zablokowane: "+b+" W trybie TEST działa.");return;}
+  navigator.share({title:CUR[k].subject,text:CUR[k].body}).catch(e=>{if(e.name!=="AbortError")alert("Udostępnianie nie zadziałało: "+e.message);});}
 // kolejne maile: rachunek końcowy z PDF-em, reszta bez załączników
 async function mailDraft(k,btn){
   const d=data(),r=CUR[k],need=!d.useme&&k==="mFinal"&&d.toPay>0?["r2"]:[];
@@ -1987,18 +2107,14 @@ function printK(k){
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1300);}
 
 document.querySelectorAll(".tab").forEach(tab=>{
-  tab.onclick=()=>{
-    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
-    document.querySelectorAll(".out").forEach(o=>o.classList.remove("active"));
-    tab.classList.add("active");
-    document.querySelector(`.out[data-k="${tab.dataset.k}"]`).classList.add("active");
-  };
+  tab.onclick=()=>{setTab(tab.dataset.k);render();}; // kontrola i pasek pokazują przeszkody wybranej czynności
 });
 
 // ---------- start ----------
 load();
 buildItems();buildChk();
 $("dMode").addEventListener("change",modeChange); // przed renderem
+$("cTestRec").addEventListener("change",()=>{if(!$("cTestRec").checked&&!confirm("Odznaczyć „Rekord testowy”? Zrób to tylko, gdy to prawdziwy klient, a wszystkie dane w zleceniu są prawdziwe (bez TEST w nazwie i bez fikcyjnych danych)."))$("cTestRec").checked=true;});
 MODE=$("dMode").value;buildChk();
 FIELDS.forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",render));
 $("wBank").addEventListener("blur",()=>{const t=nrbNorm(v("wBank"));if(nrbOk(t)){$("wBank").value=nrbFmt(t);render();}});

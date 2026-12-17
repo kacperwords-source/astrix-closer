@@ -54,7 +54,7 @@ test("opis do Useme: tylko zaznaczone pozycje, edycje, wyłączenia, kwoty, bez 
   const r = U.describe({ shop: "Butik Luna", site: "https://butikluna.pl", plat: "Shoper", cards: "szablon karty produktu",
     scope: ["Moja edytowana pozycja zakresu.", "Wdrożenie komponentów, zgodnie z listą komponentów w Załączniku nr 1."],
     comp: ["K1 Sticky CTA."], out: ["optymalizacja SEO"], price: "1600 zł netto (1968 zł brutto)", days: 10,
-    guar: "100 zł mniej za każdy dzień opóźnienia z winy wykonawcy.", status: 48, fix: 14, license: U.LICENSE_DRAFT });
+    guar: "100 zł mniej za każdy dzień opóźnienia z winy wykonawcy.", status: 48, fix: 14, license: "Licencja testowa." });
   assert.equal(r.title, "Przeprojektowanie i wdrożenie karty produktu - Butik Luna");
   for (const s of ["Moja edytowana pozycja zakresu.", "• K1 Sticky CTA.", "• optymalizacja SEO", "Cena: 1600 zł netto (1968 zł brutto). Płatność w całości",
     "na platformie Shoper", "Karty produktów objęte wdrożeniem: szablon karty produktu.", "co 48 godzin", "14 dni poprawek"]) assert.ok(r.body.includes(s), s);
@@ -67,4 +67,135 @@ test("opis do Useme: tylko zaznaczone pozycje, edycje, wyłączenia, kwoty, bez 
   const f = U.describe({ shop: "x", site: "x", plat: "x", cards: "x", scope: ["Zgodnie z §2 umowy."], comp: null, out: [], price: "x", days: 1, guar: "", status: 48, fix: 14, license: "x" });
   assert.equal(f.flags.length, 1);
   assert.match(f.body, /§2/);
+});
+
+// ---------- przeszkody zależne od czynności (dane fikcyjne) ----------
+const SCOPE = ["s1", "s2", "s3", "s4"].map(id => ({ id, on: ["s1", "s2"].includes(id) }));
+const COMP = on => ["K1", "K2", "K3"].map(id => ({ id, on: on.includes(id) }));
+// pełne zlecenie: polska firma, GTM, gwarancja i licencja ustalone, zgoda, dostęp, termin porównany
+const FULL = () => ({
+  cKind: "firma_pl", cNip: "1234563218", cName: "Fikcyjna Firma Testowa", cAddr: "ul. Testowa 1, 00-001 Warszawa",
+  cMail: "klient@przyklad-test.pl", cDocMail: "faktury@przyklad-test.pl", cImpl: "gtm", uCards: "szablon karty produktu",
+  dTotal: "1600", dBasis: "netto", dDays: "10", uGuarOn: true, kDelay: "100", kGuarBasis: "brutto", kGuarDay: "robocze",
+  kGuarCap: "limit", kGuarCapAmt: "500", kGuarHow: "zwrot przelewem w ciągu 7 dni od odbioru",
+  kLicVar: "std15", kLicDocs: true, uAgreeDate: "2026-12-17", uAgreeRef: "odpowiedź w wątku testowym", uTermMatch: "ok",
+});
+const S = (f, extra = {}) => ({ mode: "useme", test: false, f, chk: { u_access: "x" }, scope: SCOPE, comp: COMP(["K1", "K2"]),
+  price: U.vat(160000, f.dBasis), deadline: "", flags: [], texts: {}, notes: [], ...extra });
+const blocks = (a, s) => U.obstacles(a, s).filter(x => x.lvl === "block");
+const fields = (a, s) => Array.from(blocks(a, s), x => x.field); // tablica z kontekstu testu, nie z vm
+
+test("tryb bezpośredni: funkcja przeszkód nic nie zmienia (działa dotychczasowa kontrola)", () => {
+  for (const a of Object.keys(U.ACTIONS)) assert.deepEqual([...U.obstacles(a, { ...S({}), mode: "direct" })], []);
+});
+
+test("pełne zlecenie Useme: oferta, opis i gotowość do umowy bez blokad", () => {
+  for (const a of ["ask", "prop", "offer", "opis", "contract"]) assert.deepEqual(fields(a, S(FULL())), [], a);
+});
+
+test("brak NIP i otwarta licencja: prośba o dane działa, blokują gotowość firmy i obietnicę licencji", () => {
+  const f = { ...FULL(), cNip: "", kLicVar: "", kLicDocs: false };
+  assert.deepEqual(fields("ask", S(f)), []);
+  assert.ok(fields("contract", S(f)).includes("cNip"));
+  assert.ok(fields("contract", S(f)).includes("kLicVar"));
+  assert.ok(fields("opis", S(f)).includes("kLicVar"), "opis zawiera licencję");
+  assert.ok(!fields("opis", S(f)).includes("cNip"), "NIP nie blokuje samego opisu");
+  assert.ok(!fields("offer", S(f)).includes("kLicVar") && !fields("offer", S(f)).includes("cNip"), "mail startowy nie obiecuje licencji");
+  // brak NIP nie przesądza o statusie: nieustalony rodzaj klienta blokuje osobno, osoba prywatna nie potrzebuje NIP
+  assert.ok(fields("contract", S({ ...f, cKind: "" })).includes("cKind"));
+  assert.ok(!fields("contract", S({ ...FULL(), cKind: "osoba", cNip: "" })).includes("cNip"));
+  // dane wpisane bezpośrednio w Useme nie są wymagane ponownie
+  assert.ok(!fields("contract", S({ ...f, uDataInUseme: true })).includes("cNip"));
+});
+
+test("licencja: inny okres wymaga okresu i odniesienia do udokumentowanego uzgodnienia; sam status nie wystarcza", () => {
+  assert.deepEqual(fields("opis", S({ ...FULL(), kLicVar: "other" })).sort(), ["kLicPeriod", "kLicRef"]);
+  assert.deepEqual(fields("opis", S({ ...FULL(), kLicVar: "other", kLicPeriod: "bezterminowo", kLicRef: "mail klienta 17.12" })), []);
+  assert.ok(fields("opis", S({ ...FULL(), kLicDocs: false })).includes("kLicDocs"));
+  const t = U.licenseText({ kLicVar: "std15" }) + U.licenseText({ kLicVar: "other", kLicPeriod: "bezterminowo" });
+  assert.match(t, /15 lat/); assert.match(t, /bezterminowo/); assert.match(t, /biblioteki/);
+  assert.doesNotMatch(t, /nieodwołaln|platform\w* sklepu|bez dodatkowych opłat/i);
+  assert.match(U.licenseText({}), /⟦/);
+});
+
+test("gwarancja: obiecana bez ustaleń blokuje ofertę, nie prośbę o dostęp; tekst nie gubi warunków", () => {
+  const f = { ...FULL(), kGuarBasis: "", kGuarDay: "", kGuarCap: "", kGuarHow: "" };
+  assert.deepEqual(fields("offer", S(f)).sort(), ["kGuarBasis", "kGuarCap", "kGuarDay", "kGuarHow"]);
+  assert.deepEqual(fields("ask", S(f)), []);
+  assert.match(U.guaranteeText(f), /100 zł ⟦brutto czy netto⟧ za każdy dzień ⟦roboczy czy kalendarzowy⟧/);
+  assert.equal(U.guaranteeText(FULL()), "100 zł brutto za każdy dzień roboczy opóźnienia z mojej winy, łącznie nie więcej niż 500 zł. Rekompensata: zwrot przelewem w ciągu 7 dni od odbioru.");
+  assert.equal(U.guaranteeText({ ...FULL(), kGuarCap: "none" }).includes("bez górnego limitu"), true);
+  assert.deepEqual(fields("offer", S({ ...f, uGuarOn: false })), [], "bez gwarancji w ofercie nie ma czego ustalać");
+});
+
+test("kolejność etapów: brak dostępu nie blokuje prośby, brak płatności blokuje start, brak raportu nie blokuje oferty, brak wypłaty blokuje potwierdzenie", () => {
+  const noAccess = S(FULL(), { chk: {} });
+  assert.deepEqual(fields("ask", noAccess), []);
+  assert.ok(fields("contract", noAccess).includes("chkList"), "najpierw dostęp, potem zlecenie");
+  assert.ok(blocks("start", S(FULL(), { chk: { u_access: "x" } })).some(x => /płatność zabezpieczona/.test(x.why)));
+  // płatność bez dostępu: start nie jest przesuwany, jest pilny alert
+  const paidNoAccess = U.obstacles("start", { ...S({ ...FULL(), eStart: "2026-12-18" }), chk: { u_secured: "x" } });
+  assert.equal(paidNoAccess.filter(x => x.lvl === "block").length, 0);
+  assert.ok(paidNoAccess.some(x => x.lvl === "warn" && /PILNE/.test(x.label)));
+  assert.deepEqual(fields("offer", S(FULL())), [], "raport i checklista nie dotyczą maila startowego");
+  assert.ok(fields("handover", S(FULL())).includes("uH1"));
+  assert.deepEqual(fields("paid", S({ ...FULL() })).sort(), ["chkList", "uPaidDate"]);
+  assert.deepEqual(fields("paid", S({ ...FULL(), uPaidDate: "2027-01-20" }, { chk: { u_paid: "x" } })), []);
+  // termin w formularzu Useme: bez porównania albo niezgodny blokuje finalizację
+  assert.ok(fields("contract", S({ ...FULL(), uTermMatch: "" })).includes("uTermMatch"));
+  assert.match(blocks("contract", S({ ...FULL(), uTermMatch: "diff" })).find(x => x.field === "uTermMatch").why, /nie zgadza/);
+});
+
+test("treść finalna: bez TEST, pustych pól, notatek, zaliczek i PDF-ów; rekord testowy nie staje się produkcyjny", () => {
+  const t = a => S(FULL(), { texts: { offer: a }, notes: ["notatka wewnętrzna o kliencie"] });
+  assert.deepEqual(fields("offer", t("Temat: Butik - optymalizacja\n\nHej,\n\nCena: 1600 zł netto.")), []);
+  for (const bad of ["Temat: [TEST] Butik", "Termin [uzupełnij: data]", "zaliczka 800 zł", "W załączniku umowa.pdf", "Uwaga: notatka wewnętrzna o kliencie"])
+    assert.ok(blocks("offer", t(bad)).length > 0, bad);
+  // w trybie TEST znak TEST jest oczekiwany (blokady są wtedy ostrzeżeniem w aplikacji)
+  assert.deepEqual(fields("offer", { ...t("Temat: [TEST] Butik"), test: true }), []);
+  assert.ok(fields("offer", S({ ...FULL(), cTestRec: true })).includes("cTestRec"));
+  assert.ok(fields("ask", S({ ...FULL(), cTestRec: true })).includes("cTestRec"));
+  assert.ok(blocks("offer", t("Wdrożenie elementów zwiększających sprzedaż.")).some(x => x.field === "dShort"));
+});
+
+test("przeszkody bez powtórzeń i z polem do poprawy", () => {
+  const L = U.obstacles("contract", S({ cKind: "" }, { chk: {} }));
+  const keys = L.map(x => x.lvl + x.field + x.why);
+  assert.equal(new Set(keys).size, keys.length);
+  for (const x of L) { assert.ok(["block", "warn"].includes(x.lvl)); assert.equal(typeof x.field, "string"); assert.ok(x.label && x.why); }
+});
+
+test("prośba o brakujące dane: przykład dla polskiej firmy i GTM, bez powtarzania otrzymanych danych", () => {
+  const o = { f: { cKind: "firma_pl", cImpl: "gtm" }, hasAccess: false, invite: "kacper@astrix-test.pl", hello: "Hej,", sign: "Kacper" };
+  assert.equal(U.askMessage(o).body, "Hej,\n\nPodeślij proszę NIP firmy i adres e-mail do rozliczenia przez Useme. Do wdrożenia potrzebuję też osobnego dostępu do kontenera Google Tag Manager sklepu. Zaproszenie wyślij na adres kacper@astrix-test.pl. Jeśli chcesz, podeślę krótką instrukcję. Nie wysyłaj mi swojego hasła.\n\nKacper");
+  const got = U.askMessage({ ...o, f: { ...o.f, cNip: "1234563218", cDocMail: "a@b-test.pl" } }).body;
+  assert.doesNotMatch(got, /NIP|e-mail do rozliczenia|też/);
+  assert.match(U.askMessage({ ...o, f: { cKind: "firma_pl", cImpl: "panel" } }).body, /dostępu do panelu sklepu/);
+  assert.doesNotMatch(U.askMessage({ ...o, f: { cKind: "firma_pl", cImpl: "gtm" } }).body, /panel/);
+  const prv = U.askMessage({ ...o, f: { cKind: "osoba", cImpl: "gtm" } }).body;
+  assert.doesNotMatch(prv, /NIP/); assert.match(prv, /imię i nazwisko/);
+  assert.match(U.askMessage({ ...o, f: { cImpl: "gtm" } }).body, /albo informację, że zamawiasz jako osoba prywatna/);
+  assert.match(U.askMessage({ ...o, hasAccess: true, f: { cKind: "firma_pl", cNip: "1234563218", cDocMail: "a@b-test.pl" } }).body, /⟦nic nie brakuje/);
+  assert.equal(U.askMessage({ ...o, f: { uDataInUseme: true, cImpl: "gtm" } }).need.length, 0);
+  assert.doesNotMatch(U.askMessage(o).body + U.licenseText({ kLicVar: "std15" }) + U.guaranteeText(FULL()), /[\u2013\u2014]/);
+});
+
+test("kwoty: ponowne otwarcie (ta sama kwota i podstawa) daje te same liczby, mail i opis używają tej samej ceny", () => {
+  const a = U.vat(160000, "netto"), b = U.vat(160000, "netto");
+  assert.deepEqual({ ...a }, { ...b });
+  assert.equal(U.money(U.vat(160000, "brutto").net), "1300,81 zł");
+  const price = `${U.money(a.net)} netto (${U.money(a.gross)} brutto)`;
+  const r = U.describe({ shop: "x", site: "x", plat: "x", cards: "x", scope: [], comp: null, out: [], price, days: 10, guar: "", status: 48, fix: 14, license: "x", access: U.accessWhat("gtm") });
+  assert.ok(r.body.includes("Cena: 1600 zł netto (1968 zł brutto)."));
+  assert.ok(r.body.includes("10 dni roboczych od otrzymania przez wykonawcę informacji z Useme o zabezpieczeniu płatności."));
+  assert.ok(r.body.includes("osobny dostęp do kontenera Google Tag Manager sklepu"));
+  assert.doesNotMatch(r.body, /21 dni|zwiększ\w* sprzeda/);
+});
+
+test("podgląd do wysyłki: zmiana klienta, wątku, skrzynki albo treści unieważnia go", () => {
+  const base = { client: "c_a", account: "a@astrix-test.pl", thread: "t1", to: "k@x-test.pl", subject: "S", body: "B", files: 0 };
+  const k = U.sendKey(base);
+  for (const ch of [{ client: "c_b" }, { account: "b@astrix-test.pl" }, { thread: "t2" }, { body: "B2" }, { to: "z@x-test.pl" }, { files: 1 }])
+    assert.notEqual(U.sendKey({ ...base, ...ch }), k, JSON.stringify(ch));
+  assert.equal(U.sendKey({ ...base }), k);
 });

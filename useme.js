@@ -1,11 +1,14 @@
 // Tryb rozliczenia przez Useme: czyste funkcje bez DOM i sieci.
 // W przeglądarce zwykły <script> (globalThis.USEME), w testach node ładowany przez vm.
+// Decyzje zapisane tutaj to zasady obsługi w aplikacji, nie deklaracje Useme.
+// Reguły platformy do weryfikacji: https://help.useme.com/regulamin-serwisu-useme
 (function (root) {
   "use strict";
   const RATE = 23; // robocza stawka VAT dla krajowej usługi; kwoty porównujesz z Useme przed zatwierdzeniem
+  const RULES_URL = "https://help.useme.com/regulamin-serwisu-useme";
 
   // Kwoty w groszach. Wyliczana strona zaokrąglana do pełnego grosza (od połowy w górę), VAT = brutto - netto.
-  // Podstawa jest zawsze jawna: bez niej nic nie liczymy.
+  // Podstawa jest zawsze jawna: bez niej nic nie liczymy, a zapisanej kwoty nigdy nie przeliczamy na inną podstawę.
   function vat(amount, basis, rate = RATE) {
     if (!Number.isInteger(amount) || amount <= 0) return null;
     if (basis === "netto") { const gross = Math.round(amount * (100 + rate) / 100); return { net: amount, vat: gross - amount, gross, basis, rate }; }
@@ -18,6 +21,15 @@
     const zl = Math.floor(c / 100), gr = c % 100;
     return (neg ? "-" : "") + zl.toLocaleString("pl-PL") + (gr ? "," + String(gr).padStart(2, "0") : "") + " zł";
   }
+  const M = label => "⟦" + label + "⟧"; // brakująca wartość: w podglądzie „[uzupełnij: …]”
+  const str = x => String(x == null ? "" : x).trim();
+  const digits = s => str(s).replace(/\D/g, "");
+  function nipOk(s) {
+    const d = digits(s); if (d.length !== 10) return false;
+    const w = [6, 5, 7, 2, 3, 4, 5, 6, 7]; let sum = 0; for (let i = 0; i < 9; i++) sum += w[i] * +d[i];
+    return sum % 11 === +d[9];
+  }
+  const mailOk = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(str(s));
 
   // Odwołania do własnej umowy. Znany zwrot zamieniamy, reszty nie usuwamy po cichu: idzie do sprawdzenia.
   const KNOWN = [
@@ -43,16 +55,86 @@
     return out;
   }
 
-  // Ustalenie z sekcji „Do potwierdzenia” jest rozstrzygnięte, gdy ma status, treść, źródło i datę,
-  // albo gdy przy zleceniu zapisano indywidualny wyjątek.
+  // Notatka w sekcji „Zasady Useme” jest rozstrzygnięta tylko z treścią, źródłem i datą; sam status nie wystarcza.
   function resolved(row, exception) {
-    if (String(exception || "").trim()) return true;
+    if (str(exception)) return true;
     if (!row || !["ok", "na"].includes(row.st)) return false;
-    return !!(String(row.txt || "").trim() && String(row.src || "").trim() && row.date);
+    return !!(str(row.txt) && str(row.src) && row.date);
   }
 
+  // ---------- gwarancja terminowości (warunki zapisane przy zleceniu) ----------
+  // Czego brakuje do obietnicy, którą można pokazać klientowi. Lista [pole, opis].
+  function guaranteeMissing(f) {
+    const m = [];
+    if (!(parseInt(f.kDelay) > 0)) m.push(["kDelay", "kwota za dzień opóźnienia"]);
+    if (!["brutto", "netto"].includes(f.kGuarBasis)) m.push(["kGuarBasis", "czy kwota należna klientowi jest brutto czy netto"]);
+    if (!["robocze", "kalendarzowe"].includes(f.kGuarDay)) m.push(["kGuarDay", "rodzaj dnia (roboczy czy kalendarzowy)"]);
+    if (f.kGuarCap === "limit") { if (!(parseInt(f.kGuarCapAmt) > 0)) m.push(["kGuarCapAmt", "kwota limitu"]); }
+    else if (f.kGuarCap !== "none") m.push(["kGuarCap", "limit albo świadomy brak limitu"]);
+    if (!str(f.kGuarHow)) m.push(["kGuarHow", "sposób i termin rekompensaty"]);
+    return m;
+  }
+  // Tekst dla klienta. Braki zostają widoczne jako znaczniki: obiecanego warunku nie pomijamy po cichu.
+  function guaranteeText(f) {
+    const amt = parseInt(f.kDelay) > 0 ? money(parseInt(f.kDelay) * 100) : M("kwota za dzień opóźnienia");
+    const basis = ["brutto", "netto"].includes(f.kGuarBasis) ? " " + f.kGuarBasis : " " + M("brutto czy netto");
+    const day = f.kGuarDay === "robocze" ? "dzień roboczy" : f.kGuarDay === "kalendarzowe" ? "dzień kalendarzowy" : "dzień " + M("roboczy czy kalendarzowy");
+    const cap = f.kGuarCap === "limit" ? "łącznie nie więcej niż " + (parseInt(f.kGuarCapAmt) > 0 ? money(parseInt(f.kGuarCapAmt) * 100) : M("kwota limitu"))
+      : f.kGuarCap === "none" ? "bez górnego limitu" : M("limit albo brak limitu");
+    const how = str(f.kGuarHow) || M("sposób i termin rekompensaty");
+    return `${amt}${basis} za każdy ${day} opóźnienia z mojej winy, ${cap}. Rekompensata: ${how}.`;
+  }
+
+  // ---------- licencja (wariant zapisany przy zleceniu) ----------
+  // Cel właściciela: bezterminowe korzystanie i modyfikowanie bez abonamentu u wykonawcy, z zachowaniem jego biblioteki.
+  // Standard Useme (do weryfikacji w regulaminie): niewyłączna, 15 lat. Aplikacja nie zamienia celu na standard sama.
+  function licenseMissing(f) {
+    const m = [];
+    if (!["std15", "other"].includes(f.kLicVar)) m.push(["kLicVar", "Nie zapisano uzgodnionego wariantu licencji (standard 15 lat albo inny, udokumentowany okres)."]);
+    if (f.kLicVar === "other" && !str(f.kLicPeriod)) m.push(["kLicPeriod", "Inny wariant licencji: nie wpisano okresu."]);
+    if (f.kLicVar === "other" && !str(f.kLicRef)) m.push(["kLicRef", "Inny okres niż standard wymaga odniesienia do udokumentowanego uzgodnienia stron. Sam opis zlecenia go nie potwierdza."]);
+    if (f.kLicDocs !== true) m.push(["kLicDocs", "Nie potwierdzono, że zapisany wariant licencji zgadza się z dokumentami zlecenia."]);
+    return m;
+  }
+  const LIB = "Wykonawca zachowuje prawo do ponownego wykorzystania własnej biblioteki komponentów. Elementy osób trzecich podlegają właściwym dla nich licencjom.";
+  function licenseText(f) {
+    if (str(f.xLic)) return str(f.xLic); // własna treść dla klienta, wpisana ręcznie przy zleceniu
+    if (f.kLicVar === "std15") return "Licencja niewyłączna na 15 lat, zgodnie ze standardem Useme, na korzystanie z wdrożenia i jego modyfikowanie, bez abonamentu na rzecz wykonawcy. " + LIB;
+    if (f.kLicVar === "other") return `Licencja niewyłączna na okres: ${str(f.kLicPeriod) || M("okres licencji")}, na korzystanie z wdrożenia i jego modyfikowanie, bez abonamentu na rzecz wykonawcy. ` + LIB;
+    return M("wariant licencji, sekcja 3");
+  }
+
+  // ---------- dostęp i dane do rozliczenia ----------
+  const IMPL = { gtm: "do kontenera Google Tag Manager sklepu", panel: "do panelu sklepu", both: "do kontenera Google Tag Manager i do panelu sklepu" };
+  const accessWhat = impl => IMPL[impl] || M("metoda wdrożenia: GTM czy panel sklepu, sekcja 3");
+  // Dane, o które trzeba jeszcze poprosić. Brak NIP nie przesądza o statusie klienta; dane wpisane wprost w Useme nie są wymagane ponownie.
+  function dataNeeded(f) {
+    if (f.uDataInUseme === true) return [];
+    const need = [], kind = f.cKind;
+    if (kind === "firma_pl" || !kind) { if (!nipOk(f.cNip)) need.push(kind ? "NIP firmy" : "NIP firmy (albo informację, że zamawiasz jako osoba prywatna)"); }
+    else if (kind === "osoba") { if (!str(f.cName)) need.push("imię i nazwisko"); if (!str(f.cAddr)) need.push("adres zamieszkania"); }
+    else if (kind === "firma_zagr") { if (!str(f.cName)) need.push("pełną nazwę firmy"); if (!str(f.cAddr)) need.push("adres firmy"); if (!str(f.cNip)) need.push("numer identyfikacji podatkowej (np. VAT UE)"); }
+    if (!mailOk(f.cDocMail)) need.push("adres e-mail do rozliczenia przez Useme");
+    return need;
+  }
+  const joinPl = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " i " + a[a.length - 1];
+  // Krótka prośba do istniejącego wątku: tylko to, czego brakuje.
+  function askMessage(o) {
+    const need = dataNeeded(o.f), access = !o.hasAccess;
+    const parts = [];
+    if (need.length) parts.push(`Podeślij proszę ${joinPl(need)}.`);
+    if (access) {
+      parts.push(`Do wdrożenia potrzebuję${need.length ? " też" : ""} osobnego dostępu ${accessWhat(o.f.cImpl)}. Zaproszenie wyślij na adres ${o.invite || M("adres do zaproszenia")}.`);
+      parts.push(o.accessLink ? `Instrukcja: ${o.accessLink}` : "Jeśli chcesz, podeślę krótką instrukcję.");
+      parts.push("Nie wysyłaj mi swojego hasła.");
+    }
+    if (!parts.length) parts.push(M("nic nie brakuje, ta wiadomość nie jest potrzebna"));
+    return { need, access, body: `${o.hello}\n\n${parts.join(" ")}\n\n${o.sign}` };
+  }
+
+  // ---------- opis zlecenia do Useme ----------
   const bullets = a => a.map(x => "• " + x).join("\n");
-  // Tytuł i opis zlecenia do Useme. Brakujące wartości przychodzą jako znaczniki ⟦…⟧ z formularza.
+  // Tytuł i opis zlecenia. Brakujące wartości przychodzą jako znaczniki ⟦…⟧ z formularza.
   function describe(o) {
     const flags = [];
     const fix = a => a.map(x => { const r = cleanRefs(x); if (r.suspect) flags.push(r.text); return r.text; });
@@ -61,22 +143,147 @@
     const parts = [
       "Przedmiot zlecenia",
       `Przeprojektowanie i wdrożenie karty produktu w sklepie internetowym ${o.site}, działającym na platformie ${o.plat}.`,
-      `Rezultatem zlecenia będzie indywidualnie zaprojektowana i wdrożona karta produktu wraz z uzgodnionymi elementami optymalizacji sprzedaży.\nKarty produktów objęte wdrożeniem: ${o.cards}.`,
+      `Rezultatem zlecenia będzie indywidualnie zaprojektowana i wdrożona karta produktu wraz z uzgodnionymi elementami optymalizacji.\nKarty produktów objęte wdrożeniem: ${o.cards}.`,
       "Zakres prac\n" + bullets(scope),
     ];
     if (comp) parts.push("Uzgodnione komponenty\n" + bullets(comp));
     parts.push(
       "Poza zakresem zlecenia\n" + bullets(fix(o.out)),
       `Wynagrodzenie i płatność\nCena: ${o.price}. Płatność w całości za pośrednictwem Useme przed rozpoczęciem realizacji.`,
-      `Termin realizacji\n${o.days} dni roboczych od zawarcia umowy, zabezpieczenia płatności przez Useme oraz otrzymania niezbędnych dostępów do sklepu, licząc od spełnienia ostatniego z tych warunków.`,
+      `Termin realizacji\n${o.days} dni roboczych od otrzymania przez wykonawcę informacji z Useme o zabezpieczeniu płatności.`,
       "Gwarancje\n" + [o.guar, `Informacja o postępach prac co ${o.status} godzin.`, `${o.fix} dni poprawek od publikacji, w ramach uzgodnionego zakresu.`].filter(Boolean).join("\n"),
-      "Dostępy\nZamawiający zapewnia wykonawcy dostęp do sklepu w zakresie niezbędnym do realizacji zlecenia, bez przekazywania własnych haseł.",
+      `Dostępy\nZamawiający zapewnia wykonawcy osobny dostęp ${o.access || "do sklepu"}, w zakresie niezbędnym do realizacji zlecenia, bez przekazywania własnych haseł.`,
+      "Oddanie\nPo publikacji wykonawca przekazuje w Useme raport z realizacji (data publikacji, adres, zakres, opis, zrzuty przed i po) oraz pliki wynikowe i kod wdrożenia, bez danych dostępowych i danych kupujących.",
       "Prawa autorskie\n" + o.license,
     );
     return { title, body: parts.join("\n\n"), flags };
   }
 
-  const LICENSE_DRAFT = "Licencja niewyłączna na korzystanie z wdrożenia i jego modyfikowanie, bez dodatkowych opłat abonamentowych, na uzgodnionych warunkach zgodnych z regulaminem Useme. Wykonawca zachowuje prawa do własnej biblioteki komponentów wielokrotnego użytku. Elementy osób trzecich podlegają właściwym dla nich licencjom.";
+  // ---------- przeszkody zależne od czynności ----------
+  const ACTIONS = {
+    ask: "Prośba o dane i dostęp", prop: "Propozycja rozliczenia", offer: "Mail startowy (oferta)", opis: "Opis do Useme",
+    contract: "Gotowość do umowy w Useme", start: "Rozpoczęcie prac", status: "Status prac", accept: "Projekt do akceptacji",
+    handover: "Przekazanie do odbioru w Useme", final: "Publikacja i odbiór", paid: "Potwierdzenie wypłaty", cta: "CTA sprzedażowe",
+  };
+  const GROUPS = {
+    ask: ["text"],
+    prop: ["price", "growth", "text"],
+    offer: ["contact", "price", "term", "scope", "guar", "agreeW", "growth", "text"],
+    opis: ["price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "text"],
+    contract: ["contact", "price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "client", "docmail", "agree", "access", "termForm"],
+    start: ["secured", "startDate", "accessUrgent", "text"],
+    status: ["text"], accept: ["text"],
+    handover: ["pub", "url", "handlist"],
+    final: ["pub", "handed", "termDate", "text"],
+    paid: ["paid", "accReminder", "text"],
+    cta: [],
+  };
+  const HANDLIST = [
+    ["uH1", "Raport zapisany jako PDF (data publikacji, adres, zakres, opis, zrzuty przed i po)."],
+    ["uH2", "Pliki wynikowe i kod wdrożenia przygotowane do przekazania w Useme (sam PDF może nie wystarczyć)."],
+    ["uH3", "Przekazywane pliki i kod sprawdzone: bez haseł, kluczy i tokenów."],
+    ["uH4", "Bez danych kupujących i innych danych osobowych ze sklepu."],
+    ["uH5", "Bez elementów innych projektów i klientów."],
+  ];
+  const GROWTH = /(zwiększ\p{L}*|podnies\p{L}*|podnosz\p{L}*|wzrost\p{L}*|więcej)\s+(\S+\s+){0,2}sprzeda/iu; // \p{L}: polskie litery
+  const cTotal = v => { const n = parseFloat(str(v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? Math.round(n * 100) : 0; };
 
-  root.USEME = { RATE, vat, money, cleanRefs, collisions, resolved, describe, LICENSE_DRAFT };
+  // S: { mode, test, f: pola formularza, chk: etapy, scope, comp (itemState), price, deadline, texts: {akcja: tekst}, flags, notes }
+  // Zwraca [{lvl: "block"|"warn", field, label, why}], bez powtórzeń. W trybie bezpośrednim pusta lista (tam działa dotychczasowa kontrola).
+  function obstacles(action, S) {
+    if (!S || S.mode !== "useme") return [];
+    const f = S.f || {}, chk = S.chk || {}, out = [], seen = new Set();
+    const add = (lvl, field, label, why) => { const k = lvl + "|" + field + "|" + why; if (!seen.has(k)) { seen.add(k); out.push({ lvl, field, label, why }); } };
+    const B = (fl, l, w) => add("block", fl, l, w), W = (fl, l, w) => add("warn", fl, l, w);
+    const G = new Set(GROUPS[action] || []);
+    const text = [S.texts && S.texts[action]].flat().filter(Boolean).join("\n");
+    if (action !== "cta" && f.cTestRec === true)
+      B("cTestRec", "Rekord testowy", "To zlecenie jest oznaczone jako rekord testowy. Wyłączenie trybu TEST nie robi z niego prawdziwego: dla prawdziwego klienta utwórz nowe zlecenie.");
+    if (G.has("contact") && !mailOk(f.cMail)) B("cMail", "E-mail klienta", "Brak poprawnego e-maila klienta.");
+    if (G.has("price")) {
+      if (!S.price) B(cTotal(f.dTotal) > 0 ? "dBasis" : "dTotal", "Cena", cTotal(f.dTotal) > 0 ? "Wybierz, czy uzgodniona kwota jest netto czy brutto." : "Kwota zlecenia jest pusta albo niepoprawna.");
+      else if (str(f.uUsemeGross) && cTotal(f.uUsemeGross) !== S.price.gross)
+        B("uUsemeGross", "Cena w Useme", `Kwota brutto z Useme (${money(cTotal(f.uUsemeGross))}) różni się od wyliczonej (${money(S.price.gross)}).`);
+    }
+    if (G.has("term") && !(parseInt(f.dDays) > 0)) B("dDays", "Termin", "Brak terminu realizacji w dniach roboczych.");
+    if (G.has("scope")) {
+      const comp = (S.comp || []).filter(x => x.on);
+      if (f.uNoComp === true && comp.length) B("compList", "Komponenty", "Zaznaczono „bez komponentów”, a jednocześnie są zaznaczone komponenty.");
+      if (f.uNoComp !== true && !comp.length) B("compList", "Komponenty", "Wybierz konkretne komponenty albo świadomie zaznacz, że zlecenie ich nie obejmuje.");
+      collisions(S.scope || [], S.comp || []).forEach(x => B("scopeList", "Zakres", x));
+    }
+    if (G.has("cards") && !str(f.uCards)) B("uCards", "Karty produktów", "Nie określono, których kart produktów dotyczy wdrożenie.");
+    if (G.has("flags")) (S.flags || []).forEach(x => B("scopeList", "Odwołanie do umowy", "W tekście zakresu jest odwołanie do własnej umowy: „" + String(x).slice(0, 90) + "”."));
+    if (G.has("guar") && f.uGuarOn === true)
+      guaranteeMissing(f).forEach(([fl, what]) => B(fl, "Gwarancja", "Gwarancja jest obiecana, ale nie ustalono: " + what + ". Prośba o dostęp działa, finalna oferta czeka."));
+    if (G.has("lic")) licenseMissing(f).forEach(([fl, why]) => B(fl, "Licencja", why));
+    if (G.has("growth") && GROWTH.test(text))
+      B("dShort", "Obietnica sprzedaży", "Tekst obiecuje wzrost sprzedaży. Opisz optymalizację karty produktu bez takiej obietnicy (krótki zakres albo pozycje zakresu).");
+    const agreed = !!(f.uAgreeDate && str(f.uAgreeRef));
+    if (G.has("agree") && !agreed) B("uAgreeDate", "Zgoda na Useme", "Brak zapisanej zgody klienta na Useme, cenę i pełną wpłatę przed startem (data i gdzie jest zgoda)." + (f.uWas5050 === true ? " Wcześniej uzgodniono 50/50: potrzebna jawna zgoda na zmianę." : ""));
+    if (G.has("agreeW") && !agreed) W("uAgreeDate", "Zgoda na Useme", "Zgoda klienta na Useme nie jest jeszcze zapisana. Mail może ją podsumować, ale umowa w Useme jej wymaga.");
+    if (G.has("client") && f.uDataInUseme !== true) {
+      const k = f.cKind;
+      if (!k) B("cKind", "Rodzaj klienta", "Ustal, czy klient to firma z Polski, firma zagraniczna czy osoba prywatna. Brak NIP tego nie przesądza.");
+      if (k === "firma_pl") {
+        if (!str(f.cNip)) B("cNip", "NIP", "Firma z Polski: brak NIP. Poproś o niego mailem „Brakujące dane”.");
+        else if (!nipOk(f.cNip)) B("cNip", "NIP", "NIP ma błędną sumę kontrolną.");
+        if (!str(f.cName)) B("cName", "Nazwa firmy", "Brak pełnej nazwy firmy (pobierz dane po NIP).");
+        if (!str(f.cAddr)) B("cAddr", "Adres firmy", "Brak adresu firmy (pobierz dane po NIP).");
+      }
+      if (k === "osoba") {
+        if (!str(f.cName)) B("cName", "Imię i nazwisko", "Osoba prywatna: brak imienia i nazwiska.");
+        if (!str(f.cAddr)) W("cAddr", "Adres", "Osoba prywatna: brak adresu. Sprawdź, czego wymaga formularz Useme.");
+      }
+      if (k === "firma_zagr") {
+        if (!str(f.cName)) B("cName", "Nazwa firmy", "Firma zagraniczna: brak pełnej nazwy.");
+        if (!str(f.cAddr)) B("cAddr", "Adres firmy", "Firma zagraniczna: brak adresu.");
+        if (!str(f.cNip)) W("cNip", "Identyfikator podatkowy", "Firma zagraniczna: brak numeru identyfikacji podatkowej. Sprawdź, czego wymaga formularz Useme.");
+      }
+    }
+    if (G.has("docmail") && f.uDataInUseme !== true && !mailOk(f.cDocMail))
+      B("cDocMail", "E-mail do rozliczenia", "Klient nie podał adresu e-mail do rozliczenia przez Useme. Wpisz go, także gdy to ten sam adres.");
+    if (G.has("access") && !chk.u_access) B("chkList", "Dostęp", "Najpierw dostęp, potem ręczne założenie zlecenia w Useme (etap „Dostęp otrzymany i sprawdzony”).");
+    if (G.has("termForm")) {
+      if (f.uTermMatch === "diff") B("uTermMatch", "Termin w Useme", "Termin w formularzu Useme nie zgadza się z ofertą. Popraw formularz przed finalizacją.");
+      else if (f.uTermMatch !== "ok") B("uTermMatch", "Termin w Useme", "Porównaj termin wpisany w formularzu Useme z terminem z oferty i zapisz wynik.");
+    }
+    if (G.has("secured") && !chk.u_secured) B("chkList", "Płatność", "Brak etapu: płatność zabezpieczona przez Useme.");
+    if (G.has("startDate") && !f.eStart) B("eStart", "Data zabezpieczenia", "Wpisz datę informacji Useme o zabezpieczeniu środków: od niej liczy się termin.");
+    if (G.has("accessUrgent") && chk.u_secured && !chk.u_access)
+      W("chkList", "PILNE: dostęp", "Płatność jest zabezpieczona, a dostępu nadal brak. Termin biegnie od zabezpieczenia: poproś o dostęp od razu.");
+    if (G.has("pub") && !f.ePub) B("ePub", "Publikacja", "Brak daty publikacji.");
+    if (G.has("url") && !/^https?:\/\/\S+\.\S+/.test(str(f.uLiveLink))) B("uLiveLink", "Adres wdrożenia", "Raport wymaga adresu URL wdrożenia w sklepie.");
+    if (G.has("handlist")) HANDLIST.forEach(([id, label]) => { if (f[id] !== true) B(id, "Przekazanie", label); });
+    if (G.has("handed") && !chk.u_handover) B("chkList", "Przekazanie w Useme", "Brak etapu: dzieło przekazane do odbioru w Useme.");
+    if (G.has("termDate") && f.uPlatformDeadline && S.deadline && f.uPlatformDeadline !== S.deadline)
+      W("uPlatformDeadline", "Termin w Useme", "Data końca terminu w Useme różni się od terminu z dni roboczych.");
+    if (G.has("paid")) {
+      if (!chk.u_paid) B("chkList", "Wypłata", "Brak etapu: wynagrodzenie otrzymane. Wypłaty nie oznacza się na podstawie upływu czasu.");
+      if (!f.uPaidDate) B("uPaidDate", "Data wypłaty", "Brak daty rzeczywistej wypłaty.");
+    }
+    if (G.has("accReminder") && !resolved({ st: f.q_acc_st, txt: f.q_acc_txt, src: f.q_acc_src, date: f.q_acc_date }))
+      W("q_acc_st", "Konto i wypłata", "Pierwsza wypłata z Useme nie jest potwierdzona. Przy rozliczeniu sprawdź w panelu dane do wypłaty.");
+    if (G.has("text")) scanFinal(text, S).forEach(x => B(x[0], x[1], x[2]));
+    return out;
+  }
+  // Treść finalna: bez pustych pól, znaku TEST, notatek wewnętrznych, zaliczek i załączników własnych dokumentów.
+  function scanFinal(t, S) {
+    const r = [];
+    if (!t) return r;
+    const miss = [...t.matchAll(/\[uzupełnij: ([^\]]+)\]|⟦([^⟧]+)⟧/g)].map(m => m[1] || m[2]);
+    if (miss.length) r.push(["", "Puste pola", "W treści są pola do uzupełnienia: " + [...new Set(miss)].slice(0, 3).join("; ") + "."]);
+    if (!S.test && /\bTEST\b/.test(t)) r.push(["cBrand", "Znak TEST", "W treści jest „TEST”. To wygląda na dane testowe."]);
+    if (/zaliczk/i.test(t)) r.push(["", "Zaliczka", "W treści dla Useme jest mowa o zaliczce."]);
+    if (/w załącznik|załącznik nr|\.pdf\b/i.test(t)) r.push(["", "Załączniki", "W treści dla Useme jest mowa o załącznikach albo PDF-ach z rozliczenia bezpośredniego."]);
+    (S.notes || []).map(str).filter(n => n.length >= 12).forEach(n => { if (t.includes(n)) r.push(["", "Notatka wewnętrzna", "Do treści dla klienta trafiła notatka wewnętrzna: „" + n.slice(0, 60) + "”."]); });
+    return r;
+  }
+  // Klucz podglądu do wysyłki: zmiana klienta, treści, wątku albo skrzynki go unieważnia.
+  function sendKey(o) {
+    return [o.client, o.account, o.thread || "", o.to, o.subject, o.body, o.files || 0].map(x => String(x == null ? "" : x)).join("\u0000");
+  }
+
+  root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
+    licenseMissing, licenseText, accessWhat, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);
