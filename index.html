@@ -905,7 +905,10 @@ function data(){
     cSite:v("cSite")||M("adres sklepu"),cPlace:v("cPlace"),plat,ga4:v("cGa4"),gtm:v("cGtm"),
     dateISO:v("dDate"),date:plDate(v("dDate"))||M("data umowy"),
     total,pct,adv,bal,days,short:v("dShort")||M("krótki zakres"),
-    scope:scope.filter(x=>x.on&&!(x.id==="s2"&&v("dMode")==="useme")).map(x=>sub(x.t.trim())).filter(Boolean), // s2 = komponenty z Załącznika nr 1, w Useme ich nie ma
+    // Useme bez komponentów: s2 (komponenty z Załącznika nr 1) pomijany; nieedytowany s7 ze starej listy dostaje brzmienie z listy v2
+    scope:scope.filter(x=>x.on&&!(x.id==="s2"&&v("dMode")==="useme"))
+      .map(x=>v("dMode")==="useme"&&x.id==="s7"&&x.t.trim()===SCOPE_DEF[6].t?SCOPE_V2.find(y=>y.id==="s7").t:x.t)
+      .map(x=>sub(x.trim())).filter(Boolean),
     analytics:scope.some(x=>x.id==="s6"&&x.on),
     comp:v("dMode")==="useme"?[]:comp.filter(x=>x.on).map(x=>sub(x.t.trim())).filter(Boolean), // Useme: bez komponentów
     compNeeds:v("dMode")==="useme"?[]:comp.filter(x=>x.on&&x.need).map(x=>x.need),
