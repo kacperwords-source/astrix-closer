@@ -3,6 +3,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker/index.js";
 import { nipValid, regonValid, regonNorm, safeUrl, extractPage, discoverLinks, pickIds, resolve, krsAddress, htmlToText } from "../worker/company.js";
+import * as C from "../worker/company.js";
 
 // poprawne sumy kontrolne dla wymyślonych numerów
 const mkNip = p => { const w = [6, 5, 7, 2, 3, 4, 5, 6, 7]; for (let x = 0; x < 1000; x++) { const b = String(+p + x).padStart(9, "0");
@@ -156,4 +157,56 @@ test("API: rejestry, REGON z KRS skrócony, KRS ze strony gdy brak w VAT", async
   const bad = await (await worker.fetch(post("/api/company/registry", { nip: "../../x", krs: "abc" }), ENV)).json();
   assert.deepEqual(bad, { mf: null, krs: null, errors: [] });
   assert.ok(!NET.some(u => u.includes("..")));
+});
+
+// ---------- rejestr domen .pl (dane fikcyjne) ----------
+test("rejestr domen: które domeny pytać", () => {
+  assert.deepEqual(C.rdapDomains("https://www.sklep-test.com.pl/kontakt"), ["sklep-test.com.pl"]);
+  assert.deepEqual(C.rdapDomains("https://sklep.marka-test.pl"), ["sklep.marka-test.pl", "marka-test.pl"]);
+  assert.deepEqual(C.rdapDomains("https://marka-test.eu.com"), []);
+  assert.deepEqual(C.rdapDomains("nie adres"), []);
+});
+
+test("rejestr domen: firma podana, osoba prywatna ukryta", () => {
+  const org = { entities: [{ roles: ["registrar"], vcardArray: ["vcard", [["fn", {}, "text", "REJESTRATOR TEST"], ["kind", {}, "text", "org"]]] },
+    { roles: ["registrant"], vcardArray: ["vcard", [["fn", {}, "text", "Fikcja Test Sp. z o.o."], ["kind", {}, "text", "org"], ["adr", { cc: "PL" }, "text", ["", "", "Testowa 1 ", "Testowo", "", "00-001", ""]]]] }] };
+  assert.deepEqual(C.rdapOwner(org, "fikcja-test.pl"), { domain: "fikcja-test.pl", name: "Fikcja Test Sp. z o.o.", address: "Testowa 1, 00-001 Testowo" });
+  const priv = { entities: [{ roles: ["registrant"], vcardArray: ["vcard", [["fn", {}, "text", ""], ["kind", {}, "text", "individual"]]] }] };
+  assert.deepEqual(C.rdapOwner(priv, "x-test.pl"), { domain: "x-test.pl", hidden: true });
+  assert.equal(C.rdapOwner({}, "x-test.pl"), null);
+});
+
+test("rejestr domen: 404 przechodzi do domeny nadrzędnej, nic nie jest zgadywane", async () => {
+  const asked = [];
+  const f = async url => { asked.push(url); return url.endsWith("/sklep.marka-test.pl") ? { status: 404, ok: false } : { status: 200, ok: true, json: async () => ({ entities: [] }) }; };
+  assert.equal(await C.domainOwner("https://sklep.marka-test.pl", f), null);
+  assert.equal(asked.length, 2);
+  assert.equal(await C.domainOwner("https://marka-test.de", f), null);
+});
+
+test("jeden wpisany numer: KRS albo NIP", () => {
+  assert.deepEqual(C.manualId("0000123456"), { krs: "0000123456" });
+  assert.deepEqual(C.manualId("123-456-32-18"), { nip: "1234563218" });
+  assert.equal(C.manualId("1234567890"), null); // zła suma kontrolna NIP
+  assert.equal(C.manualId("0000000000"), null);
+  assert.ok(C.sameName("Fikcja Test Sp. z o.o.", "FIKCJA TEST SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ"));
+  assert.ok(!C.sameName("Fikcja Test Sp. z o.o.", "Inna Firma Sp. z o.o."));
+});
+
+test("API: błąd 400 z Białej listy jest pokazany, a nie udaje braku firmy", async () => {
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, o) => String(url).startsWith("https://wykazpodatnikowvat.mf.gov.pl/")
+    ? Response.json({ code: "WL-test", message: "Przekroczony limit zapytań (test)" }, { status: 400 }) : prev(url, o);
+  const r = await (await worker.fetch(post("/api/company/registry", { nip: SELLER_NIP }), ENV)).json();
+  assert.equal(r.mf, null);
+  assert.match(r.errors.join(" "), /400.*limit/);
+});
+
+test("status VAT „Zwolniony” to informacja, nie sprzeczność", () => {
+  const ids = { nip: SELLER_NIP, regon: "", krs: "", nips: [], regons: [], krss: [] };
+  const r = resolve([], { mf: { ...MF, statusVat: "Zwolniony" }, krs: null }, ids);
+  assert.deepEqual(r.conflicts, []);
+  assert.match(r.notes.join(" "), /zwolniona z VAT/);
+  const w = resolve([], { mf: { ...MF, statusVat: "Niezarejestrowany" }, krs: null }, ids);
+  assert.match(w.conflicts.join(" "), /Niezarejestrowany/);
 });

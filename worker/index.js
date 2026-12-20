@@ -48,7 +48,7 @@ async function getState(env) {
 }
 // Wersja strony, która zapisuje. Karta otwarta przed wdrożeniem nie zna nowych pól: jej zapis jest odrzucany (426),
 // a ona sama pokazuje błąd zapisu i trzyma zmiany lokalnie, aż strona zostanie odświeżona.
-const MIN_APP = 3;
+const MIN_APP = 4; // 4: karty sprzed autocomplete="off" mogły zapisać pola przesunięte przez przeglądarkę
 const oldApp = body => !(Number(body.app) >= MIN_APP)
   ? err(426, "old_app", "Ta karta ma starszą wersję aplikacji. Odśwież stronę, zanim zapiszesz zmiany (nic nie zostało nadpisane).") : null;
 // Pola, których zapisująca strona nie wysłała (nie zna ich), zostają z zapisu na serwerze. Strona zawsze wysyła wszystkie znane jej pola.

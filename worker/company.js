@@ -244,7 +244,9 @@ export function resolve(pages, reg, ids) {
   const sellerish = x => !x.third && x.occ.some(o => !o.third && (o.seller || o.where === "stopka" || o.where === "dane strukturalne"));
   const ownN = ids.nips.filter(sellerish);
   if (ownN.length > 1) conflicts.push("Na stronie są różne NIP-y: " + ownN.map(x => x.value + " (" + x.occ.map(where).slice(0, 2).join(", ") + ")").join(", ") + ". Wybrany: " + (ids.nip || "żaden") + ".");
-  if (mf?.statusVat && mf.statusVat !== "Czynny") conflicts.push("Status VAT w Białej liście: " + mf.statusVat + ".");
+  // „Zwolniony” to zwykły status firmy zwolnionej z VAT, nie sprzeczność; inne (np. wykreślony) wymagają sprawdzenia
+  if (mf?.statusVat === "Zwolniony") notes.push("Firma jest zwolniona z VAT (status w Białej liście: Zwolniony). To nie błąd.");
+  else if (mf?.statusVat && mf.statusVat !== "Czynny") conflicts.push("Status VAT w Białej liście: " + mf.statusVat + ".");
   if (mf && krs && normName(mf.name) !== normName(krs.name)) conflicts.push("Nazwa w Białej liście („" + mf.name + "”) różni się od nazwy w KRS („" + krs.name + "”). Do umowy użyj nazwy z KRS.");
   if (mf && krs && mf.nip && krs.nip && mf.nip !== krs.nip) conflicts.push("NIP w Białej liście (" + mf.nip + ") różni się od NIP w KRS (" + krs.nip + ").");
   if (mf && krs && postal(mf.workingAddress || mf.residenceAddress) && postal(krs.address) && postal(mf.workingAddress || mf.residenceAddress) !== postal(krs.address))
@@ -275,6 +277,53 @@ export function resolve(pages, reg, ids) {
 }
 
 // ---------- sieć ----------
+// ---------- rejestr domen .pl (NASK, RDAP): abonent domeny ----------
+// Darmowe, oficjalne, bez klucza; rdap.dns.pl pozwala na zapytania prosto z przeglądarki (CORS).
+// Abonent domeny nie musi być sprzedawcą, więc te dane tylko podpowiadają, czego szukać: nigdy nie trafiają do formularza.
+const PL_SLD = new Set(["com", "net", "org", "info", "biz", "edu", "gov", "mil", "waw", "priv", "media", "art", "shop", "sklep", "auto", "nom"]);
+export function rdapDomains(raw) {
+  const u = safeUrl(raw); if (!u) return [];
+  const labels = baseHost(u.hostname).split(".");
+  if (labels[labels.length - 1] !== "pl" || labels.length < 2) return [];
+  const out = [];
+  for (let i = 0; i <= labels.length - 2; i++) {
+    const rest = labels.slice(i);
+    if (rest.length === 2 && PL_SLD.has(rest[0])) break; // samo „com.pl”
+    out.push(rest.join("."));
+    if (out.length === 2) break;
+  }
+  return out;
+}
+const vget = (v, k) => (v.find(x => x[0] === k) || [])[3];
+export function rdapOwner(json, domain) {
+  const ent = (json && json.entities || []).find(e => (e.roles || []).includes("registrant"));
+  const v = ent && ent.vcardArray && ent.vcardArray[1];
+  if (!Array.isArray(v)) return null;
+  const kind = String(vget(v, "kind") || ""), name = String(vget(v, "fn") || vget(v, "org") || "").trim();
+  if (kind !== "org" || !name) return { domain, hidden: true }; // osoba prywatna: NASK nie pokazuje danych
+  const a = vget(v, "adr"), parts = Array.isArray(a) ? a.map(x => String(x || "").trim()) : [];
+  const address = [parts[2], [parts[5], parts[3]].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  return { domain, name, address };
+}
+export async function domainOwner(site, fetchFn = fetch) {
+  for (const d of rdapDomains(site)) {
+    const r = await fetchFn("https://rdap.dns.pl/domain/" + encodeURIComponent(d), { headers: { accept: "application/rdap+json" }, credentials: "omit", referrerPolicy: "no-referrer" });
+    if (r.status === 404) continue;
+    if (!r.ok) return { domain: d, error: "rejestr domen: błąd " + r.status };
+    return rdapOwner(await r.json(), d);
+  }
+  return null;
+}
+// Jeden wpisany numer: KRS zaczyna się od zera (np. 0000347061), NIP nigdy (kod urzędu skarbowego 101-998).
+export function manualId(raw) {
+  const d = onlyDigits(raw);
+  if (/^0\d{9}$/.test(d) && krsValid(d)) return { krs: d };
+  if (nipValid(d)) return { nip: d };
+  return null;
+}
+const nameKey = s => normName(String(s || "").replace(/[„”"'.,]/g, " ").replace(/\s+/g, " ")).replace(/ /g, "");
+export const sameName = (a, b) => { const x = nameKey(a); return !!x && x === nameKey(b); };
+
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const MAX_BYTES = 2_000_000;
 export async function fetchPage(raw) {
@@ -330,7 +379,9 @@ async function readLimited(r) {
 const todayWaw = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date());
 async function getJson(url) {
   const r = await fetch(url, { signal: AbortSignal.timeout(12000), headers: { accept: "application/json" } });
-  if (r.status === 404 || r.status === 400) return { notFound: true, status: r.status };
+  if (r.status === 404) return { notFound: true, status: r.status };
+  // 400 to nie „brak firmy”: Biała lista tak zgłasza np. przekroczony limit albo zły parametr. Pokazujemy błąd, zamiast udawać, że firmy nie ma.
+  if (r.status === 400) { const b = await r.json().catch(() => ({})); throw new Error("rejestr odpowiedział 400" + (b.message ? ": " + String(b.message).slice(0, 160) : "")); }
   if (!r.ok) throw new Error("rejestr odpowiedział " + r.status);
   return r.json();
 }

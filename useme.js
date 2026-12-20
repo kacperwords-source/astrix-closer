@@ -207,12 +207,7 @@
         B("uUsemeGross", "Cena w Useme", `Kwota brutto z Useme (${money(cTotal(f.uUsemeGross))}) różni się od wyliczonej (${money(S.price.gross)}).`);
     }
     if (G.has("term") && !(parseInt(f.dDays) > 0)) B("dDays", "Termin", "Brak terminu realizacji w dniach roboczych.");
-    if (G.has("scope")) {
-      const comp = (S.comp || []).filter(x => x.on);
-      if (f.uNoComp === true && comp.length) B("compList", "Komponenty", "Zaznaczono „bez komponentów”, a jednocześnie są zaznaczone komponenty.");
-      if (f.uNoComp !== true && !comp.length) B("compList", "Komponenty", "Wybierz konkretne komponenty albo świadomie zaznacz, że zlecenie ich nie obejmuje.");
-      collisions(S.scope || [], S.comp || []).forEach(x => B("scopeList", "Zakres", x));
-    }
+    // „scope”: Useme bez komponentów (20.12.2026), więc nic tu nie wymaga ich zaznaczania
     if (G.has("cards") && !str(f.uCards)) B("uCards", "Karty produktów", "Nie określono, których kart produktów dotyczy wdrożenie.");
     if (G.has("flags")) (S.flags || []).forEach(x => B("scopeList", "Odwołanie do umowy", "W tekście zakresu jest odwołanie do własnej umowy: „" + String(x).slice(0, 90) + "”."));
     if (G.has("guar") && f.uGuarOn === true)

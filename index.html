@@ -218,63 +218,63 @@
   <details>
     <summary><span>0 · Oferta i ustawienia dokumentów</span><span class="chev">›</span></summary>
     <div class="body">
-      <label class="inl"><input type="checkbox" class="f" id="sTest" checked> Tryb testowy (znak „TEST” na dokumentach i w temacie maili)</label>
-      <div class="od"><label class="inl"><input type="checkbox" class="f" id="sApproved"> Wzór umowy i dokumentów rozliczeniowych zatwierdzony przez prawnika i księgową</label>
+      <label class="inl"><input name="sTest" autocomplete="off" type="checkbox" class="f" id="sTest" checked> Tryb testowy (znak „TEST” na dokumentach i w temacie maili)</label>
+      <div class="od"><label class="inl"><input name="sApproved" autocomplete="off" type="checkbox" class="f" id="sApproved"> Wzór umowy i dokumentów rozliczeniowych zatwierdzony przez prawnika i księgową</label>
       <p class="hint">Dopóki to pole jest odznaczone, każdy dokument ma znak „WZÓR ROBOCZY, NIE DO WYSYŁKI”. Zaznacz dopiero po konsultacji.</p></div>
       <p class="hint ou">Rozliczenie przez Useme: własna umowa, zaliczka, rachunki, stopka podatkowa i ich zatwierdzenie dotyczą tylko trybu bezpośredniego i są tu ukryte. Zapisane dane zostają.</p>
 
       <h4>Domyślne gwarancje i terminy dla nowych zleceń</h4>
       <p class="hint">Nowe zlecenie kopiuje te wartości do sekcji 3. Zapisane zlecenia mają własną kopię, więc zmiana tutaj nie rusza warunków uzgodnionych wcześniej z klientami.</p>
       <div class="row">
-        <div><label>Obniżka za dzień opóźnienia (zł)</label><input class="f" id="gDelay" type="number" value="100"></div>
-        <div><label>Status prac co (godzin)</label><input class="f" id="gStatus" type="number" value="48"></div>
-        <div><label>Poprawki od publikacji (dni)</label><input class="f" id="gFix" type="number" value="14"></div>
+        <div><label>Obniżka za dzień opóźnienia (zł)</label><input name="gDelay" autocomplete="off" class="f" id="gDelay" type="number" value="100"></div>
+        <div><label>Status prac co (godzin)</label><input name="gStatus" autocomplete="off" class="f" id="gStatus" type="number" value="48"></div>
+        <div><label>Poprawki od publikacji (dni)</label><input name="gFix" autocomplete="off" class="f" id="gFix" type="number" value="14"></div>
       </div>
       <div class="row">
-        <div class="od"><label>Termin zaliczki (dni od podpisania)</label><input class="f" id="gAdvDays" type="number" value="3"></div>
-        <div><label>Czas na uwagi do podglądu (dni robocze)</label><input class="f" id="gAcceptDays" type="number" value="3"></div>
-        <div class="od"><label>Płatność końcowa (dni od odbioru)</label><input class="f" id="gPayDays" type="number" value="7"></div>
+        <div class="od"><label>Termin zaliczki (dni od podpisania)</label><input name="gAdvDays" autocomplete="off" class="f" id="gAdvDays" type="number" value="3"></div>
+        <div><label>Czas na uwagi do podglądu (dni robocze)</label><input name="gAcceptDays" autocomplete="off" class="f" id="gAcceptDays" type="number" value="3"></div>
+        <div class="od"><label>Płatność końcowa (dni od odbioru)</label><input name="gPayDays" autocomplete="off" class="f" id="gPayDays" type="number" value="7"></div>
       </div>
       <div class="ou">
         <p class="hint">Gwarancja za opóźnienie z winy wykonawcy (Useme): domyślne warunki dla nowych zleceń. Puste = do ustalenia w zleceniu. Useme nie zwraca rekompensaty automatycznie.</p>
         <div class="row">
-          <div><label>Kwota należna klientowi to</label><select class="f" id="gGuarBasis"><option value="">nie ustalono</option><option value="brutto">brutto</option><option value="netto">netto</option></select></div>
-          <div><label>Rodzaj dnia</label><select class="f" id="gGuarDay"><option value="">nie ustalono</option><option value="robocze">dni robocze</option><option value="kalendarzowe">dni kalendarzowe</option></select></div>
+          <div><label>Kwota należna klientowi to</label><select name="gGuarBasis" autocomplete="off" class="f" id="gGuarBasis"><option value="">nie ustalono</option><option value="brutto">brutto</option><option value="netto">netto</option></select></div>
+          <div><label>Rodzaj dnia</label><select name="gGuarDay" autocomplete="off" class="f" id="gGuarDay"><option value="">nie ustalono</option><option value="robocze">dni robocze</option><option value="kalendarzowe">dni kalendarzowe</option></select></div>
         </div>
         <div class="row">
-          <div><label>Limit</label><select class="f" id="gGuarCap"><option value="">nie ustalono</option><option value="limit">jest limit</option><option value="none">świadomie bez limitu</option></select></div>
-          <div><label>Kwota limitu (zł)</label><input class="f" id="gGuarCapAmt" type="number" min="0" placeholder="tylko przy limicie"></div>
+          <div><label>Limit</label><select name="gGuarCap" autocomplete="off" class="f" id="gGuarCap"><option value="">nie ustalono</option><option value="limit">jest limit</option><option value="none">świadomie bez limitu</option></select></div>
+          <div><label>Kwota limitu (zł)</label><input name="gGuarCapAmt" autocomplete="off" class="f" id="gGuarCapAmt" type="number" min="0" placeholder="tylko przy limicie"></div>
         </div>
-        <label>Sposób i termin rekompensaty</label><input class="f" id="gGuarHow" placeholder="np. zwrot przelewem w ciągu 7 dni od odbioru">
+        <label>Sposób i termin rekompensaty</label><input name="gGuarHow" autocomplete="off" class="f" id="gGuarHow" placeholder="np. zwrot przelewem w ciągu 7 dni od odbioru">
       </div>
 
       <h4>Dokumenty i wysyłka</h4>
       <div class="od"><label>Dokument przy zaliczce</label>
-      <select class="f" id="sAdvDoc">
+      <select name="sAdvDoc" autocomplete="off" class="f" id="sAdvDoc">
         <option value="info">Informacja o płatności zaliczki (bez numeru, nie jest dokumentem księgowym)</option>
         <option value="rachunek">Rachunek zaliczkowy (z numerem)</option>
       </select>
       <label>Sposób podpisania umowy (zdanie w mailu startowym)</label>
-      <select class="f" id="sSign">
+      <select name="sSign" autocomplete="off" class="f" id="sSign">
         <option value="qes">Kopia w załączniku, link do podpisu elektronicznego osobno</option>
         <option value="attach">Umowa w załączniku, do podpisu</option>
       </select></div>
-      <label class="inl"><input type="checkbox" class="f" id="sGtm" checked> Komponenty wdrażam przez Google Tag Manager</label>
+      <label class="inl"><input name="sGtm" autocomplete="off" type="checkbox" class="f" id="sGtm" checked> Komponenty wdrażam przez Google Tag Manager</label>
       <label>Adres do zaproszeń (GTM, panel sklepu)</label>
-      <input class="f" id="sInvite" type="email" placeholder="konto Google, na które klienci nadają dostęp">
+      <input name="sInvite" autocomplete="off" class="f" id="sInvite" type="email" placeholder="konto Google, na które klienci nadają dostęp">
       <p class="hint">Niezależny od skrzynki, z której piszesz do klienta. Trafia do próśb o dostęp. Puste = w treści pole do uzupełnienia, nic nie jest zgadywane.</p>
       <label>Link do instrukcji nadania dostępu (opcjonalnie, tylko sprawdzona instrukcja)</label>
-      <input class="f" id="sAccessLink" placeholder="puste = w mailu zdanie „podeślę Ci krótką instrukcję”">
+      <input name="sAccessLink" autocomplete="off" class="f" id="sAccessLink" placeholder="puste = w mailu zdanie „podeślę Ci krótką instrukcję”">
       <div class="od"><label>Stopka podatkowa dokumentów rozliczeniowych</label>
-      <textarea class="f" id="sTaxFooter" style="min-height:70px" placeholder="Puste do czasu konsultacji z księgową. Wpisz tu dokładnie tę treść, którą zatwierdzi."></textarea></div>
+      <textarea name="sTaxFooter" autocomplete="off" class="f" id="sTaxFooter" style="min-height:70px" placeholder="Puste do czasu konsultacji z księgową. Wpisz tu dokładnie tę treść, którą zatwierdzi."></textarea></div>
 
       <h4>Domyślny krótki zakres dla nowych zleceń (jedno zdanie)</h4>
-      <input class="f" id="gShort" value="Przeprojektowanie i optymalizacja karty produktu wraz z wdrożeniem uzgodnionych zmian w istniejącym sklepie internetowym">
+      <input name="gShort" autocomplete="off" class="f" id="gShort" value="Przeprojektowanie i optymalizacja karty produktu wraz z wdrożeniem uzgodnionych zmian w istniejącym sklepie internetowym">
       <h4>Domyślna lista wyłączeń dla nowych zleceń (każda linia = jeden punkt)</h4>
-      <textarea class="f" id="dOut">pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu
+      <textarea name="dOut" autocomplete="off" class="f" id="dOut">pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu
 migracja sklepu i przebudowa natywnego kodu szablonu platformy (poza minimalnymi czynnościami niezbędnymi do wdrożenia, jeśli zostaną osobno uzgodnione)
 optymalizacja SEO, w tym meta tagi, linkowanie wewnętrzne, Schema.org i inne działania SEO
-tworzenie materiałów fotograficznych i filmowych, masowych lub rozbudowanych opisów produktów oraz treści niezwiązanych bezpośrednio z wdrażanymi komponentami
+tworzenie materiałów fotograficznych i filmowych, masowych lub rozbudowanych opisów produktów oraz treści niezwiązanych bezpośrednio z wprowadzanymi zmianami
 integracje z systemami CRM, ERP, mailingiem lub rezerwacjami, chyba że zostaną odrębnie wycenione i uzgodnione
 konfiguracja i obsługa płatnych reklam
 stałe utrzymanie strony po uzgodnionym okresie poprawek
@@ -291,17 +291,17 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
     <summary><span>1 · Moje dane (stałe)</span><span class="chev">›</span></summary>
     <div class="body">
       <label>Imię i nazwisko (Wykonawca)</label>
-      <input class="f" id="wName" value="Kacper Banach">
+      <input name="wName" autocomplete="off" class="f" id="wName" value="Kacper Banach">
       <div class="row">
-        <div><label>Adres zamieszkania</label><input class="f" id="wAddr" placeholder="wpisz raz, zapisze się lokalnie"></div>
-        <div><label>Miejsce wystawienia dokumentów</label><input class="f" id="wCity" placeholder="miejscowość"></div>
+        <div><label>Adres zamieszkania</label><input name="wAddr" autocomplete="off" class="f" id="wAddr" placeholder="wpisz raz, zapisze się lokalnie"></div>
+        <div><label>Miejsce wystawienia dokumentów</label><input name="wCity" autocomplete="off" class="f" id="wCity" placeholder="miejscowość"></div>
       </div>
       <div class="row">
-        <div><label>PESEL (opcjonalnie)</label><input class="f" id="wPesel" inputmode="numeric" placeholder="puste = pomijany w dokumentach"></div>
-        <div><label>Nr konta</label><input class="f" id="wBank" inputmode="numeric" placeholder="26 cyfr, ze spacjami lub bez"><div class="fieldst" id="stBank"></div></div>
+        <div><label>PESEL (opcjonalnie)</label><input name="wPesel" autocomplete="off" class="f" id="wPesel" inputmode="numeric" placeholder="puste = pomijany w dokumentach"></div>
+        <div><label>Nr konta</label><input name="wBank" autocomplete="off" class="f" id="wBank" inputmode="numeric" placeholder="26 cyfr, ze spacjami lub bez"><div class="fieldst" id="stBank"></div></div>
       </div>
       <label>E-mail</label>
-      <input class="f" id="wMail" value="kacper@astrixweb.com">
+      <input name="wMail" autocomplete="off" class="f" id="wMail" value="kacper@astrixweb.com">
     </div>
   </details>
 
@@ -309,50 +309,50 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
   <details open>
     <summary><span>2 · Dane klienta</span><span class="chev">›</span></summary>
     <div class="body">
-      <label class="inl"><input type="checkbox" class="f cl" id="cTestRec"> Rekord testowy (fikcyjny klient: wersje finalne zawsze zablokowane, także po wyłączeniu trybu TEST)</label>
+      <label class="inl"><input name="cTestRec" autocomplete="off" type="checkbox" class="f cl" id="cTestRec"> Rekord testowy (fikcyjny klient: wersje finalne zawsze zablokowane, także po wyłączeniu trybu TEST)</label>
       <label>Marka (temat maila, nazwy plików)</label>
-      <input class="f cl" id="cBrand" placeholder="np. Butik Luna">
+      <input name="cBrand" autocomplete="off" class="f cl" id="cBrand" placeholder="np. Butik Luna">
       <div class="row" style="grid-template-columns:120px minmax(0,1fr)">
         <div><label>Powitanie</label>
-          <select class="f" id="cHello"><option>Hej</option><option>Cześć</option></select></div>
-        <div><label>Imię w powitaniu, tak jak chcesz napisać</label><input class="f cl" id="cFirst" placeholder="np. Aniu (puste = samo powitanie)"></div>
+          <select name="cHello" autocomplete="off" class="f" id="cHello"><option>Hej</option><option>Cześć</option></select></div>
+        <div><label>Imię w powitaniu, tak jak chcesz napisać</label><input name="cFirst" autocomplete="off" class="f cl" id="cFirst" placeholder="np. Aniu (puste = samo powitanie)"></div>
       </div>
       <div class="ou"><label>Klient to</label>
-        <select class="f cl" id="cKind"><option value="">nie ustalono (brak NIP niczego nie przesądza)</option><option value="firma_pl">firma z Polski</option><option value="firma_zagr">firma zagraniczna</option><option value="osoba">osoba prywatna</option></select>
-        <label class="inl"><input type="checkbox" class="f cl" id="uDataInUseme"> Klient wpisał swoje dane bezpośrednio w Useme (nie wymagam ich tutaj)</label>
+        <select name="cKind" autocomplete="off" class="f cl" id="cKind"><option value="">nie ustalono (brak NIP niczego nie przesądza)</option><option value="firma_pl">firma z Polski</option><option value="firma_zagr">firma zagraniczna</option><option value="osoba">osoba prywatna</option></select>
+        <label class="inl"><input name="uDataInUseme" autocomplete="off" type="checkbox" class="f cl" id="uDataInUseme"> Klient wpisał swoje dane bezpośrednio w Useme (nie wymagam ich tutaj)</label>
         <p class="hint">Polska firma: wystarczą NIP i e-mail, resztę Useme uzupełnia z NIP (sprawdzasz w formularzu). Osoba prywatna: e-mail, kraj, imię i nazwisko, ulica, numer domu, kod pocztowy, miejscowość.</p>
-        <label>Kraj zamieszkania albo siedziby (osoba prywatna, firma zagraniczna)</label><input class="f cl" id="cCountry" placeholder="np. Polska"></div>
+        <label>Kraj zamieszkania albo siedziby (osoba prywatna, firma zagraniczna)</label><input name="cCountry" autocomplete="off" class="f cl" id="cCountry" placeholder="np. Polska"></div>
       <label>Pełna nazwa prawna Zamawiającego (jak w CEIDG / KRS)</label>
-      <input class="f cl" id="cName" placeholder="np. Anna Nowak Butik Luna">
+      <input name="cName" autocomplete="off" class="f cl" id="cName" placeholder="np. Anna Nowak Butik Luna">
       <div class="row">
-        <div><label>NIP</label><input class="f cl" id="cNip" inputmode="numeric" placeholder="10 cyfr"><div class="fieldst" id="stNip"></div></div>
-        <div><label>REGON</label><input class="f cl" id="cRegon" inputmode="numeric" placeholder="9 lub 14 cyfr"><div class="fieldst" id="stRegon"></div></div>
+        <div><label>NIP</label><input name="cNip" autocomplete="off" class="f cl" id="cNip" inputmode="numeric" placeholder="10 cyfr"><div class="fieldst" id="stNip"></div></div>
+        <div><label>REGON</label><input name="cRegon" autocomplete="off" class="f cl" id="cRegon" inputmode="numeric" placeholder="9 lub 14 cyfr"><div class="fieldst" id="stRegon"></div></div>
       </div>
       <button class="minibtn" id="nipBtn" onclick="nipLookup()">🔎 Pobierz dane po NIP (Biała lista VAT)</button>
       <div id="nipRes"></div>
       <label>Adres siedziby albo zamieszkania (ulica, numer domu i mieszkania, kod pocztowy, miejscowość)</label>
-      <input class="f cl" id="cAddr" placeholder="np. ul. Przykładowa 1, 00-000 Miasto">
+      <input name="cAddr" autocomplete="off" class="f cl" id="cAddr" placeholder="np. ul. Przykładowa 1, 00-000 Miasto">
       <label>Reprezentacja (tylko spółki, np. „Jan Kowalski, Prezes Zarządu”)</label>
-      <input class="f cl" id="cRep" placeholder="puste przy jednoosobowej działalności">
+      <input name="cRep" autocomplete="off" class="f cl" id="cRep" placeholder="puste przy jednoosobowej działalności">
       <div class="row">
-        <div><label>E-mail klienta</label><input class="f cl" id="cMail" type="email" placeholder="np. kontakt@sklep.pl"><div class="fieldst" id="stMail"></div></div>
-        <div><label>Adres sklepu</label><input class="f cl" id="cSite" placeholder="np. https://sklep.pl">
+        <div><label>E-mail klienta</label><input name="cMail" autocomplete="off" class="f cl" id="cMail" type="email" placeholder="np. kontakt@sklep.pl"><div class="fieldst" id="stMail"></div></div>
+        <div><label>Adres sklepu</label><input name="cSite" autocomplete="off" class="f cl" id="cSite" placeholder="np. https://sklep.pl">
           <button class="minibtn" id="coBtn" hidden onclick="coRun()">🏢 Pobierz dane firmy ze strony</button></div>
       </div>
       <div id="coRes"></div>
       <div class="ou"><label>E-mail do rozliczenia przez Useme</label>
-        <input class="f cl" id="cDocMail" type="email" placeholder="wpisz, gdy klient go poda (także gdy ten sam)">
+        <input name="cDocMail" autocomplete="off" class="f cl" id="cDocMail" type="email" placeholder="wpisz, gdy klient go poda (także gdy ten sam)">
         <p class="hint">Do formularza Useme. Puste = mail „Brakujące dane” o niego poprosi. Rozmowa i szkice w Gmailu zostają na e-mailu klienta powyżej.</p></div>
       <div class="row">
-        <div class="od"><label>Miejscowość zawarcia umowy (opcjonalnie)</label><input class="f cl" id="cPlace" placeholder="puste = pomijana"></div>
-        <div><label>Platforma</label><input class="f cl" id="cPlat" value="Shoper" list="plats"></div>
+        <div class="od"><label>Miejscowość zawarcia umowy (opcjonalnie)</label><input name="cPlace" autocomplete="off" class="f cl" id="cPlace" placeholder="puste = pomijana"></div>
+        <div><label>Platforma</label><input name="cPlat" autocomplete="off" class="f cl" id="cPlat" value="Shoper" list="plats"></div>
       </div>
       <datalist id="plats"><option>Shoper</option><option>Shopify</option><option>PrestaShop</option><option>WooCommerce</option><option>IdoSell</option></datalist>
       <div class="row">
         <div><label>Klient ma Google Analytics 4?</label>
-          <select class="f cl" id="cGa4"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
+          <select name="cGa4" autocomplete="off" class="f cl" id="cGa4"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
         <div><label>Klient ma Google Tag Manager?</label>
-          <select class="f cl" id="cGtm"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
+          <select name="cGtm" autocomplete="off" class="f cl" id="cGtm"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
       </div>
     </div>
   </details>
@@ -362,21 +362,21 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
     <summary><span>3 · Warunki i zakres</span><span class="chev">›</span></summary>
     <div class="body">
       <div class="mode"><label for="dMode" style="margin:0">Model rozliczenia tego zlecenia</label>
-        <select class="f cl" id="dMode"><option value="useme" selected>Useme (100% przed pracami)</option><option value="direct">Bezpośrednie (umowa i zaliczka)</option></select></div>
+        <select name="dMode" autocomplete="off" class="f cl" id="dMode"><option value="useme" selected>Useme (100% przed pracami)</option><option value="direct">Bezpośrednie (umowa i zaliczka)</option></select></div>
       <div class="row">
-        <div><label><span class="od">Data umowy</span><span class="ou">Data ustaleń (data zlecenia)</span></label><input class="f cl" id="dDate" type="date"></div>
-        <div><label><span class="od">Wynagrodzenie całkowite (zł)</span><span class="ou">Uzgodniona kwota (zł)</span></label><input class="f cl" id="dTotal" inputmode="decimal" value="1600"></div>
+        <div><label><span class="od">Data umowy</span><span class="ou">Data ustaleń (data zlecenia)</span></label><input name="dDate" autocomplete="off" class="f cl" id="dDate" type="date"></div>
+        <div><label><span class="od">Wynagrodzenie całkowite (zł)</span><span class="ou">Uzgodniona kwota (zł)</span></label><input name="dTotal" autocomplete="off" class="f cl" id="dTotal" inputmode="decimal" value="1600"></div>
       </div>
       <div class="ou">
         <label>Ta kwota to</label>
-        <select class="f cl" id="dBasis"><option value="">wybierz: netto czy brutto (bez wyboru nic się nie liczy)</option><option value="netto">netto (VAT doliczany)</option><option value="brutto">brutto (z VAT)</option></select>
+        <select name="dBasis" autocomplete="off" class="f cl" id="dBasis"><option value="">wybierz: netto czy brutto (bez wyboru nic się nie liczy)</option><option value="netto">netto (VAT doliczany)</option><option value="brutto">brutto (z VAT)</option></select>
         <div class="calc" id="calcU"></div>
         <label>Kwota brutto widoczna w Useme (do porównania, opcjonalnie)</label>
-        <input class="f cl" id="uUsemeGross" inputmode="decimal" placeholder="wpisz po utworzeniu zlecenia w Useme">
+        <input name="uUsemeGross" autocomplete="off" class="f cl" id="uUsemeGross" inputmode="decimal" placeholder="wpisz po utworzeniu zlecenia w Useme">
       </div>
       <div class="row">
-        <div class="od"><label>Zaliczka (%)</label><input class="f cl" id="dAdvPct" type="number" value="50"></div>
-        <div><label>Termin realizacji (dni robocze)</label><input class="f cl" id="dDays" type="number" value="10"></div>
+        <div class="od"><label>Zaliczka (%)</label><input name="dAdvPct" autocomplete="off" class="f cl" id="dAdvPct" type="number" value="50"></div>
+        <div><label>Termin realizacji (dni robocze)</label><input name="dDays" autocomplete="off" class="f cl" id="dDays" type="number" value="10"></div>
       </div>
       <div class="calc od" id="calc"></div>
 
@@ -384,74 +384,75 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         <h4>Zgoda klienta na Useme</h4>
         <p class="hint">Zgoda na rozliczenie przez Useme, cenę i 100% wpłaty przed startem. Samo „robimy” nie wystarczy, jeśli sposób płatności nie był przedstawiony.</p>
         <div class="row">
-          <div><label>Data zgody</label><input class="f cl" id="uAgreeDate" type="date"></div>
-          <div><label>Gdzie jest zgoda (np. odpowiedź w wątku Gmail)</label><input class="f cl" id="uAgreeRef" placeholder="np. odpowiedź klienta w wątku „Dobra lecimy.”"></div>
+          <div><label>Data zgody</label><input name="uAgreeDate" autocomplete="off" class="f cl" id="uAgreeDate" type="date"></div>
+          <div><label>Gdzie jest zgoda (np. odpowiedź w wątku Gmail)</label><input name="uAgreeRef" autocomplete="off" class="f cl" id="uAgreeRef" placeholder="np. odpowiedź klienta w wątku „Dobra lecimy.”"></div>
         </div>
-        <label class="inl"><input type="checkbox" class="f cl" id="uWas5050"> Wcześniej uzgodniono płatność w dwóch częściach (50/50)</label>
+        <label class="inl"><input name="uWas5050" autocomplete="off" type="checkbox" class="f cl" id="uWas5050"> Wcześniej uzgodniono płatność w dwóch częściach (50/50)</label>
         <h4>Zakres wdrożenia</h4>
         <label>Karty produktów objęte wdrożeniem</label>
-        <input class="f cl" id="uCards" placeholder="np. szablon karty produktu dla wszystkich produktów sklepu">
-        <label class="inl"><input type="checkbox" class="f cl" id="uNoComp"> To zlecenie świadomie nie obejmuje komponentów CRO (sekcja komponentów zniknie z opisu)</label>
-        <label class="inl"><input type="checkbox" class="f cl" id="uGuarOn" checked> Gwarancja terminowości w ofercie (kwota za dzień opóźnienia z mojej winy)</label>
+        <input name="uCards" autocomplete="off" class="f cl" id="uCards" placeholder="np. szablon karty produktu dla wszystkich produktów sklepu">
+        <label class="inl"><input name="uGuarOn" autocomplete="off" type="checkbox" class="f cl" id="uGuarOn" checked> Gwarancja terminowości w ofercie (kwota za dzień opóźnienia z mojej winy)</label>
         <p class="hint">Rekompensaty nic nie rozlicza automatycznie, a Useme nie zwraca jej samo. Warunki gwarancji zapisujesz niżej, w „Warunkach tego zlecenia”.</p>
         <h4>Wdrożenie i dostęp</h4>
         <div class="row">
-          <div><label>Metoda wdrożenia</label><select class="f cl" id="cImpl"><option value="">nie ustalono</option><option value="gtm">Google Tag Manager</option><option value="panel">panel sklepu</option><option value="both">GTM i panel sklepu</option></select></div>
-          <div><label>Inny adres do zaproszenia tylko w tym zleceniu (opcjonalnie)</label><input class="f cl" id="uInvite" type="email" placeholder="puste = adres z ustawień (sekcja 0)"></div>
+          <div><label>Metoda wdrożenia</label><select name="cImpl" autocomplete="off" class="f cl" id="cImpl"><option value="">nie ustalono</option><option value="gtm">Google Tag Manager</option><option value="panel">panel sklepu</option><option value="both">GTM i panel sklepu</option></select></div>
+          <div><label>Inny adres do zaproszenia tylko w tym zleceniu (opcjonalnie)</label><input name="uInvite" autocomplete="off" class="f cl" id="uInvite" type="email" placeholder="puste = adres z ustawień (sekcja 0)"></div>
         </div>
         <p class="hint">Gdy wystarcza GTM, nie proszę o panel sklepu. Adres do zaproszenia przy GTM musi być kontem Google.</p>
       </div>
 
       <label>Krótki zakres do maila (jedno zdanie)</label>
-      <input class="f cl" id="dShort" data-def="gShort" value="Przeprojektowanie i optymalizacja karty produktu wraz z wdrożeniem uzgodnionych zmian w istniejącym sklepie internetowym">
+      <input name="dShort" autocomplete="off" class="f cl" id="dShort" data-def="gShort" value="Przeprojektowanie i optymalizacja karty produktu wraz z wdrożeniem uzgodnionych zmian w istniejącym sklepie internetowym">
 
       <h4>Zakres prac (umowa §1 i Załącznik nr 1)</h4>
       <p class="hint">Odznacz, czego nie robisz. Tekst możesz edytować. {PLAT} podmienia się na platformę.</p>
       <div class="items" id="scopeList"></div>
       <button class="minibtn" onclick="restoreItems('scope')">Przywróć domyślny zakres</button>
 
+      <div class="od"><!-- tylko umowa bezpośrednia; w Useme komponentów nie ma -->
       <h4>Uzgodnione komponenty (Załącznik nr 1)</h4>
       <p class="hint">Zaznacz tylko komponenty uzgodnione z tym klientem.</p>
       <div class="items" id="compList"></div>
       <button class="minibtn" onclick="restoreItems('comp')">Przywróć domyślne opisy</button>
+      </div>
 
       <h4>Warunki tego zlecenia</h4>
       <p class="hint">Kopia ustawień domyślnych z chwili utworzenia zlecenia. Zmieniasz je tylko tutaj, gdy uzgodnisz z klientem coś innego.</p>
       <div class="row">
-        <div><label>Obniżka za dzień opóźnienia (zł)</label><input class="f cl" id="kDelay" data-def="gDelay" type="number" value="100"></div>
-        <div><label>Status prac co (godzin)</label><input class="f cl" id="kStatus" data-def="gStatus" type="number" value="48"></div>
-        <div><label>Poprawki od publikacji (dni)</label><input class="f cl" id="kFix" data-def="gFix" type="number" value="14"></div>
+        <div><label>Obniżka za dzień opóźnienia (zł)</label><input name="kDelay" autocomplete="off" class="f cl" id="kDelay" data-def="gDelay" type="number" value="100"></div>
+        <div><label>Status prac co (godzin)</label><input name="kStatus" autocomplete="off" class="f cl" id="kStatus" data-def="gStatus" type="number" value="48"></div>
+        <div><label>Poprawki od publikacji (dni)</label><input name="kFix" autocomplete="off" class="f cl" id="kFix" data-def="gFix" type="number" value="14"></div>
       </div>
       <div class="row">
-        <div class="od"><label>Termin zaliczki (dni od podpisania)</label><input class="f cl" id="kAdvDays" data-def="gAdvDays" type="number" value="3"></div>
-        <div><label>Czas na uwagi do podglądu (dni robocze)</label><input class="f cl" id="kAcceptDays" data-def="gAcceptDays" type="number" value="3"></div>
-        <div class="od"><label>Płatność końcowa (dni od odbioru)</label><input class="f cl" id="kPayDays" data-def="gPayDays" type="number" value="7"></div>
+        <div class="od"><label>Termin zaliczki (dni od podpisania)</label><input name="kAdvDays" autocomplete="off" class="f cl" id="kAdvDays" data-def="gAdvDays" type="number" value="3"></div>
+        <div><label>Czas na uwagi do podglądu (dni robocze)</label><input name="kAcceptDays" autocomplete="off" class="f cl" id="kAcceptDays" data-def="gAcceptDays" type="number" value="3"></div>
+        <div class="od"><label>Płatność końcowa (dni od odbioru)</label><input name="kPayDays" autocomplete="off" class="f cl" id="kPayDays" data-def="gPayDays" type="number" value="7"></div>
       </div>
       <div class="ou">
         <div class="row">
-          <div><label>Gwarancja: kwota należna klientowi to</label><select class="f cl" id="kGuarBasis" data-def="gGuarBasis"><option value="">nie ustalono</option><option value="brutto">brutto</option><option value="netto">netto</option></select></div>
-          <div><label>Gwarancja: rodzaj dnia</label><select class="f cl" id="kGuarDay" data-def="gGuarDay"><option value="">nie ustalono</option><option value="robocze">dni robocze</option><option value="kalendarzowe">dni kalendarzowe</option></select></div>
+          <div><label>Gwarancja: kwota należna klientowi to</label><select name="kGuarBasis" autocomplete="off" class="f cl" id="kGuarBasis" data-def="gGuarBasis"><option value="">nie ustalono</option><option value="brutto">brutto</option><option value="netto">netto</option></select></div>
+          <div><label>Gwarancja: rodzaj dnia</label><select name="kGuarDay" autocomplete="off" class="f cl" id="kGuarDay" data-def="gGuarDay"><option value="">nie ustalono</option><option value="robocze">dni robocze</option><option value="kalendarzowe">dni kalendarzowe</option></select></div>
         </div>
         <div class="row">
-          <div><label>Gwarancja: limit</label><select class="f cl" id="kGuarCap" data-def="gGuarCap"><option value="">nie ustalono</option><option value="limit">jest limit</option><option value="none">świadomie bez limitu</option></select></div>
-          <div><label>Kwota limitu (zł)</label><input class="f cl" id="kGuarCapAmt" data-def="gGuarCapAmt" type="number" min="0" placeholder="tylko przy limicie"></div>
+          <div><label>Gwarancja: limit</label><select name="kGuarCap" autocomplete="off" class="f cl" id="kGuarCap" data-def="gGuarCap"><option value="">nie ustalono</option><option value="limit">jest limit</option><option value="none">świadomie bez limitu</option></select></div>
+          <div><label>Kwota limitu (zł)</label><input name="kGuarCapAmt" autocomplete="off" class="f cl" id="kGuarCapAmt" data-def="gGuarCapAmt" type="number" min="0" placeholder="tylko przy limicie"></div>
         </div>
-        <label>Gwarancja: sposób i termin rekompensaty</label><input class="f cl" id="kGuarHow" data-def="gGuarHow" placeholder="np. zwrot przelewem w ciągu 7 dni od odbioru">
+        <label>Gwarancja: sposób i termin rekompensaty</label><input name="kGuarHow" autocomplete="off" class="f cl" id="kGuarHow" data-def="gGuarHow" placeholder="np. zwrot przelewem w ciągu 7 dni od odbioru">
         <h4>Licencja w tym zleceniu</h4>
         <p class="hint">Standard Useme (do sprawdzenia w regulaminie): licencja niewyłączna na 15 lat, inny okres możliwy, jeśli strony go udokumentują. Twój cel: bezterminowe korzystanie i modyfikowanie wdrożenia bez abonamentu u Ciebie, z prawem do ponownego użycia Twojej biblioteki. Aplikacja nie zamienia celu na 15 lat sama.</p>
         <label>Uzgodniony wariant</label>
-        <select class="f cl" id="kLicVar"><option value="">nie uzgodniono</option><option value="std15">standard Useme: niewyłączna, 15 lat</option><option value="other">inny okres, udokumentowany przez strony</option></select>
+        <select name="kLicVar" autocomplete="off" class="f cl" id="kLicVar"><option value="">nie uzgodniono</option><option value="std15">standard Useme: niewyłączna, 15 lat</option><option value="other">inny okres, udokumentowany przez strony</option></select>
         <div class="row">
-          <div><label>Okres (tylko inny wariant)</label><input class="f cl" id="kLicPeriod" placeholder="np. bezterminowo albo 20 lat"></div>
-          <div><label>Gdzie jest udokumentowane uzgodnienie stron (notatka wewnętrzna)</label><input class="f cl" id="kLicRef" placeholder="np. odpowiedź klienta w wątku, data"></div>
+          <div><label>Okres (tylko inny wariant)</label><input name="kLicPeriod" autocomplete="off" class="f cl" id="kLicPeriod" placeholder="np. bezterminowo albo 20 lat"></div>
+          <div><label>Gdzie jest udokumentowane uzgodnienie stron (notatka wewnętrzna)</label><input name="kLicRef" autocomplete="off" class="f cl" id="kLicRef" placeholder="np. odpowiedź klienta w wątku, data"></div>
         </div>
-        <label class="inl"><input type="checkbox" class="f cl" id="kLicDocs"> Sprawdziłem: wariant zgadza się z dokumentami zlecenia w Useme</label>
+        <label class="inl"><input name="kLicDocs" autocomplete="off" type="checkbox" class="f cl" id="kLicDocs"> Sprawdziłem: wariant zgadza się z dokumentami zlecenia w Useme</label>
       </div>
       <label>Poza zakresem (każda linia = jeden punkt)</label>
-      <textarea class="f cl" id="kOut" data-def="dOut">pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu
+      <textarea name="kOut" autocomplete="off" class="f cl" id="kOut" data-def="dOut">pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu
 migracja sklepu i przebudowa natywnego kodu szablonu platformy (poza minimalnymi czynnościami niezbędnymi do wdrożenia, jeśli zostaną osobno uzgodnione)
 optymalizacja SEO, w tym meta tagi, linkowanie wewnętrzne, Schema.org i inne działania SEO
-tworzenie materiałów fotograficznych i filmowych, masowych lub rozbudowanych opisów produktów oraz treści niezwiązanych bezpośrednio z wdrażanymi komponentami
+tworzenie materiałów fotograficznych i filmowych, masowych lub rozbudowanych opisów produktów oraz treści niezwiązanych bezpośrednio z wprowadzanymi zmianami
 integracje z systemami CRM, ERP, mailingiem lub rezerwacjami, chyba że zostaną odrębnie wycenione i uzgodnione
 konfiguracja i obsługa płatnych reklam
 stałe utrzymanie strony po uzgodnionym okresie poprawek
@@ -461,10 +462,10 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
 
       <details class="ou nipbox"><summary>Wyjątki i notatki tego zlecenia</summary>
         <p class="hint">Notatki wewnętrzne nie trafiają do klienta i same niczego nie odblokowują: liczą się dane zlecenia powyżej.</p>
-        <label>Własna treść licencji dla klienta (opcjonalnie, zastępuje treść z wariantu; trafia do opisu w Useme)</label><textarea class="f cl" id="xLic" style="min-height:60px" placeholder="puste = treść z uzgodnionego wariantu"></textarea>
-        <label>Termin (notatka wewnętrzna)</label><input class="f cl" id="xTerm" placeholder="np. klient prosił o start po 7.01">
-        <label>Gwarancja (notatka wewnętrzna)</label><input class="f cl" id="xGuar">
-        <label>Oddanie i odbiór (notatka wewnętrzna)</label><input class="f cl" id="xDel">
+        <label>Własna treść licencji dla klienta (opcjonalnie, zastępuje treść z wariantu; trafia do opisu w Useme)</label><textarea name="xLic" autocomplete="off" class="f cl" id="xLic" style="min-height:60px" placeholder="puste = treść z uzgodnionego wariantu"></textarea>
+        <label>Termin (notatka wewnętrzna)</label><input name="xTerm" autocomplete="off" class="f cl" id="xTerm" placeholder="np. klient prosił o start po 7.01">
+        <label>Gwarancja (notatka wewnętrzna)</label><input name="xGuar" autocomplete="off" class="f cl" id="xGuar">
+        <label>Oddanie i odbiór (notatka wewnętrzna)</label><input name="xDel" autocomplete="off" class="f cl" id="xDel">
       </details>
     </div>
   </details>
@@ -479,16 +480,16 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
 
       <h4>Start i termin</h4>
       <label><span class="od">Data spełnienia warunków startu (ostatnie z: podpis obu stron, zaksięgowana zaliczka, dostęp do sklepu)</span><span class="ou">Data informacji z Useme o zabezpieczeniu środków (od niej liczy się termin, także gdy dostępu jeszcze brak)</span></label>
-      <input class="f cl" id="eStart" type="date">
+      <input name="eStart" autocomplete="off" class="f cl" id="eStart" type="date">
       <div class="calc" id="deadlineCalc"></div>
       <div class="ou">
         <div class="row">
-          <div><label>Numer umowy Useme (opcjonalny do zawarcia)</label><input class="f cl" id="uContractNo"></div>
-          <div><label>Data końca terminu widoczna w Useme (jeśli ją pokazuje)</label><input class="f cl" id="uPlatformDeadline" type="date"></div>
+          <div><label>Numer umowy Useme (opcjonalny do zawarcia)</label><input name="uContractNo" autocomplete="off" class="f cl" id="uContractNo"></div>
+          <div><label>Data końca terminu widoczna w Useme (jeśli ją pokazuje)</label><input name="uPlatformDeadline" autocomplete="off" class="f cl" id="uPlatformDeadline" type="date"></div>
         </div>
         <div class="row">
-          <div><label>Termin wpisany w formularzu Useme (dokładnie jak w formularzu)</label><input class="f cl" id="uTermForm" placeholder="np. 10 i jednostka z formularza"></div>
-          <div><label>Porównanie z ofertą</label><select class="f cl" id="uTermMatch"><option value="">nie porównano</option><option value="ok">zgodny z ofertą</option><option value="diff">niezgodny z ofertą</option></select></div>
+          <div><label>Termin wpisany w formularzu Useme (dokładnie jak w formularzu)</label><input name="uTermForm" autocomplete="off" class="f cl" id="uTermForm" placeholder="np. 10 i jednostka z formularza"></div>
+          <div><label>Porównanie z ofertą</label><select name="uTermMatch" autocomplete="off" class="f cl" id="uTermMatch"><option value="">nie porównano</option><option value="ok">zgodny z ofertą</option><option value="diff">niezgodny z ofertą</option></select></div>
         </div>
         <p class="hint">Jednostki pola terminu w Useme aplikacja nie zakłada. Porównaj sam i zapisz wynik przed finalizacją.</p>
         <div class="calc" id="uTermCalc"></div>
@@ -496,39 +497,39 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
 
       <h4>Status prac</h4>
       <label>Ostatni faktycznie wysłany status</label>
-      <input class="f cl" id="eLastStatus" type="datetime-local">
+      <input name="eLastStatus" autocomplete="off" class="f cl" id="eLastStatus" type="datetime-local">
       <button class="minibtn" onclick="statusNow()">Wysłałem status teraz</button>
       <div class="calc" id="statusCalc"></div>
       <label>Co rzeczywiście wykonano</label>
-      <input class="f cl" id="eStatusDone" placeholder="np. przycisk zakupu widoczny podczas przewijania jest gotowy w podglądzie">
+      <input name="eStatusDone" autocomplete="off" class="f cl" id="eStatusDone" placeholder="np. przycisk zakupu widoczny podczas przewijania jest gotowy w podglądzie">
       <label>Nad czym pracujesz teraz</label>
-      <input class="f cl" id="eStatusNext" placeholder="np. pasek z warunkami dostawy i zwrotów">
+      <input name="eStatusNext" autocomplete="off" class="f cl" id="eStatusNext" placeholder="np. pasek z warunkami dostawy i zwrotów">
       <label>Prośba do klienta albo zmiana terminu (opcjonalnie)</label>
-      <input class="f cl" id="eStatusAsk" placeholder="puste = pomijane">
+      <input name="eStatusAsk" autocomplete="off" class="f cl" id="eStatusAsk" placeholder="puste = pomijane">
 
       <h4><span class="od">Odbiór i publikacja</span><span class="ou">Akceptacja, publikacja i odbiór w Useme</span></h4>
       <label>Link do podglądu dla klienta</label>
-      <input class="f cl" id="ePreview" placeholder="https://...">
+      <input name="ePreview" autocomplete="off" class="f cl" id="ePreview" placeholder="https://...">
       <div class="row">
-        <div><label><span class="od">Data odbioru</span><span class="ou">Data akceptacji projektu przed publikacją (to nie odbiór w Useme)</span></label><input class="f cl" id="eAccept" type="date"></div>
-        <div><label>Data publikacji</label><input class="f cl" id="ePub" type="date"></div>
+        <div><label><span class="od">Data odbioru</span><span class="ou">Data akceptacji projektu przed publikacją (to nie odbiór w Useme)</span></label><input name="eAccept" autocomplete="off" class="f cl" id="eAccept" type="date"></div>
+        <div><label>Data publikacji</label><input name="ePub" autocomplete="off" class="f cl" id="ePub" type="date"></div>
       </div>
       <label>Uwagi z odbioru (nieblokujące)</label>
-      <input class="f cl" id="eRemarks" placeholder="puste = bez uwag">
+      <input name="eRemarks" autocomplete="off" class="f cl" id="eRemarks" placeholder="puste = bez uwag">
       <div class="ou">
         <label>Link do wdrożenia w sklepie (opcjonalnie, trafi do maila „Publikacja i odbiór”)</label>
-        <input class="f cl" id="uLiveLink" placeholder="https://...">
+        <input name="uLiveLink" autocomplete="off" class="f cl" id="uLiveLink" placeholder="https://...">
         <div class="row">
-          <div><label>Data formalnego odbioru w Useme</label><input class="f cl" id="uReceiptDate" type="date"></div>
-          <div><label>Data rzeczywistej wypłaty</label><input class="f cl" id="uPaidDate" type="date"></div>
+          <div><label>Data formalnego odbioru w Useme</label><input name="uReceiptDate" autocomplete="off" class="f cl" id="uReceiptDate" type="date"></div>
+          <div><label>Data rzeczywistej wypłaty</label><input name="uPaidDate" autocomplete="off" class="f cl" id="uPaidDate" type="date"></div>
         </div>
         <label>Faktycznie otrzymana kwota (zł)</label>
-        <input class="f cl" id="uPaidAmount" inputmode="decimal" placeholder="kwota, która wpłynęła na Twoje konto">
+        <input name="uPaidAmount" autocomplete="off" class="f cl" id="uPaidAmount" inputmode="decimal" placeholder="kwota, która wpłynęła na Twoje konto">
         <h4>Raport i przekazanie do odbioru</h4>
         <label>Opis wykonanych prac (do raportu)</label>
-        <textarea class="f cl" id="uReportDesc" style="min-height:60px" placeholder="co wdrożono, gdzie to widać"></textarea>
+        <textarea name="uReportDesc" autocomplete="off" class="f cl" id="uReportDesc" style="min-height:60px" placeholder="co wdrożono, gdzie to widać"></textarea>
         <label>Pliki wynikowe i kod do przekazania w Useme (każda linia = jeden plik)</label>
-        <textarea class="f cl" id="uFiles" style="min-height:50px" placeholder="np. eksport kontenera GTM (JSON), pliki CSS i JS komponentów"></textarea>
+        <textarea name="uFiles" autocomplete="off" class="f cl" id="uFiles" style="min-height:50px" placeholder="np. eksport kontenera GTM (JSON), pliki CSS i JS komponentów"></textarea>
         <div id="handBox"></div>
         <p class="hint">Akceptacja podglądu, publikacja, przekazanie w Useme, odbiór i wypłata to osobne etapy. Sam PDF może nie wystarczyć jako dzieło. Wypłatę oznaczasz dopiero po faktycznym wpływie.</p>
         <label>Potwierdzone dni opóźnienia z mojej winy</label>
@@ -537,29 +538,29 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
 
       <h4 class="od">Rozliczenie</h4>
       <div class="row od">
-        <div><label>Data wystawienia dokumentu zaliczkowego</label><input class="f cl" id="eAdvIssue" type="date"></div>
-        <div><label>Nr rachunku zaliczkowego</label><input class="f cl" id="eAdvNo" placeholder="AW/RRRRMMDD/NN"><button class="minibtn" onclick="suggestNo('eAdvNo','eAdvIssue')">Podpowiedz numer</button></div>
+        <div><label>Data wystawienia dokumentu zaliczkowego</label><input name="eAdvIssue" autocomplete="off" class="f cl" id="eAdvIssue" type="date"></div>
+        <div><label>Nr rachunku zaliczkowego</label><input name="eAdvNo" autocomplete="off" class="f cl" id="eAdvNo" placeholder="AW/RRRRMMDD/NN"><button class="minibtn" onclick="suggestNo('eAdvNo','eAdvIssue')">Podpowiedz numer</button></div>
       </div>
       <div class="row od">
-        <div><label>Potrącenie płatnika od zaliczki (zł, jeśli dotyczy)</label><input class="f cl" id="eAdvPit" inputmode="decimal" placeholder="0"></div>
-        <div><label>Zaliczka faktycznie rozliczona, brutto (zł)</label><input class="f cl" id="ePaidAdv" inputmode="decimal" placeholder="puste = cała zaliczka"></div>
+        <div><label>Potrącenie płatnika od zaliczki (zł, jeśli dotyczy)</label><input name="eAdvPit" autocomplete="off" class="f cl" id="eAdvPit" inputmode="decimal" placeholder="0"></div>
+        <div><label>Zaliczka faktycznie rozliczona, brutto (zł)</label><input name="ePaidAdv" autocomplete="off" class="f cl" id="ePaidAdv" inputmode="decimal" placeholder="puste = cała zaliczka"></div>
       </div>
       <label class="od">Potwierdzone dni opóźnienia z mojej winy</label>
-      <input class="f cl" id="eDelay" type="number" min="0" value="0">
+      <input name="eDelay" autocomplete="off" class="f cl" id="eDelay" type="number" min="0" value="0">
       <div class="row od">
-        <div><label>Data wystawienia dokumentu końcowego</label><input class="f cl" id="eFinalIssue" type="date"></div>
-        <div><label>Nr rachunku końcowego</label><input class="f cl" id="eFinalNo" placeholder="AW/RRRRMMDD/NN"><button class="minibtn" onclick="suggestNo('eFinalNo','eFinalIssue')">Podpowiedz numer</button></div>
+        <div><label>Data wystawienia dokumentu końcowego</label><input name="eFinalIssue" autocomplete="off" class="f cl" id="eFinalIssue" type="date"></div>
+        <div><label>Nr rachunku końcowego</label><input name="eFinalNo" autocomplete="off" class="f cl" id="eFinalNo" placeholder="AW/RRRRMMDD/NN"><button class="minibtn" onclick="suggestNo('eFinalNo','eFinalIssue')">Podpowiedz numer</button></div>
       </div>
       <div class="od">
       <label>Potrącenie płatnika od reszty (zł, jeśli dotyczy)</label>
-      <input class="f cl" id="eFinalPit" inputmode="decimal" placeholder="0">
+      <input name="eFinalPit" autocomplete="off" class="f cl" id="eFinalPit" inputmode="decimal" placeholder="0">
       <div class="calc" id="finalCalc"></div>
 
       <h4>Protokół przekazania (opcjonalny)</h4>
       <label>Data przekazania</label>
-      <input class="f cl" id="ePrzekDate" type="date">
+      <input name="ePrzekDate" autocomplete="off" class="f cl" id="ePrzekDate" type="date">
       <label>Faktycznie przekazane materiały i dostępy (bez haseł)</label>
-      <textarea class="f cl" id="ePrzekList" style="min-height:70px" placeholder="każda linia = jeden punkt"></textarea>
+      <textarea name="ePrzekList" autocomplete="off" class="f cl" id="ePrzekList" style="min-height:70px" placeholder="każda linia = jeden punkt"></textarea>
       </div>
     </div>
   </details>
@@ -626,11 +627,11 @@ const QDEF=[
   ["del","Oddanie i odbiór",[["own","Raport do zapisu jako PDF (data publikacji, adres, zakres, opis, zrzuty przed i po) oraz pliki wynikowe i kod, bez sekretów, danych kupujących i obcych projektów. Sam PDF może nie wystarczyć."],["rule","7 dni na odbiór od przekazania pracy w Useme. Wypłaty nie oznaczasz na podstawie upływu czasu."]]]
 ];
 $("qBox").innerHTML=QDEF.map(([k,n,ls])=>`<div class="qrow"><b>${n}</b>${ls.map(([t,x])=>`<p class="hint"><span class="kind">${QK[t]}</span>${x}</p>`).join("")}
-  <div class="row"><div><label>Status notatki</label><select class="f" id="q_${k}_st"><option value="open">otwarte</option><option value="ok">sprawdzone</option><option value="na">nie dotyczy</option></select></div>
-  <div><label>Data</label><input class="f" id="q_${k}_date" type="date"></div></div>
-  <label>Notatka wewnętrzna (nie trafia do klienta)</label><textarea class="f" id="q_${k}_txt" style="min-height:50px"></textarea>
-  <label>Źródło (kto i gdzie)</label><input class="f" id="q_${k}_src" placeholder="np. panel Useme, regulamin, rozmowa z klientem"></div>`).join("");
-$("handBox").innerHTML=USEME.HANDLIST.map(([id,l])=>`<label class="inl"><input type="checkbox" class="f cl" id="${id}"> ${l}</label>`).join("");
+  <div class="row"><div><label>Status notatki</label><select name="q_${k}_st" autocomplete="off" class="f" id="q_${k}_st"><option value="open">otwarte</option><option value="ok">sprawdzone</option><option value="na">nie dotyczy</option></select></div>
+  <div><label>Data</label><input name="q_${k}_date" autocomplete="off" class="f" id="q_${k}_date" type="date"></div></div>
+  <label>Notatka wewnętrzna (nie trafia do klienta)</label><textarea name="q_${k}_txt" autocomplete="off" class="f" id="q_${k}_txt" style="min-height:50px"></textarea>
+  <label>Źródło (kto i gdzie)</label><input name="q_${k}_src" autocomplete="off" class="f" id="q_${k}_src" placeholder="np. panel Useme, regulamin, rozmowa z klientem"></div>`).join("");
+$("handBox").innerHTML=USEME.HANDLIST.map(([id,l])=>`<label class="inl"><input name="${id}" autocomplete="off" type="checkbox" class="f cl" id="${id}"> ${l}</label>`).join("");
 const KEY2="astrix_closer_v2", KEY1="astrix_closer_v1";
 const FIELDS=[...document.querySelectorAll(".f")];
 const DEF={};FIELDS.forEach(el=>DEF[el.id]=el.type==="checkbox"?el.checked:el.value);
@@ -651,7 +652,6 @@ const SCOPE_DEF=[
 const SCOPE_V2=[
   {id:"s1",on:true,t:"Przeprojektowanie i optymalizacja karty produktu, obejmujące czytelną hierarchię informacji, widoczny przycisk „Dodaj do koszyka” oraz elementy ograniczające niepewność zakupową (np. warunki dostawy, zwrotów i płatności)."},
   {id:"s9",on:true,t:"Wdrożenie uzgodnionych zmian bezpośrednio w panelu sklepu lub przez Google Tag Manager, zależnie od uzgodnionej metody i możliwości platformy."},
-  {id:"s2",on:true,t:"Wdrożenie uzgodnionych komponentów dopasowanych do sklepu, zgodnie z listą komponentów w Załączniku nr 1."},
   SCOPE_DEF[2],SCOPE_DEF[3],SCOPE_DEF[4],SCOPE_DEF[5],
   {id:"s7",on:true,t:"Przygotowanie krótkich tekstów potrzebnych bezpośrednio do wprowadzanych zmian, na podstawie prawdziwych informacji o sklepie i produktach."},
   SCOPE_DEF[7]
@@ -825,8 +825,8 @@ function buildItems(){
     const box=$(g==="scope"?"scopeList":"compList");box.innerHTML="";
     itemState(g).forEach(it=>{
       const row=document.createElement("div");row.className="it"+(it.on?"":" off");
-      const cb=document.createElement("input");cb.type="checkbox";cb.checked=it.on;
-      const ta=document.createElement("textarea");ta.rows=2;ta.value=it.t;
+      const cb=document.createElement("input");cb.type="checkbox";cb.autocomplete="off";cb.checked=it.on;
+      const ta=document.createElement("textarea");ta.autocomplete="off";ta.rows=2;ta.value=it.t;
       const upd=()=>{ST[g][it.id]={on:cb.checked,t:ta.value};row.className="it"+(cb.checked?"":" off");render();};
       cb.onchange=upd;ta.oninput=upd;
       row.append(cb,ta);box.append(row);
@@ -840,7 +840,7 @@ function buildChk(){
   const box=$("chkList");box.innerHTML="";
   (isU()?CHK_U:CHK_DEF).forEach(([id,label])=>{
     const row=document.createElement("label");row.className="chk";
-    const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!ST.chk[id];
+    const cb=document.createElement("input");cb.type="checkbox";cb.autocomplete="off";cb.checked=!!ST.chk[id];
     const ts=document.createElement("span");ts.className="ts";
     const show=()=>{ts.textContent=ST.chk[id]?new Date(ST.chk[id]).toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"}):"";};
     cb.onchange=()=>{
@@ -896,7 +896,7 @@ function data(){
     accessLink:v("sAccessLink"),taxFooter:v("sTaxFooter"),g,today,
     wName:v("wName")||M("imię i nazwisko Wykonawcy"),wAddr:v("wAddr")||M("adres Wykonawcy"),
     wCity:v("wCity")||M("miejsce wystawienia"),wPesel:digits(v("wPesel")),wMail:v("wMail"),
-    signName:(v("wName").split(/\s+/)[0])||"Kacper",
+    bye:"Pozdrawiam\nKacper", // podpis maili: bez adresu skrzynki i bez pól z „Moje dane”
     bank:nrbOk(bankN)?nrbFmt(bankN):(v("wBank")||M("numer konta")),bankValid:nrbOk(bankN),
     brand:v("cBrand")||v("cName")||M("marka"),
     hello:v("cHello")+(v("cFirst")?" "+v("cFirst"):"")+",",
@@ -905,16 +905,16 @@ function data(){
     cSite:v("cSite")||M("adres sklepu"),cPlace:v("cPlace"),plat,ga4:v("cGa4"),gtm:v("cGtm"),
     dateISO:v("dDate"),date:plDate(v("dDate"))||M("data umowy"),
     total,pct,adv,bal,days,short:v("dShort")||M("krótki zakres"),
-    scope:scope.filter(x=>x.on).map(x=>sub(x.t.trim())).filter(Boolean),
+    scope:scope.filter(x=>x.on&&!(x.id==="s2"&&v("dMode")==="useme")).map(x=>sub(x.t.trim())).filter(Boolean), // s2 = komponenty z Załącznika nr 1, w Useme ich nie ma
     analytics:scope.some(x=>x.id==="s6"&&x.on),
-    comp:comp.filter(x=>x.on).map(x=>sub(x.t.trim())).filter(Boolean),
-    compNeeds:comp.filter(x=>x.on&&x.need).map(x=>x.need),
+    comp:v("dMode")==="useme"?[]:comp.filter(x=>x.on).map(x=>sub(x.t.trim())).filter(Boolean), // Useme: bez komponentów
+    compNeeds:v("dMode")==="useme"?[]:comp.filter(x=>x.on&&x.need).map(x=>x.need),
     out:lines(sub(v("kOut"))),
     uTermMatch:v("uTermMatch"),useme:v("dMode")==="useme",sender:senderAddr(),impl:v("cImpl"),invite:v("uInvite")||v("sInvite")||M("adres do zaproszeń: ustaw w sekcji 0"),kind:v("cKind"),
     guarTxt:USEME.guaranteeText(fv()),
     basis:v("dBasis"),price,priceTxt:price?`${money(price.net)} netto (${money(price.gross)} brutto)`:M("cena: wybierz netto albo brutto w sekcji 3"),
     docMail:v("cDocMail")||v("cMail"),agreeDate:v("uAgreeDate"),agreeRef:v("uAgreeRef"),was5050:v("uWas5050"),
-    cards:v("uCards"),noComp:v("uNoComp"),guarOn:v("uGuarOn"),
+    cards:v("uCards"),guarOn:v("uGuarOn"),
     usemeGross:v("uUsemeGross")!==""?cents(v("uUsemeGross")):null,
     contractNo:v("uContractNo"),platDeadline:v("uPlatformDeadline"),liveLink:v("uLiveLink"),
     receipt:v("uReceiptDate"),paidDate:v("uPaidDate"),paidAmount:v("uPaidAmount")!==""?cents(v("uPaidAmount")):null,
@@ -963,7 +963,7 @@ function T_mail1(d){
   if(nw)extra.push("Narzędzia analityczne ustalimy w trakcie prac.");
   if(d.useme){
     // Useme: bez zaliczki, numeru konta i własnej umowy; zlecenie zakładam ręcznie po otrzymaniu dostępu, umowę i pro formę wysyła platforma
-    const comp=d.noComp?[]:d.comp,has=!!ST.chk.u_access,what=USEME.accessWhat(d.impl);
+    const has=!!ST.chk.u_access,what=USEME.accessWhat(d.impl);
     const steps=[(has?"Zakładam":"Po otrzymaniu dostępu zakładam")+" zlecenie w Useme. Otrzymasz od Useme wiadomość z warunkami umowy i fakturą pro forma do opłacenia.",
       "Po wpłacie Useme zabezpiecza całą kwotę i wypłaca mi ją dopiero po odbiorze projektu."];
     const gu=[];if(d.guarOn)gu.push(d.guarTxt);
@@ -979,7 +979,7 @@ Cieszę się, że zaczynamy działać. Poniżej znajdziesz podsumowanie naszych 
 Co ustaliliśmy:
 • ${d.short} na platformie ${d.plat}.
 • Cena: ${d.priceTxt}, płatna w całości przez Useme przed rozpoczęciem prac.
-• Termin realizacji: ${d.days} dni roboczych od otrzymania z Useme informacji o zabezpieczeniu płatności.${comp.length?"\n\nUzgodnione komponenty:\n"+comp.map(x=>"• "+x).join("\n"):""}
+• Termin realizacji: ${d.days} dni roboczych od otrzymania z Useme informacji o zabezpieczeniu płatności.
 
 Jak to przebiegnie:
 ${steps.map(x=>"• "+x).join("\n")}
@@ -990,8 +990,7 @@ ${gu.map(x=>"• "+x).join("\n")}
 Czego potrzebuję od Ciebie do startu:
 ${need}${extraU}
 
-${d.signName}
-${d.sender}`;
+${d.bye}`;
     return mailOut(d,subj(d,`${d.brand} - optymalizacja strony produktu`),bodyU,d.sender);
   }
   const body=`${d.hello}
@@ -1020,8 +1019,7 @@ ${access}${extra.length?"\n"+extra.join("\n"):""}
 
 Po podpisaniu umowy, zaksięgowaniu zaliczki i otrzymaniu niezbędnych dostępów przystępuję do realizacji. O pozostałe materiały dopytam Cię w trakcie prac.
 
-${d.signName}
-${d.sender}`;
+${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - optymalizacja strony produktu`),body,d.sender);
 }
 function T_mStart(d){
@@ -1037,7 +1035,7 @@ Termin realizacji: ${d.deadline?plDate(d.deadline):M("data startu w sekcji 4")+"
 
 Co ${d.g.status} godzin będę informował Cię o postępach.
 
-${d.signName}`;
+${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - rozpoczęcie prac`),body);
 }
 function T_mStatus(d){
@@ -1046,7 +1044,7 @@ function T_mStatus(d){
 Krótki status prac: ${d.statusDone||M("co wykonano")}.
 Teraz pracuję nad: ${d.statusNext||M("następny etap")}.${d.statusAsk?"\n"+d.statusAsk:""}
 
-${d.signName}`;
+${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - postęp prac`),body);
 }
 function T_mAccept(d){
@@ -1059,8 +1057,7 @@ Daj mi znać, czy wszystko odpowiada naszym ustaleniom. Jeśli masz jakieś uwag
 
 Po Twojej akceptacji przystąpię do publikacji.
 
-${d.signName}
-${d.sender}`;
+${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - projekt do akceptacji`),body,d.sender);
 }
 function T_mFinal(d){
@@ -1075,8 +1072,7 @@ Przypominam, że od dnia publikacji masz ${d.g.fix} dni poprawek w cenie, w rama
 
 Dzięki za współpracę!
 
-${d.signName}
-${d.sender}`;
+${d.bye}`;
     return mailOut(d,subj(d,`${d.brand} - publikacja i odbiór projektu`),body,d.sender);
   }
   const fixActive=d.fixEnd&&d.fixEnd>=d.today;
@@ -1095,8 +1091,7 @@ Pozostało do rozliczenia:
 ${d.pub?"Wszystkie uzgodnione zmiany są już dostępne w Twoim sklepie.":M("data publikacji w sekcji 4, nie wysyłaj przed publikacją")}${pay}${fix}
 
 Dzięki za współpracę!
-${d.signName}
-${d.sender}`;
+${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - publikacja i rozliczenie`),body,d.sender);
 }
 function T_mPaid(d){
@@ -1105,14 +1100,14 @@ function T_mPaid(d){
 
 Potwierdzam, że wynagrodzenie za projekt zostało w całości rozliczone. Dzięki za współpracę!${fixActive?`\nPoprawki w cenie masz do ${plDate(d.fixEnd)}`:""}
 
-${d.signName}`;
+${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - potwierdzenie rozliczenia`),body);
 }
 
 // ---------- Useme: maile pomocnicze i opis zlecenia ----------
 // tylko brakujące dane i dostęp; nie powtarza próśb o dane już otrzymane ani wpisane przez klienta w Useme
 function T_mAsk(d){
-  const r=USEME.askMessage({f:fv(),hasAccess:!!ST.chk.u_access,invite:d.invite,accessLink:d.accessLink,hello:d.hello,sign:d.signName});
+  const r=USEME.askMessage({f:fv(),hasAccess:!!ST.chk.u_access,invite:d.invite,accessLink:d.accessLink,hello:d.hello,sign:d.bye});
   return mailOut(d,subj(d,`${d.brand} - dane do zlecenia`),r.body);
 }
 // propozycja rozliczenia, gdy klient zaakceptował ofertę bez ustalenia Useme
@@ -1123,12 +1118,12 @@ Rozliczenie proponuję przeprowadzić przez Useme. Koszt projektu to ${d.priceTx
 
 Czy taki sposób rozliczenia Ci odpowiada?
 
-${d.signName}`;
+${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - sposób rozliczenia`),body);
 }
 function T_useme(d){
   const r=USEME.describe({shop:d.brand,site:d.cSite,plat:d.plat,cards:d.cards||M("karty produktów objęte wdrożeniem, sekcja 3"),
-    scope:d.scope,comp:d.noComp?null:d.comp,out:d.out,price:d.priceTxt,days:d.days,access:USEME.accessWhat(d.impl),
+    scope:d.scope,comp:null,out:d.out,price:d.priceTxt,days:d.days,access:USEME.accessWhat(d.impl),
     guar:d.guarOn?d.guarTxt:"",status:d.g.status,fix:d.g.fix,license:USEME.licenseText(fv())});
   const title=(d.test?"[TEST] ":"")+r.title,full="Tytuł: "+title+"\n\n"+r.body;
   return {opis:true,title:missText(title),body:missText(r.body),text:missText(title+"\n\n"+r.body),flags:r.flags,
@@ -1146,7 +1141,7 @@ function T_raport(d){
     <p><b>Sklep:</b> ${esc(d.brand)}, ${esc(d.cSite)}</p>
     <p><b>Adres wdrożenia:</b> ${esc(d.liveLink||M("adres wdrożenia w sklepie, sekcja 4"))}</p>
     <p><b>Data publikacji:</b> ${esc(d.pub?plDate(d.pub):M("data publikacji, sekcja 4"))}</p>
-    <h3>Zakres</h3>${li(d.useme?d.scope.map(x=>USEME.cleanRefs(x).text):d.scope)}${!d.noComp&&d.comp.length?"<h3>Uzgodnione komponenty</h3>"+li(d.comp):""}
+    <h3>Zakres</h3>${li(d.useme?d.scope.map(x=>USEME.cleanRefs(x).text):d.scope)}${d.comp.length?"<h3>Uzgodnione komponenty</h3>"+li(d.comp):""}
     <h3>Opis wykonanych prac</h3><p>${esc(v("uReportDesc")||M("opis wykonanych prac, sekcja 4"))}</p>
     <h3>Zrzuty przed wdrożeniem</h3>${img(SHOTS.before)}
     <h3>Zrzuty po wdrożeniu</h3>${img(SHOTS.after)}
@@ -1711,7 +1706,7 @@ async function sharePak(){
 // ---------- konto i synchronizacja (tylko na Cloudflare, gdzie działa /api; na GitHub Pages wszystko zostaje lokalne) ----------
 let SRV=null,CONFLICT=null,pushT=null,pushing=false,retryT=null;
 // wersja zapisu: serwer odrzuca zapisy starszych stron (426), żeby karta otwarta przed aktualizacją nie skasowała nowych pól
-const APP_VER=3;
+const APP_VER=4; // 4: pola z autocomplete="off" (karty sprzed tej wersji mogły zapisać pola przesunięte przez przeglądarkę)
 function newId(){return "c_"+crypto.randomUUID().replace(/-/g,"").slice(0,20);}
 async function apiCall(path,opt={}){
   const r=await fetch("api/"+path,{...opt,credentials:"same-origin",redirect:"manual",
@@ -1839,6 +1834,7 @@ function sameAsSnap(part,snap){
 async function srvInit(){
   if(location.hostname.endsWith("github.io")||location.protocol==="file:")return; // tam nie ma serwera
   let me;try{me=await apiCall("me");}catch(e){return;}
+  guardRestore();GUARD=null; // ostatnia kontrola przed danymi z serwera
   if(!me.ok||!me.body.email)return;
   SRV=me.body;
   $("srvBar").hidden=false;$("srvWho").textContent="Zalogowano: "+SRV.email+" ·";
@@ -2023,21 +2019,28 @@ let CO=null;
 const CO_FIELDS=[["cName","Pełna nazwa prawna"],["cNip","NIP"],["cRegon","REGON"],["cAddr","Adres przedsiębiorcy"]];
 const coNorm=s=>String(s||"").toUpperCase().replace(/[\s.,\-\/"„”]/g,"");
 let COM=null; // moduł analizy (company.js), ładowany przy pierwszym użyciu
-async function coRun(nipChoice){
+// manual: NIP albo numer KRS wpisany ręcznie (gdy strona go nie podaje); wtedy strona nie jest pobierana ponownie
+async function coRun(nipChoice,manual){
   const site=v("cSite").trim(),box=$("coRes"),btn=$("coBtn");
   const st=t=>{box.innerHTML='<div class="nipbox">'+esc(t)+'</div>';};
-  if(!site){st("Najpierw wpisz adres sklepu.");return;}
+  if(!site&&manual==null){st("Najpierw wpisz adres sklepu.");return;}
   btn.disabled=true;
   try{
     if(!COM)COM=await import("./company.js");
-    let pages=null,failed=[];
-    if(nipChoice&&CO&&CO.site===site){pages=CO.pages;failed=CO.failed;}
+    const own=manual!=null?COM.manualId(manual):null;
+    if(manual!=null&&!own){st("Wpisz NIP (10 cyfr) albo numer KRS (10 cyfr, zaczyna się od zer, np. 0000123456).");btn.disabled=false;return;}
+    let pages=null,failed=[],domain;
+    const cached=CO&&CO.site===site;
+    if((nipChoice||own)&&cached){pages=CO.pages;failed=CO.failed;domain=CO.domain;}
+    else if(own)pages=[];
     else{
       st("Pobieram stronę główną…");
       const get=async url=>{const r=await apiCall("company/page",{method:"POST",body:JSON.stringify({url})});
         if(!r.ok)return {error:r.body.message||"błąd "+r.status};return r.body;};
       const h=await get(site);
-      if(h.error)throw new Error("strona główna: "+h.error+(h.blocked?". Otwórz regulamin sklepu w przeglądarce, przepisz NIP sprzedawcy do pola NIP i kliknij „Pobierz dane po NIP”":""));
+      if(h.error){ // dalej sprawdzamy rejestr domen; numer można wpisać ręcznie
+        pages=[];failed.push({url:site,cat:"strona główna",error:h.error+(h.blocked?"; sklep blokuje automatyczne pobieranie, NIP przepisz z regulaminu otwartego w przeglądarce":"")});
+      }else{
       pages=[{url:h.url,cat:"strona główna",hits:COM.extractPage(h.html,h.url)}];
       const links=COM.discoverLinks(h.html,h.url);let done=0;
       const msg=()=>st("Przeszukuję regulamin, kontakt i politykę prywatności: "+done+" z "+links.length+"…");msg();
@@ -2047,13 +2050,20 @@ async function coRun(nipChoice){
         else if(!l.guess)failed.push({url:l.url,cat:l.cat,error:r.error});
       };
       for(let i=0;i<links.length;i+=4)await Promise.all(links.slice(i,i+4).map(one));
+      }
     }
+    if(domain===undefined&&site){st("Sprawdzam abonenta domeny w rejestrze domen .pl…");domain=await COM.domainOwner(site).catch(x=>({error:"rejestr domen: "+x.message}));}
     st("Sprawdzam w Białej liście VAT i KRS…");
     const ids=COM.pickIds(pages,nipChoice);
+    if(own&&own.krs)ids.krs=own.krs;
+    if(own&&own.nip)ids.nip=own.nip;
+    // strona nie podaje numeru, a NIP jest już wpisany w formularzu: sprawdzamy ten NIP
+    const formNip=!own&&!nipChoice&&!ids.nip&&!ids.krs?COM.manualId(v("cNip")):null;
+    if(formNip&&formNip.nip)ids.nip=formNip.nip;
     const r=await apiCall("company/registry",{method:"POST",body:JSON.stringify({nip:ids.nip,regon:ids.regon,krs:ids.krs})});
     if(!r.ok)throw new Error(r.body.message||"błąd "+r.status);
     const res=COM.resolve(pages,r.body,ids);res.errors=r.body.errors||[];
-    CO={site,pages,failed,res};coRender();
+    CO={site,pages,failed,res,domain};coRender();
   }catch(x){st("Nie udało się: "+x.message+". Wpisz dane ręcznie albo użyj „Pobierz dane po NIP”.");}
   btn.disabled=false;
 }
@@ -2088,17 +2098,38 @@ function coRender(){
   const list=(arr,cls)=>arr&&arr.length?`<ul class="${cls}">${arr.map(x=>"<li>"+esc(x)+"</li>").join("")}</ul>`:"";
   const failed=CO.failed.length?`<p class="hint">Nie udało się pobrać: ${CO.failed.map(x=>esc(x.cat+" ("+x.error+")")).join(", ")}.</p>`:"";
   const any=CO_FIELDS.some(([id])=>R.fields[id]);
+  // rejestr domen .pl: tylko podpowiedź (abonent domeny nie musi być sprzedawcą)
+  const D=CO.domain;let dom="";
+  if(D&&D.name){const same=R.fields.cName&&COM.sameName(D.name,R.fields.cName.value);
+    dom=`<div class="corow"><b>Abonent domeny ${esc(D.domain)}</b> <span class="hint">(rejestr domen .pl, NASK)</span>
+      <div class="coval">${esc(D.name)}${D.address?", "+esc(D.address):""} <button class="minibtn" data-copy="${esc(D.name)}">Kopiuj nazwę</button></div>
+      <div class="hint">${same?"Ta sama firma co w rejestrze.":"Właściciel domeny nie musi być sprzedawcą, dlatego te dane nie trafiają do formularza. Użyj nazwy, żeby znaleźć NIP albo numer KRS."}</div></div>`;}
+  else if(D&&D.hidden)dom=`<p class="hint">Rejestr domen nie pokazuje abonenta ${esc(D.domain)} (osoba prywatna albo dane ukryte).</p>`;
+  else if(D&&D.error)dom=`<p class="hint">${esc(D.error)}</p>`;
+  let find="";
+  if(!R.fields.cName){
+    const city=D&&D.address?D.address.split(" ").pop():"",host=(String(CO.site).match(/^(?:https?:\/\/)?(?:www\.)?([^\/?#]+)/i)||[])[1]||"";
+    const q=D&&D.name?`"${D.name}" ${city} NIP KRS`:host?host+" NIP sprzedawca":"";
+    find=`<div class="corow"><b>Znajdź NIP albo numer KRS</b>
+      <div class="hint">Rejestry firm da się zapytać tylko po numerze.${q?` <a href="https://www.google.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener">Szukaj w Google: ${esc(q)}</a> ·`:""}
+        <a href="https://wyszukiwarka-krs.ms.gov.pl/" target="_blank" rel="noopener">Wyszukiwarka KRS</a> (spółki, po nazwie) ·
+        <a href="https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/search.aspx" target="_blank" rel="noopener">CEIDG</a> (firmy jednoosobowe)</div>
+      <div class="acts"><input id="coNum" autocomplete="off" inputmode="numeric" placeholder="NIP albo numer KRS" style="max-width:220px"><button class="btn" id="coNumBtn">Sprawdź w rejestrach</button></div>
+      <p class="hint">Numer KRS (sp. z o.o., S.A. i inne spółki) zawsze daje pełne dane z KRS. Sam NIP działa, gdy firma jest w Białej liście VAT (zarejestrowani podatnicy VAT, także zwolnieni).</p></div>`;
+  }
   box.innerHTML=`<div class="nipbox">
-    <b>Dane firmy ze strony ${esc(CO.site)}</b> <span class="hint">(przeszukane strony: ${CO.pages.length})</span>
+    <b>${CO.site?"Dane firmy ze strony "+esc(CO.site):"Dane firmy z rejestru"}</b> <span class="hint">(przeszukane strony: ${CO.pages.length})</span>
     ${R.conflicts.length?`<div class="cobad"><b>Sprzeczności, sprawdź przed zatwierdzeniem (dlatego nic nie jest zaznaczone):</b>${list(R.conflicts,"")}</div>`:""}
     ${rows}
     ${inf.length?`<div class="corow">${inf.map(x=>"<div>"+x+"</div>").join("")}</div>`:""}
+    ${dom}${find}
     ${list(R.notes,"hint")}${list((R.errors||[]).map(x=>"Błąd rejestru: "+x),"cobad")}${failed}${ceidg}${others}
     <div class="acts">${any?'<button class="btn" id="coApply">Uzupełnij zaznaczone</button>':""}<button class="btn ghost" id="coClose">Zamknij</button></div>
     <p class="hint">Nazwy i adresy z rejestrów są zapisane wielkimi literami: popraw je, jeśli w umowie mają wyglądać inaczej. Adres ze strony sklepu (np. do zwrotów) nigdy nie trafia do formularza.</p></div>`;
   if($("coApply"))$("coApply").onclick=coApply;
   $("coClose").onclick=()=>{box.innerHTML="";};
   box.querySelectorAll("[data-nip]").forEach(b=>b.onclick=()=>coRun(b.dataset.nip));
+  if($("coNumBtn")){$("coNumBtn").onclick=()=>coRun(null,$("coNum").value);$("coNum").onkeydown=e=>{if(e.key==="Enter")coRun(null,$("coNum").value);};}
   box.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(b.dataset.copy));
 }
 function coApply(){
@@ -2119,7 +2150,10 @@ async function nipLookup(){
     const b=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(b.message||"błąd "+r.status);
     const s=b.result&&b.result.subject;
-    if(!s){box.innerHTML='<div class="nipbox">Tego NIP nie ma w wykazie podatników VAT. Małe firmy zwolnione z VAT często tam nie są: dane przepisz z CEIDG.</div>';return;}
+    if(!s){box.innerHTML=`<div class="nipbox">Tego NIP nie ma w wykazie podatników VAT (firmy zwolnione z VAT często tam nie są).
+      <p>Spółkę (sp. z o.o., S.A.) sprawdzisz po numerze KRS:</p>
+      <div class="acts"><input id="nipKrs" autocomplete="off" inputmode="numeric" placeholder="numer KRS, np. 0000123456" style="max-width:220px"><button class="btn" onclick="$('nipRes').innerHTML='';coRun(null,$('nipKrs').value)">Sprawdź w KRS</button></div>
+      <p class="hint">Numer KRS znajdziesz w <a href="https://wyszukiwarka-krs.ms.gov.pl/" target="_blank" rel="noopener">wyszukiwarce KRS</a> po nazwie firmy. Firmę jednoosobową sprawdź w <a href="https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/search.aspx" target="_blank" rel="noopener">CEIDG</a> i przepisz dane ręcznie.</p></div>`;return;}
     NIPHIT={name:s.name||"",addr:s.workingAddress||s.residenceAddress||"",regon:s.regon||""};
     box.innerHTML=`<div class="nipbox"><b>${esc(NIPHIT.name)}</b><br>${esc(NIPHIT.addr||"adres niepodany w wykazie")}<br>
       REGON: ${esc(NIPHIT.regon||"brak")} · status VAT: ${esc(s.statusVat||"?")}${s.krs?" · KRS "+esc(s.krs):""}
@@ -2186,6 +2220,16 @@ MODE=$("dMode").value;buildChk();
 FIELDS.forEach(el=>el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"?"change":"input",render));
 $("wBank").addEventListener("blur",()=>{const t=nrbNorm(v("wBank"));if(nrbOk(t)){$("wBank").value=nrbFmt(t);render();}});
 render();
+// Druga warstwa: przeglądarka potrafi po ponownym otwarciu karty sama wpisać zapamiętany stan formularza (po kolejności pól),
+// już po wczytaniu danych. Dopóki nic nie wpisano, pole różne od wczytanego wraca do wczytanej wartości, zanim cokolwiek się zapisze.
+let GUARD=FIELDS.map(el=>[el,el.type==="checkbox"?el.checked:el.value]),TOUCHED=false;
+["input","change"].forEach(t=>document.addEventListener(t,e=>{if(e.isTrusted)TOUCHED=true;},true));
+function guardRestore(){
+  if(!GUARD)return;const g=GUARD;if(TOUCHED){GUARD=null;return;}let n=0;
+  g.forEach(([el,want])=>{if((el.type==="checkbox"?el.checked:el.value)!==want){setField(el,want);n++;}});
+  if(n){console.warn("Przywrócono pola zmienione przez przeglądarkę: "+n);render();}
+}
+setTimeout(guardRestore,0);window.addEventListener("load",()=>setTimeout(guardRestore,0));
 srvInit();
 </script>
 </body>

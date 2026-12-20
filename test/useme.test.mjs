@@ -225,3 +225,14 @@ test("raport w Useme: zakres bez odwołań do Załącznika nr 1", () => {
   assert.doesNotMatch(t.text, /Załącznik/);
   assert.equal(t.suspect, false);
 });
+
+test("Useme bez komponentów: brak zaznaczonych komponentów niczego nie blokuje", () => {
+  const s = S(FULL(), { comp: COMP([]), scope: ["s1", "s3", "s4"].map(id => ({ id, on: true })) });
+  for (const a of ["offer", "opis", "contract"]) assert.deepEqual(fields(a, s), [], a);
+});
+
+test("opis do Useme bez sekcji komponentów, gdy comp = null", () => {
+  const r = U.describe({ shop: "Sklep", site: "https://sklep.test", plat: "Shoper", cards: "szablon", scope: ["Zakres A"], comp: null,
+    out: ["Poza A"], price: "1 zł", days: 10, access: "do GTM", guar: "", status: 48, fix: 14, license: "Licencja" });
+  assert.doesNotMatch(r.body, /komponent|\bK\d+\b/i);
+});
