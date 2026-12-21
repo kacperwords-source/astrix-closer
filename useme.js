@@ -159,6 +159,13 @@
     return { need, body: `${o.hello}\n\n${first.join(" ")}\n\n${o.sign}` };
   }
 
+  // CTA maila startowego: warunki i adres do rozliczenia w jednej odpowiedzi, bez osobnego maila. O dane pyta tylko, gdy ich brakuje.
+  function startCta(f) {
+    const need = dataNeeded(f), askMail = f.uDataInUseme !== true && !mailOk(f.cDocMail);
+    return "Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy" + (askMail ? " i daj znać, czy mogę użyć tego adresu e-mail do rozliczenia przez Useme." : " w odpowiedzi na tego maila.")
+      + (need.length ? ` Podeślij mi proszę również ${joinPl(need)}, żebym mógł przygotować umowę.` : "");
+  }
+
   // ---------- opis zlecenia do Useme ----------
   const bullets = a => a.map(x => "• " + x).join("\n");
   // Tytuł i opis zlecenia. Brakujące wartości przychodzą jako znaczniki ⟦…⟧ z formularza.
@@ -269,7 +276,7 @@
       }
     }
     if (G.has("docmail") && f.uDataInUseme !== true && !mailOk(f.cDocMail))
-      B("cDocMail", "E-mail do rozliczenia", "Klient nie potwierdził jeszcze adresu do rozliczenia przez Useme. Zapytaj mailem „Dane do rozliczenia”, a potem wpisz go, także gdy to ten sam adres.");
+      B("cDocMail", "E-mail do rozliczenia", "Klient nie potwierdził jeszcze adresu do rozliczenia przez Useme. Pyta o niego mail startowy. Gdy klient potwierdzi, kliknij „Klient potwierdził: ten sam co e-mail klienta” albo wpisz inny adres.");
     if (["offer", "access"].includes(action) && !chk.u_access && !guideFor(f.cPlat))
       W("cPlat", "Instrukcja dostępu", `Nie ma jeszcze sprawdzonej instrukcji dla platformy ${str(f.cPlat) || "(nie wpisano)"}. ${str(S.accessLink) ? "Mail „Nadanie dostępu” użyje linku z sekcji 0: sprawdź, czy dotyczy tej platformy." : "Mail „Nadanie dostępu” poprosi o konto bez podawania kroków."}${action === "offer" ? " Mail startowy zapowiada instrukcję, więc przygotuj ją, zanim klient zapłaci." : ""}`);
     if (G.has("hasAccess") && chk.u_access) W("chkList", "Dostęp", "Dostęp jest już oznaczony jako otrzymany, ten mail nie jest potrzebny.");
@@ -316,5 +323,5 @@
   }
 
   root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
-    licenseMissing, licenseText, ACCESS, GUIDES, guideFor, accessText, accessMessage, startOf, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
+    licenseMissing, licenseText, ACCESS, GUIDES, guideFor, accessText, accessMessage, startOf, dataNeeded, askMessage, startCta, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);

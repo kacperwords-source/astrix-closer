@@ -33,8 +33,7 @@ test("nigdzie nie ma GTM poza usuwaniem go ze starych zapisów", () => {
 });
 
 test("mail startowy Useme: jedno CTA z potwierdzeniem warunków", () => {
-  assert.ok(html.includes("Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy w odpowiedzi na tego maila. "));
-  assert.ok(html.includes("w odpowiedzi na tego maila. Przygotuję wtedy zlecenie w Useme."));
+  assert.match(html, /const cta=USEME\.startCta\(fv\(\)\);/);
   assert.doesNotMatch(html, /Po otrzymaniu dostępu zakładam|Brakujące dane/);
   // zlecenie, potem płatność, potem dostęp, potem prace; „Realizacja w toku” pilnowana jak mail o starcie
   const at = k => html.indexOf('["' + k + '"');

@@ -245,6 +245,14 @@ test("opis do Useme bez sekcji komponentów, gdy comp = null", () => {
   assert.doesNotMatch(r.body, /komponent|\bK\d+\b/i);
 });
 
+test("CTA maila startowego: warunki i adres w jednym zdaniu, o NIP tylko gdy go brakuje", () => {
+  const f = { cNip: "1234563218", cMail: "klient@b-test.pl" };
+  assert.equal(U.startCta(f), "Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy i daj znać, czy mogę użyć tego adresu e-mail do rozliczenia przez Useme.");
+  assert.equal(U.startCta({ ...f, cDocMail: "a@b-test.pl" }), "Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy w odpowiedzi na tego maila.");
+  assert.match(U.startCta({ cKind: "firma_pl" }), /przez Useme\. Podeślij mi proszę również NIP firmy, żebym mógł przygotować umowę\.$/);
+  assert.doesNotMatch(U.startCta({ uDataInUseme: true }), /adresu|NIP/);
+  assert.doesNotMatch(U.startCta({}), /dostęp|instrukcj|[\u2013\u2014]/);
+});
 test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez wymyślonych kroków", () => {
   const o = { days: 10, plat: " shoper ", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
   const b = U.accessMessage(o);

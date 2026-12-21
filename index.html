@@ -345,7 +345,7 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
       <div class="ou"><label>E-mail do rozliczenia przez Useme</label>
         <input name="cDocMail" autocomplete="off" class="f cl" id="cDocMail" type="email" placeholder="puste, dopóki klient nie potwierdzi">
         <button class="minibtn" onclick="sameMail()">Klient potwierdził: ten sam co e-mail klienta</button>
-        <p class="hint">Do formularza Useme. Puste = mail „Dane do rozliczenia” zapyta, czy e-mail klienta jest właściwy. Rozmowa i szkice w Gmailu zostają na e-mailu klienta powyżej.</p></div>
+        <p class="hint">Do formularza Useme. Puste = mail startowy zapyta, czy można użyć e-maila klienta. „Dane do rozliczenia” wysyłasz tylko, gdy klient nie odpowie na to pytanie albo czegoś nie poda. Rozmowa i szkice w Gmailu zostają na e-mailu klienta powyżej.</p></div>
       <div class="row">
         <div class="od"><label>Miejscowość zawarcia umowy (opcjonalnie)</label><input name="cPlace" autocomplete="off" class="f cl" id="cPlace" placeholder="puste = pomijana"></div>
         <div><label>Platforma</label><input name="cPlat" autocomplete="off" class="f cl" id="cPlat" value="Shoper" list="plats"></div>
@@ -978,8 +978,8 @@ function T_mail1(d){
     if(!ST.chk.u_access)steps.push("Gdy płatność będzie zabezpieczona, wyślę Ci krótką instrukcję nadania mi dostępu do panelu sklepu.");
     const gu=[];if(d.guarOn)gu.push(d.guarTxt);
     gu.push(`Informacja o postępach prac co ${d.g.status} godzin.`,`${d.g.fix} dni poprawek od publikacji w cenie, w ramach uzgodnionego zakresu.`);
-    // jedno CTA: potwierdzenie warunków. Dostęp dopiero po zabezpieczeniu płatności (mail „Nadanie dostępu”)
-    const cta="Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy w odpowiedzi na tego maila. Przygotuję wtedy zlecenie w Useme.";
+    // jedno CTA: potwierdzenie warunków i adresu do Useme. Dostęp dopiero po zabezpieczeniu płatności (mail „Nadanie dostępu”)
+    const cta=USEME.startCta(fv());
     const bodyU=`${d.hello}
 
 Cieszę się, że zaczynamy działać. Poniżej znajdziesz podsumowanie naszych ustaleń.
