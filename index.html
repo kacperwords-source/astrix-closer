@@ -262,8 +262,11 @@
       <label>Twój e-mail do konta w panelu sklepu klienta</label>
       <input name="sInvite" autocomplete="off" class="f" id="sInvite" type="email" placeholder="e-mail, na który klienci nadają dostęp">
       <p class="hint">Niezależny od skrzynki, z której piszesz do klienta. Trafia do próśb o dostęp. Puste = w treści pole do uzupełnienia, nic nie jest zgadywane.</p>
-      <label>Link do instrukcji nadania dostępu (opcjonalnie, tylko sprawdzona instrukcja)</label>
-      <input name="sAccessLink" autocomplete="off" class="f" id="sAccessLink" placeholder="puste = dla Shopera gotowe kroki w mailu „Brakujące dane”">
+      <label>Twój login do paneli sklepów klientów</label>
+      <input name="sLogin" autocomplete="off" class="f" id="sLogin" value="astrixweb">
+      <p class="hint">Sam login, nigdy hasło. Trafia do instrukcji dla klienta.</p>
+      <label>Link do instrukcji dla platformy bez gotowej instrukcji (opcjonalnie)</label>
+      <input name="sAccessLink" autocomplete="off" class="f" id="sAccessLink" placeholder="Shoper ma już gotową instrukcję w apce">
       <div class="od"><label>Stopka podatkowa dokumentów rozliczeniowych</label>
       <textarea name="sTaxFooter" autocomplete="off" class="f" id="sTaxFooter" style="min-height:70px" placeholder="Puste do czasu konsultacji z księgową. Wpisz tu dokładnie tę treść, którą zatwierdzi."></textarea></div>
 
@@ -340,12 +343,14 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
       </div>
       <div id="coRes"></div>
       <div class="ou"><label>E-mail do rozliczenia przez Useme</label>
-        <input name="cDocMail" autocomplete="off" class="f cl" id="cDocMail" type="email" placeholder="wpisz, gdy klient go poda (także gdy ten sam)">
-        <p class="hint">Do formularza Useme. Puste = mail „Brakujące dane” o niego poprosi. Rozmowa i szkice w Gmailu zostają na e-mailu klienta powyżej.</p></div>
+        <input name="cDocMail" autocomplete="off" class="f cl" id="cDocMail" type="email" placeholder="puste, dopóki klient nie potwierdzi">
+        <button class="minibtn" onclick="sameMail()">Klient potwierdził: ten sam co e-mail klienta</button>
+        <p class="hint">Do formularza Useme. Puste = mail „Brakujące dane” zapyta, czy e-mail klienta jest właściwy. Rozmowa i szkice w Gmailu zostają na e-mailu klienta powyżej.</p></div>
       <div class="row">
         <div class="od"><label>Miejscowość zawarcia umowy (opcjonalnie)</label><input name="cPlace" autocomplete="off" class="f cl" id="cPlace" placeholder="puste = pomijana"></div>
         <div><label>Platforma</label><input name="cPlat" autocomplete="off" class="f cl" id="cPlat" value="Shoper" list="plats"></div>
       </div>
+      <p class="hint ou" id="guideInfo"></p>
       <datalist id="plats"><option>Shoper</option><option>Shopify</option><option>PrestaShop</option><option>WooCommerce</option><option>IdoSell</option></datalist>
       <div class="od"><label>Klient ma Google Analytics 4?</label>
         <select name="cGa4" autocomplete="off" class="f cl" id="cGa4"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
@@ -1021,7 +1026,7 @@ function T_mStart(d){
   // Useme: termin biegnie od informacji o zabezpieczeniu; brak dostępu nie przesuwa startu
   const first=!d.useme?"Mam już wszystkie niezbędne dostępy, a zaliczka została zaksięgowana. Rozpoczynam pracę nad Twoim sklepem."
     :ST.chk.u_access?"Useme potwierdziło zabezpieczenie płatności, a dostęp już mam. Rozpoczynam pracę nad Twoim sklepem."
-    :`Useme potwierdziło zabezpieczenie płatności, więc rozpoczynam pracę nad Twoim sklepem.\n\n${USEME.accessText({plat:d.plat,invite:d.invite,accessLink:d.accessLink,name:v("wName"),word:"jeszcze"})}`;
+    :`Useme potwierdziło zabezpieczenie płatności, więc rozpoczynam pracę nad Twoim sklepem.\n\n${USEME.accessText({plat:d.plat,invite:d.invite,accessLink:d.accessLink,name:v("wName"),login:v("sLogin"),word:"jeszcze"})}`;
   const body=`${d.hello}
 
 ${first}
@@ -1101,8 +1106,13 @@ ${d.bye}`;
 
 // ---------- Useme: maile pomocnicze i opis zlecenia ----------
 // tylko brakujące dane i dostęp; nie powtarza próśb o dane już otrzymane ani wpisane przez klienta w Useme
+function sameMail(){if(!v("cMail")){goField("cMail");return;}setField($("cDocMail"),v("cMail"));$("cDocMail").dispatchEvent(new Event("input",{bubbles:true}));}
+// stan biblioteki instrukcji dla wpisanej platformy (USEME.GUIDES)
+function guideInfo(){const g=USEME.guideFor(v("cPlat"));
+  $("guideInfo").innerHTML=g?`Instrukcja dostępu: ${esc(g.name)}, sprawdzona z dokumentacją ${esc(g.checked)}${g.panelTested?"":", nietestowana w prawdziwym panelu"}. <a style="color:inherit" href="${esc(g.url)}" target="_blank" rel="noopener">Źródło</a>`
+    :`<b>Brak sprawdzonej instrukcji dostępu dla: ${esc(v("cPlat")||"(nie wpisano platformy)")}.</b> Mail poprosi o konto bez podawania kroków.`;}
 function T_mAsk(d){
-  const r=USEME.askMessage({f:fv(),hasAccess:!!ST.chk.u_access,invite:d.invite,accessLink:d.accessLink,plat:d.plat,name:v("wName"),hello:d.hello,sign:d.bye});
+  const r=USEME.askMessage({f:fv(),hasAccess:!!ST.chk.u_access,invite:d.invite,accessLink:d.accessLink,plat:d.plat,name:v("wName"),login:v("sLogin"),hello:d.hello,sign:d.bye});
   return mailOut(d,subj(d,`${d.brand} - dane do zlecenia`),r.body);
 }
 // propozycja rozliczenia, gdy klient zaakceptował ofertę bez ustalenia Useme
@@ -1401,7 +1411,7 @@ const ACT_TEXT={ask:"mAsk",prop:"mProp",offer:"mail1",opis:"useme",contract:"use
 function ostate(d){
   const texts={};Object.entries(ACT_TEXT).forEach(([a,k])=>{if(CUR[k])texts[a]=CUR[k].text;});
   const notes=QDEF.flatMap(([k])=>[v("q_"+k+"_txt"),v("q_"+k+"_src")]).concat([v("xTerm"),v("xGuar"),v("xDel"),v("kLicRef"),v("uAgreeRef")]);
-  return {mode:d.useme?"useme":"direct",test:d.test,f:fv(),chk:ST.chk,scope:itemState("scope"),comp:itemState("comp"),
+  return {accessLink:d.accessLink,mode:d.useme?"useme":"direct",test:d.test,f:fv(),chk:ST.chk,scope:itemState("scope"),comp:itemState("comp"),
     price:d.price,deadline:d.deadline,flags:CUR.useme?CUR.useme.flags:[],texts,notes};
 }
 function obst(k,d){return d.useme?USEME.obstacles(ACTMAP[k]||k,ostate(d)):[];}
@@ -1449,7 +1459,7 @@ function contractHtml(d){const L=obst("contract",d),nb=L.filter(x=>x.lvl==="bloc
 function render(){
   const d=data();
   // tryb rozliczenia: klasa na body ukrywa elementy drugiego trybu; ukryta aktywna zakładka wraca do maila startowego
-  MODE=$("dMode").value;document.body.classList.toggle("m-useme",d.useme);
+  MODE=$("dMode").value;document.body.classList.toggle("m-useme",d.useme);guideInfo();
   const act=document.querySelector(".tab.active");if(act&&act.offsetParent===null)setTab("mail1");
   $("calcU").innerHTML=d.price?`Netto: <b>${money(d.price.net)}</b> &nbsp;·&nbsp; VAT ${d.price.rate}%: <b>${money(d.price.vat)}</b> &nbsp;·&nbsp; Brutto: <b>${money(d.price.gross)}</b>`
     +(d.usemeGross!=null&&d.usemeGross!==d.price.gross?` <span style="color:var(--danger)">· Useme pokazuje ${money(d.usemeGross)} brutto: wyjaśnij różnicę</span>`:"")

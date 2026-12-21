@@ -106,18 +106,31 @@
 
   // ---------- dostęp i dane do rozliczenia ----------
   const ACCESS = "do panelu sklepu";
-  // Prośba o dostęp. Shoper nie wysyła zaproszeń: właściciel sam zakłada konto (Ustawienia > Ogólne > Administratorzy sklepu).
-  // Hasła klient nie przesyła: konto jest na mój e-mail, więc ustawiam własne przez „Nie pamiętam hasła”.
+  // Biblioteka instrukcji: tylko kroki sprawdzone z oficjalną pomocą platformy i zatwierdzone przez właściciela apki.
+  // Nowa platforma = nowy wpis z adresem źródła i datą sprawdzenia. Bez wpisu apka ostrzega, a mail nie podaje żadnych kroków.
+  const GUIDES = {
+    shoper: {
+      name: "Shoper", checked: "21.12.2026", panelTested: false,
+      url: "https://www.shoper.pl/learn/artykul/jak-dodac-konto-administratora-sklepu",
+      steps: o => `1. Zaloguj się do panelu administracyjnego sklepu.
+2. Przejdź do Ustawienia → Ogólne → Administratorzy sklepu.
+3. Kliknij „Dodaj administratora”.
+4. Uzupełnij dane:
+   • Imię i nazwisko: ${o.name || M("Twoje imię i nazwisko, sekcja 1")}
+   • Login: ${o.login || M("Twój login do paneli, sekcja 0")}
+   • E-mail: ${o.invite || M("Twój e-mail do konta w panelu, sekcja 0")}
+   • Rola: web developer / grafik
+5. Wybierz grupę z uprawnieniami potrzebnymi do edycji wyglądu sklepu, ustaw silne hasło i zapisz konto.
+6. Daj mi znać, gdy konto będzie gotowe. Ustalimy bezpieczny sposób przekazania danych logowania.`,
+    },
+  };
+  const guideFor = plat => { const k = str(plat).toLowerCase(); return Object.prototype.hasOwnProperty.call(GUIDES, k) ? GUIDES[k] : null; };
+  // Prośba o osobne konto. word: "również" albo "jeszcze", zależnie od reszty maila.
   function accessText(o) {
-    const mail = o.invite || M("adres do zaproszenia"), lead = `Do wdrożenia potrzebuję${o.word ? " " + o.word : ""} osobnego dostępu ${ACCESS}.`;
-    if (o.accessLink) return `${lead} Konto załóż proszę na adres ${mail}. Instrukcja: ${o.accessLink} Nie wysyłaj mi swojego hasła.`;
-    if (!/^shoper$/i.test(str(o.plat))) return `${lead} Zaproszenie wyślij na adres ${mail}. Jeśli chcesz, podeślę krótką instrukcję. Nie wysyłaj mi swojego hasła.`;
-    return `${lead} Tak go nadasz w Shoperze:
-
-1. W panelu sklepu wejdź w Ustawienia > Ogólne > Administratorzy sklepu i kliknij „Dodaj administratora”.
-2. Wpisz moje dane: ${o.name || M("Twoje imię i nazwisko, sekcja 1")}, e-mail ${mail}. Login może być dowolny.
-3. Wybierz grupę administratorów z dostępem do wyglądu sklepu i produktów, ustaw dowolne silne hasło i zapisz.
-4. Odpisz mi, jaki to login. Hasła nie wysyłaj, ustawię własne przez „Nie pamiętam hasła”.`;
+    const lead = `Potrzebuję${o.word ? " " + o.word : ""} dostępu ${ACCESS}.`, g = guideFor(o.plat);
+    if (g) return `${lead} Tutaj znajdziesz instrukcję utworzenia dla mnie osobnego konta:\n\n${g.steps(o)}\n\nOficjalna instrukcja ze zrzutami ekranu:\n${g.url}`;
+    const mail = o.invite || M("Twój e-mail do konta w panelu, sekcja 0");
+    return `${lead} Utwórz proszę dla mnie osobne konto na adres ${mail}.${o.accessLink ? " Tutaj znajdziesz instrukcję:\n" + o.accessLink + "\n\n" : " "}Nie wysyłaj mi swojego loginu ani hasła.`;
   }
   // Dane, o które trzeba jeszcze poprosić. Brak NIP nie przesądza o statusie klienta; dane wpisane wprost w Useme nie są wymagane ponownie.
   function dataNeeded(f) {
@@ -127,18 +140,19 @@
     // osoba prywatna: pola wymagane w formularzu Useme (numer mieszkania i telefon są opcjonalne)
     else if (kind === "osoba") { if (!str(f.cName)) need.push("imię i nazwisko"); if (!str(f.cCountry)) need.push("kraj zamieszkania"); if (!str(f.cAddr)) need.push("adres (ulica, numer domu, kod pocztowy, miejscowość)"); }
     else if (kind === "firma_zagr") { if (!str(f.cName)) need.push("pełną nazwę firmy"); if (!str(f.cCountry)) need.push("kraj siedziby"); if (!str(f.cAddr)) need.push("adres firmy"); if (!str(f.cNip)) need.push("numer identyfikacji podatkowej (np. VAT UE)"); }
-    if (!mailOk(f.cDocMail)) need.push("adres e-mail do rozliczenia przez Useme");
     return need;
   }
   const joinPl = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " i " + a[a.length - 1];
   // Krótka prośba do istniejącego wątku: tylko to, czego brakuje.
   function askMessage(o) {
-    const need = dataNeeded(o.f), access = !o.hasAccess;
-    const parts = [];
-    if (need.length) parts.push(`Podeślij proszę ${joinPl(need)}.`);
-    if (access) {
-      parts.push(accessText({ ...o, word: need.length ? "też" : "" }));
-    }
+    const need = dataNeeded(o.f), access = !o.hasAccess, parts = [];
+    // Adres do rozliczenia: pytanie o potwierdzenie tego, z którego klient pisze, zamiast prośby o kolejny.
+    const askMail = o.f.uDataInUseme !== true && !mailOk(o.f.cDocMail);
+    const first = [];
+    if (askMail) first.push(`Czy adres ${mailOk(o.f.cMail) ? str(o.f.cMail) : M("e-mail klienta, sekcja 2")} jest właściwym adresem do rozliczenia przez Useme?`);
+    if (need.length) first.push(`Podeślij proszę ${askMail ? "również " : ""}${joinPl(need)}.`);
+    if (first.length) parts.push(first.join(" "));
+    if (access) parts.push(accessText({ ...o, word: first.length ? "również" : "" }));
     if (!parts.length) parts.push(M("nic nie brakuje, ta wiadomość nie jest potrzebna"));
     return { need, access, body: `${o.hello}\n\n${parts.join("\n\n")}\n\n${o.sign}` };
   }
@@ -252,7 +266,9 @@
       }
     }
     if (G.has("docmail") && f.uDataInUseme !== true && !mailOk(f.cDocMail))
-      B("cDocMail", "E-mail do rozliczenia", "Klient nie podał adresu e-mail do rozliczenia przez Useme. Wpisz go, także gdy to ten sam adres.");
+      B("cDocMail", "E-mail do rozliczenia", "Klient nie potwierdził jeszcze adresu do rozliczenia przez Useme. Zapytaj mailem „Brakujące dane”, a potem wpisz go, także gdy to ten sam adres.");
+    if (["offer", "ask", "start"].includes(action) && !chk.u_access && !guideFor(f.cPlat))
+      W("cPlat", "Instrukcja dostępu", `Nie ma jeszcze sprawdzonej instrukcji dla platformy ${str(f.cPlat) || "(nie wpisano)"}. ${str(S.accessLink) ? "Mail „Brakujące dane” użyje linku z sekcji 0: sprawdź, czy dotyczy tej platformy." : "Mail poprosi o konto bez podawania kroków."}${action === "offer" ? " Mail startowy obiecuje instrukcję, więc przygotuj ją, zanim klient odpisze." : ""}`);
     if (G.has("access") && !chk.u_access) B("chkList", "Dostęp", "Najpierw dostęp, potem ręczne założenie zlecenia w Useme (etap „Dostęp otrzymany i sprawdzony”).");
     if (G.has("termForm")) {
       if (f.uTermMatch === "diff") B("uTermMatch", "Termin w Useme", "Termin w formularzu Useme nie zgadza się z ofertą. Popraw formularz przed finalizacją.");
@@ -295,5 +311,5 @@
   }
 
   root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
-    licenseMissing, licenseText, ACCESS, accessText, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
+    licenseMissing, licenseText, ACCESS, GUIDES, guideFor, accessText, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);

@@ -165,19 +165,20 @@ test("przeszkody bez powtórzeń i z polem do poprawy", () => {
   for (const x of L) { assert.ok(["block", "warn"].includes(x.lvl)); assert.equal(typeof x.field, "string"); assert.ok(x.label && x.why); }
 });
 
-test("prośba o brakujące dane: przykład dla polskiej firmy, bez powtarzania otrzymanych danych", () => {
-  const o = { f: { cKind: "firma_pl" }, hasAccess: false, invite: "kacper@astrix-test.pl", hello: "Hej,", sign: "Kacper" };
-  assert.equal(U.askMessage(o).body, "Hej,\n\nPodeślij proszę NIP firmy i adres e-mail do rozliczenia przez Useme.\n\nDo wdrożenia potrzebuję też osobnego dostępu do panelu sklepu. Zaproszenie wyślij na adres kacper@astrix-test.pl. Jeśli chcesz, podeślę krótką instrukcję. Nie wysyłaj mi swojego hasła.\n\nKacper");
-  const got = U.askMessage({ ...o, f: { ...o.f, cNip: "1234563218", cDocMail: "a@b-test.pl" } }).body;
-  assert.doesNotMatch(got, /NIP|e-mail do rozliczenia|też/);
-  const prv = U.askMessage({ ...o, f: { cKind: "osoba" } }).body;
+test("prośba o brakujące dane: potwierdzenie adresu zamiast prośby o nowy, bez pytań o znane dane", () => {
+  const o = { f: { cKind: "firma_pl", cNip: "1234563218", cMail: "klient@b-test.pl" }, hasAccess: true, hello: "Hej,", sign: "Pozdrawiam\nJan" };
+  assert.equal(U.askMessage(o).body, "Hej,\n\nCzy adres klient@b-test.pl jest właściwym adresem do rozliczenia przez Useme?\n\nPozdrawiam\nJan");
+  assert.match(U.askMessage({ ...o, f: { ...o.f, cNip: "" } }).body, /przez Useme\? Podeślij proszę również NIP firmy\./);
+  assert.match(U.askMessage({ ...o, f: { cNip: "1234563218" } }).body, /⟦e-mail klienta/);
+  const got = U.askMessage({ ...o, hasAccess: false, plat: "Shoper", f: { ...o.f, cDocMail: "a@b-test.pl" } }).body;
+  assert.doesNotMatch(got, /NIP|Czy adres|również/);
+  const prv = U.askMessage({ ...o, f: { cKind: "osoba", cMail: "klient@b-test.pl" } }).body;
   assert.doesNotMatch(prv, /NIP/);
-  assert.match(prv, /Podeślij proszę imię i nazwisko, kraj zamieszkania, adres \(ulica, numer domu, kod pocztowy, miejscowość\) i adres e-mail do rozliczenia przez Useme\./);
-  assert.doesNotMatch(U.askMessage({ ...o, f: { cKind: "osoba", cName: "Anna Fikcyjna", cCountry: "Polska", cAddr: "ul. Fikcyjna 1, 00-001 Warszawa" } }).body, /imię|kraj|ulica/);
+  assert.match(prv, /Podeślij proszę również imię i nazwisko, kraj zamieszkania i adres \(ulica, numer domu, kod pocztowy, miejscowość\)\./);
   assert.match(U.askMessage({ ...o, f: {} }).body, /albo informację, że zamawiasz jako osoba prywatna/);
-  assert.match(U.askMessage({ ...o, hasAccess: true, f: { cKind: "firma_pl", cNip: "1234563218", cDocMail: "a@b-test.pl" } }).body, /⟦nic nie brakuje/);
-  assert.equal(U.askMessage({ ...o, f: { uDataInUseme: true } }).need.length, 0);
-  assert.doesNotMatch(U.askMessage(o).body + U.licenseText({ kLicVar: "std15" }) + U.guaranteeText(FULL()), /[\u2013\u2014]/);
+  assert.match(U.askMessage({ ...o, f: { ...o.f, cDocMail: "a@b-test.pl" } }).body, /⟦nic nie brakuje/);
+  assert.match(U.askMessage({ ...o, f: { uDataInUseme: true } }).body, /⟦nic nie brakuje/);
+  assert.doesNotMatch(U.licenseText({ kLicVar: "std15" }) + U.guaranteeText(FULL()), /[\u2013\u2014]/);
 });
 
 test("kwoty: ponowne otwarcie (ta sama kwota i podstawa) daje te same liczby, mail i opis używają tej samej ceny", () => {
@@ -235,16 +236,25 @@ test("opis do Useme bez sekcji komponentów, gdy comp = null", () => {
   assert.doesNotMatch(r.body, /komponent|\bK\d+\b/i);
 });
 
-test("dostęp w Shoperze: kroki zakładania konta, bez zaproszenia i bez przesyłania hasła", () => {
-  const o = { f: { uDataInUseme: true }, hasAccess: false, plat: "Shoper", name: "Jan Testowy", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
+test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez wymyślonych kroków", () => {
+  const o = { f: { cKind: "firma_pl", cNip: "1234563218", cMail: "klient@b-test.pl" }, hasAccess: false, plat: " shoper ", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
   const b = U.askMessage(o).body;
-  assert.match(b, /1\. .*Ustawienia > Ogólne > Administratorzy sklepu/);
-  assert.match(b, /Jan Testowy, e-mail jan@astrix-test\.pl/);
-  assert.match(b, /Hasła nie wysyłaj/);
-  assert.doesNotMatch(b, /[Zz]aproszenie|⟦|[\u2013\u2014]|Jeśli chcesz/);
-  assert.match(U.askMessage({ ...o, plat: "Shopify" }).body, /Zaproszenie wyślij na adres jan@astrix-test\.pl/);
-  const l = U.askMessage({ ...o, accessLink: "https://instrukcja-test.pl/x" }).body;
-  assert.match(l, /Instrukcja: https:\/\/instrukcja-test\.pl\/x /);
-  assert.doesNotMatch(l, /Administratorzy sklepu/);
-  assert.match(U.askMessage({ ...o, hasAccess: true, f: {} }).body, /^(?!.*Administratorzy)/s);
+  assert.match(b, /Potrzebuję również dostępu do panelu sklepu\. Tutaj znajdziesz instrukcję utworzenia dla mnie osobnego konta:\n\n1\. /);
+  assert.match(b, /Ustawienia → Ogólne → Administratorzy sklepu/);
+  assert.match(b, /Imię i nazwisko: Jan Testowy\n.*Login: login-test\n.*E-mail: jan@astrix-test\.pl\n.*Rola: web developer \/ grafik/);
+  assert.match(b, /jak-dodac-konto-administratora-sklepu\n\nPozdrawiam/);
+  assert.doesNotMatch(b, /utm_|[Zz]aproszeni|⟦|[\u2013\u2014]/);
+  for (const plat of ["Shopify", "", "constructor"]) {
+    const x = U.askMessage({ ...o, plat }).body;
+    assert.match(x, /Utwórz proszę dla mnie osobne konto na adres jan@astrix-test\.pl\. Nie wysyłaj mi swojego loginu ani hasła\./);
+    assert.doesNotMatch(x, /\n1\. |Ustawienia/);
+  }
+  assert.match(U.askMessage({ ...o, plat: "Shopify", accessLink: "https://instrukcja-test.pl/x" }).body, /instrukcję:\nhttps:\/\/instrukcja-test\.pl\/x\n/);
+  assert.match(U.askMessage({ ...o, login: "", name: "" }).body, /⟦Twoje imię i nazwisko.*⟧[\s\S]*⟦Twój login/);
+  const w = (plat, chk = {}) => U.obstacles("ask", { mode: "useme", f: { cPlat: plat }, chk, texts: { ask: "x" } }).filter(x => x.label === "Instrukcja dostępu");
+  assert.equal(w("Shoper").length, 0);
+  assert.equal(w("Shopify").length, 1);
+  assert.equal(w("Shopify")[0].lvl, "warn");
+  assert.equal(w("Shopify", { u_access: "t" }).length, 0);
+  for (const g of Object.values(U.GUIDES)) { assert.match(g.url, /^https:\/\/[^?]+$/); assert.match(g.checked, /^\d{2}\.\d{2}\.\d{4}$/); }
 });
