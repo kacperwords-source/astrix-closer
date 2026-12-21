@@ -259,12 +259,11 @@
         <option value="qes">Kopia w załączniku, link do podpisu elektronicznego osobno</option>
         <option value="attach">Umowa w załączniku, do podpisu</option>
       </select></div>
-      <label class="inl"><input name="sGtm" autocomplete="off" type="checkbox" class="f" id="sGtm" checked> Komponenty wdrażam przez Google Tag Manager</label>
-      <label>Adres do zaproszeń (GTM, panel sklepu)</label>
-      <input name="sInvite" autocomplete="off" class="f" id="sInvite" type="email" placeholder="konto Google, na które klienci nadają dostęp">
+      <label>Adres do zaproszeń do panelu sklepu</label>
+      <input name="sInvite" autocomplete="off" class="f" id="sInvite" type="email" placeholder="e-mail, na który klienci nadają dostęp">
       <p class="hint">Niezależny od skrzynki, z której piszesz do klienta. Trafia do próśb o dostęp. Puste = w treści pole do uzupełnienia, nic nie jest zgadywane.</p>
       <label>Link do instrukcji nadania dostępu (opcjonalnie, tylko sprawdzona instrukcja)</label>
-      <input name="sAccessLink" autocomplete="off" class="f" id="sAccessLink" placeholder="puste = w mailu zdanie „podeślę Ci krótką instrukcję”">
+      <input name="sAccessLink" autocomplete="off" class="f" id="sAccessLink" placeholder="trafia do maila „Brakujące dane” po potwierdzeniu warunków">
       <div class="od"><label>Stopka podatkowa dokumentów rozliczeniowych</label>
       <textarea name="sTaxFooter" autocomplete="off" class="f" id="sTaxFooter" style="min-height:70px" placeholder="Puste do czasu konsultacji z księgową. Wpisz tu dokładnie tę treść, którą zatwierdzi."></textarea></div>
 
@@ -348,12 +347,8 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         <div><label>Platforma</label><input name="cPlat" autocomplete="off" class="f cl" id="cPlat" value="Shoper" list="plats"></div>
       </div>
       <datalist id="plats"><option>Shoper</option><option>Shopify</option><option>PrestaShop</option><option>WooCommerce</option><option>IdoSell</option></datalist>
-      <div class="row">
-        <div><label>Klient ma Google Analytics 4?</label>
-          <select name="cGa4" autocomplete="off" class="f cl" id="cGa4"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
-        <div><label>Klient ma Google Tag Manager?</label>
-          <select name="cGtm" autocomplete="off" class="f cl" id="cGtm"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
-      </div>
+      <div class="od"><label>Klient ma Google Analytics 4?</label>
+        <select name="cGa4" autocomplete="off" class="f cl" id="cGa4"><option value="nw">Nie wiem</option><option value="tak">Tak</option><option value="nie">Nie</option></select></div>
     </div>
   </details>
 
@@ -393,12 +388,8 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         <input name="uCards" autocomplete="off" class="f cl" id="uCards" placeholder="np. szablon karty produktu dla wszystkich produktów sklepu">
         <label class="inl"><input name="uGuarOn" autocomplete="off" type="checkbox" class="f cl" id="uGuarOn" checked> Gwarancja terminowości w ofercie (kwota za dzień opóźnienia z mojej winy)</label>
         <p class="hint">Rekompensaty nic nie rozlicza automatycznie, a Useme nie zwraca jej samo. Warunki gwarancji zapisujesz niżej, w „Warunkach tego zlecenia”.</p>
-        <h4>Wdrożenie i dostęp</h4>
-        <div class="row">
-          <div><label>Metoda wdrożenia</label><select name="cImpl" autocomplete="off" class="f cl" id="cImpl"><option value="">nie ustalono</option><option value="gtm">Google Tag Manager</option><option value="panel">panel sklepu</option><option value="both">GTM i panel sklepu</option></select></div>
-          <div><label>Inny adres do zaproszenia tylko w tym zleceniu (opcjonalnie)</label><input name="uInvite" autocomplete="off" class="f cl" id="uInvite" type="email" placeholder="puste = adres z ustawień (sekcja 0)"></div>
-        </div>
-        <p class="hint">Gdy wystarcza GTM, nie proszę o panel sklepu. Adres do zaproszenia przy GTM musi być kontem Google.</p>
+        <h4>Dostęp do panelu sklepu</h4>
+        <label>Inny adres do zaproszenia tylko w tym zleceniu (opcjonalnie)</label><input name="uInvite" autocomplete="off" class="f cl" id="uInvite" type="email" placeholder="puste = adres z ustawień (sekcja 0)">
       </div>
 
       <label>Krótki zakres do maila (jedno zdanie)</label>
@@ -529,7 +520,7 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         <label>Opis wykonanych prac (do raportu)</label>
         <textarea name="uReportDesc" autocomplete="off" class="f cl" id="uReportDesc" style="min-height:60px" placeholder="co wdrożono, gdzie to widać"></textarea>
         <label>Pliki wynikowe i kod do przekazania w Useme (każda linia = jeden plik)</label>
-        <textarea name="uFiles" autocomplete="off" class="f cl" id="uFiles" style="min-height:50px" placeholder="np. eksport kontenera GTM (JSON), pliki CSS i JS komponentów"></textarea>
+        <textarea name="uFiles" autocomplete="off" class="f cl" id="uFiles" style="min-height:50px" placeholder="np. pliki CSS i JS, kod wdrożenia"></textarea>
         <div id="handBox"></div>
         <p class="hint">Akceptacja podglądu, publikacja, przekazanie w Useme, odbiór i wypłata to osobne etapy. Sam PDF może nie wystarczyć jako dzieło. Wypłatę oznaczasz dopiero po faktycznym wpływie.</p>
         <label>Potwierdzone dni opóźnienia z mojej winy</label>
@@ -642,16 +633,16 @@ const SCOPE_DEF=[
   {id:"s3",on:true,t:"Wdrożenie widżetu tabeli rozmiarów i rekomendacji kroju, pod warunkiem dostarczenia przez Zamawiającego niezbędnych danych produktowych."},
   {id:"s4",on:true,t:"Wdrożenie sekcji opinii i elementów budujących zaufanie na podstawie autentycznych materiałów udostępnionych przez Zamawiającego, do których ma odpowiednie prawa."},
   {id:"s5",on:true,t:"Działania mające na celu poprawę prędkości ładowania karty produktu, w zakresie technicznie możliwym i uzgodnionym w ramach projektu, bez gwarancji konkretnego wyniku testów, skrócenia czasu ładowania lub wzrostu punktacji."},
-  {id:"s6",on:true,t:"Konfiguracja uzgodnionych narzędzi analityki (Google Analytics 4 i/lub Microsoft Clarity), z wykorzystaniem Google Tag Manager, jeśli to potrzebne i możliwe."},
+  {id:"s6",on:true,t:"Konfiguracja uzgodnionych narzędzi analityki (Google Analytics 4 i/lub Microsoft Clarity)."},
   {id:"s7",on:true,t:"Przygotowanie krótkich tekstów potrzebnych bezpośrednio do wdrażanych komponentów, na podstawie prawdziwych informacji o sklepie i produktach."},
   {id:"s8",on:true,t:"Wdrożenie na uzgodnionych kartach produktów w istniejącym sklepie i publikacja na platformie {PLAT}."}
 ];
-// Zakres v2 (17.12.2026): przeprojektowanie i optymalizacja karty, wdrożenie przez GTM albo w panelu sklepu, nie tylko komponenty.
+// Zakres v2 (17.12.2026): przeprojektowanie i optymalizacja karty, wdrożenie w panelu sklepu, nie tylko komponenty.
 // Nowe zlecenie zapisuje pełną kopię tej listy (poznaje się po punkcie s9). Zlecenia zapisane wcześniej trzymają tylko
 // zmienione punkty, więc dalej korzystają z listy SCOPE_DEF i ich treść się nie zmienia.
 const SCOPE_V2=[
   {id:"s1",on:true,t:"Przeprojektowanie i optymalizacja karty produktu, obejmujące czytelną hierarchię informacji, widoczny przycisk „Dodaj do koszyka” oraz elementy ograniczające niepewność zakupową (np. warunki dostawy, zwrotów i płatności)."},
-  {id:"s9",on:true,t:"Wdrożenie uzgodnionych zmian bezpośrednio w panelu sklepu lub przez Google Tag Manager, zależnie od uzgodnionej metody i możliwości platformy."},
+  {id:"s9",on:true,t:"Wdrożenie uzgodnionych zmian bezpośrednio w panelu sklepu, w zakresie możliwości platformy."},
   SCOPE_DEF[2],SCOPE_DEF[3],SCOPE_DEF[4],SCOPE_DEF[5],
   {id:"s7",on:true,t:"Przygotowanie krótkich tekstów potrzebnych bezpośrednio do wprowadzanych zmian, na podstawie prawdziwych informacji o sklepie i produktach."},
   SCOPE_DEF[7]
@@ -686,7 +677,7 @@ const START_REQ=[["c_signed","podpisy obu stron"],["c_adv","zaksięgowana zalicz
 // tryb Useme: osobne statusy (u_*), potwierdzenia z trybu bezpośredniego do nich nie przechodzą
 const CHK_U=[
   ["u_data","Dane klienta sprawdzone"],["u_terms","Warunki rozliczenia przez Useme zaakceptowane przez klienta"],["u_pack","Pakiet startowy przygotowany"],
-  ["u_mail","Mail startowy wysłany"],["u_access","Dostęp otrzymany i sprawdzony (GTM albo panel, według metody)"],["u_sent","Zlecenie założone ręcznie w Useme, umowa wysłana"],
+  ["u_mail","Mail startowy wysłany"],["u_access","Dostęp do panelu sklepu otrzymany i sprawdzony"],["u_sent","Zlecenie założone ręcznie w Useme, umowa wysłana"],
   ["u_contract","Umowa zawarta"],["u_secured","Płatność zabezpieczona przez Useme (od tej informacji liczy się termin)"],
   ["u_work","Realizacja w toku"],["u_preview","Podgląd wysłany do akceptacji"],
   ["u_accept","Podgląd zaakceptowany przez klienta (zgoda na publikację)"],["u_pub","Publikacja w sklepie"],["u_handover","Raport, pliki i kod przekazane do odbioru w Useme"],
@@ -739,7 +730,7 @@ async function newClient(ask=true){
   // nowe zlecenie: Useme i kopia bieżących ustawień domyślnych (wyłączenia, gwarancje, terminy)
   $("dMode").value="useme";FIELDS.filter(el=>el.dataset.def).forEach(el=>el.value=$(el.dataset.def).value);
   // zlecenie zaczęte w trybie TEST jest rekordem testowym
-  $("cTestRec").checked=v("sTest");$("cImpl").value=v("sGtm")?"gtm":"";
+  $("cTestRec").checked=v("sTest");
   ST.scope=scopeSnapshot();ST.comp={};ST.chk={};ST.conv=null;FOUND=null;DRAFTS={};PREP=null;SHOTS={before:[],after:[]};
   $("dDate").value=todayWaw();
   buildItems();buildChk();render();
@@ -818,8 +809,11 @@ function v(id){const el=$(id);return el.type==="checkbox"?el.checked:el.value.tr
 function joinPl(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" i "+a[a.length-1];}
 
 // ---------- listy zakresu i komponentów ----------
+// Zapisane zlecenia trzymają kopię dawnych tekstów zakresu: wzmianka o GTM znika przy odczycie, zapis w bazie zostaje bez zmian
+const noGtm=t=>String(t).replace(", z wykorzystaniem Google Tag Manager, jeśli to potrzebne i możliwe","")
+  .replace(" lub przez Google Tag Manager, zależnie od uzgodnionej metody i możliwości platformy",", w zakresie możliwości platformy");
 function itemState(g){const defs=g==="scope"?(ST.scope&&ST.scope.s9?SCOPE_V2:SCOPE_DEF):COMP_DEF;
-  return defs.map(x=>({...x,...(ST[g][x.id]||{})}));}
+  return defs.map(x=>({...x,...(ST[g][x.id]||{})})).map(x=>({...x,t:noGtm(x.t)}));}
 function buildItems(){
   ["scope","comp"].forEach(g=>{
     const box=$(g==="scope"?"scopeList":"compList");box.innerHTML="";
@@ -892,7 +886,7 @@ function data(){
   const finalPit=cents(v("eFinalPit")),advPit=cents(v("eAdvPit"));
   const today=todayWaw();
   return {
-    test:v("sTest"),approved:v("sApproved"),advDoc:v("sAdvDoc"),sign:v("sSign"),gtmUse:v("sGtm"),
+    test:v("sTest"),approved:v("sApproved"),advDoc:v("sAdvDoc"),sign:v("sSign"),
     accessLink:v("sAccessLink"),taxFooter:v("sTaxFooter"),g,today,
     wName:v("wName")||M("imię i nazwisko Wykonawcy"),wAddr:v("wAddr")||M("adres Wykonawcy"),
     wCity:v("wCity")||M("miejsce wystawienia"),wPesel:digits(v("wPesel")),wMail:v("wMail"),
@@ -902,7 +896,7 @@ function data(){
     hello:v("cHello")+(v("cFirst")?" "+v("cFirst"):"")+",",
     cName:v("cName")||M("nazwa Zamawiającego"),cNip:digits(v("cNip")),cRegon:digits(v("cRegon")),
     cAddr:v("cAddr")||M("adres Zamawiającego"),cRep:v("cRep"),cMail:v("cMail"),
-    cSite:v("cSite")||M("adres sklepu"),cPlace:v("cPlace"),plat,ga4:v("cGa4"),gtm:v("cGtm"),
+    cSite:v("cSite")||M("adres sklepu"),cPlace:v("cPlace"),plat,ga4:v("cGa4"),
     dateISO:v("dDate"),date:plDate(v("dDate"))||M("data umowy"),
     total,pct,adv,bal,days,short:v("dShort")||M("krótki zakres"),
     // Useme bez komponentów: s2 (komponenty z Załącznika nr 1) pomijany; nieedytowany s7 ze starej listy dostaje brzmienie z listy v2
@@ -913,7 +907,7 @@ function data(){
     comp:v("dMode")==="useme"?[]:comp.filter(x=>x.on).map(x=>sub(x.t.trim())).filter(Boolean), // Useme: bez komponentów
     compNeeds:v("dMode")==="useme"?[]:comp.filter(x=>x.on&&x.need).map(x=>x.need),
     out:lines(sub(v("kOut"))),
-    uTermMatch:v("uTermMatch"),useme:v("dMode")==="useme",sender:senderAddr(),impl:v("cImpl"),invite:v("uInvite")||v("sInvite")||M("adres do zaproszeń: ustaw w sekcji 0"),kind:v("cKind"),
+    uTermMatch:v("uTermMatch"),useme:v("dMode")==="useme",sender:senderAddr(),invite:v("uInvite")||v("sInvite")||M("adres do zaproszeń: ustaw w sekcji 0"),kind:v("cKind"),
     guarTxt:USEME.guaranteeText(fv()),
     basis:v("dBasis"),price,priceTxt:price?`${money(price.net)} netto (${money(price.gross)} brutto)`:M("cena: wybierz netto albo brutto w sekcji 3"),
     docMail:v("cDocMail")||v("cMail"),agreeDate:v("uAgreeDate"),agreeRef:v("uAgreeRef"),was5050:v("uWas5050"),
@@ -957,8 +951,8 @@ function T_mail1(d){
   const access=d.accessLink
     ?"Instrukcję, jak go nadać, znajdziesz tutaj: "+d.accessLink
     :"Jeśli nie wiesz, jak go nadać, podeślę Ci krótką instrukcję krok po kroku.";
-  // GA4 / GTM: prośba tylko o istniejące i potrzebne konta, nic nie blokuje startu
-  const tools=[];if(d.analytics)tools.push(["Google Analytics 4",d.ga4]);if(d.gtmUse)tools.push(["Google Tag Manager",d.gtm]);
+  // GA4: prośba tylko o istniejące konto, nic nie blokuje startu
+  const tools=[];if(d.analytics)tools.push(["Google Analytics 4",d.ga4]);
   const yes=tools.filter(t=>t[1]==="tak").map(t=>t[0]),no=tools.filter(t=>t[1]==="nie").map(t=>t[0]),nw=tools.some(t=>t[1]==="nw");
   const extra=[];
   if(yes.length)extra.push("Przy okazji dodaj mnie też jako użytkownika w "+joinPl(yes)+". Może być później, nie wstrzymuje to startu.");
@@ -966,15 +960,14 @@ function T_mail1(d){
   if(nw)extra.push("Narzędzia analityczne ustalimy w trakcie prac.");
   if(d.useme){
     // Useme: bez zaliczki, numeru konta i własnej umowy; zlecenie zakładam ręcznie po otrzymaniu dostępu, umowę i pro formę wysyła platforma
-    const has=!!ST.chk.u_access,what=USEME.accessWhat(d.impl);
+    const has=!!ST.chk.u_access;
     const steps=[(has?"Zakładam":"Po otrzymaniu dostępu zakładam")+" zlecenie w Useme. Otrzymasz od Useme wiadomość z warunkami umowy i fakturą pro forma do opłacenia.",
       "Po wpłacie Useme zabezpiecza całą kwotę i wypłaca mi ją dopiero po odbiorze projektu."];
     const gu=[];if(d.guarOn)gu.push(d.guarTxt);
     gu.push(`Informacja o postępach prac co ${d.g.status} godzin.`,`${d.g.fix} dni poprawek od publikacji w cenie, w ramach uzgodnionego zakresu.`);
-    const ga=d.analytics?d.ga4:null,extraU=ga==="tak"?"\n\nPrzy okazji dodaj mnie też jako użytkownika w Google Analytics 4. Może być później, nie wstrzymuje to startu."
-      :ga==="nie"?"\n\nGoogle Analytics 4 skonfigurujemy na Twoim koncie w trakcie realizacji.":ga==="nw"?"\n\nNarzędzia analityczne ustalimy w trakcie prac.":"";
-    const need=has?"Dostęp już mam, więc z mojej strony wszystko gotowe do założenia zlecenia."
-      :`Osobnego dostępu ${what}. Zaproszenie wyślij na adres ${d.invite}. ${d.accessLink?"Instrukcja: "+d.accessLink:"Jeśli chcesz, podeślę krótką instrukcję."} Nie wysyłaj mi swojego hasła.`;
+    // jedno CTA: potwierdzenie warunków. Dostęp i sprawy techniczne dopiero w następnym mailu („Brakujące dane”)
+    const cta="Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy w odpowiedzi na tego maila. "
+      +(has?"Dostęp do panelu sklepu już mam, więc przygotuję zlecenie w Useme.":"Podeślę Ci krótką instrukcję nadania mi dostępu do panelu sklepu i przygotuję zlecenie w Useme.");
     const bodyU=`${d.hello}
 
 Cieszę się, że zaczynamy działać. Poniżej znajdziesz podsumowanie naszych ustaleń.
@@ -990,8 +983,7 @@ ${steps.map(x=>"• "+x).join("\n")}
 Moje gwarancje:
 ${gu.map(x=>"• "+x).join("\n")}
 
-Czego potrzebuję od Ciebie do startu:
-${need}${extraU}
+${cta}
 
 ${d.bye}`;
     return mailOut(d,subj(d,`${d.brand} - optymalizacja strony produktu`),bodyU,d.sender);
@@ -1029,7 +1021,7 @@ function T_mStart(d){
   // Useme: termin biegnie od informacji o zabezpieczeniu; brak dostępu nie przesuwa startu
   const first=!d.useme?"Mam już wszystkie niezbędne dostępy, a zaliczka została zaksięgowana. Rozpoczynam pracę nad Twoim sklepem."
     :ST.chk.u_access?"Useme potwierdziło zabezpieczenie płatności, a dostęp już mam. Rozpoczynam pracę nad Twoim sklepem."
-    :`Useme potwierdziło zabezpieczenie płatności, więc rozpoczynam pracę nad Twoim sklepem. Do wdrożenia potrzebuję jeszcze osobnego dostępu ${USEME.accessWhat(d.impl)}. Zaproszenie wyślij na adres ${d.invite}. Nie wysyłaj mi swojego hasła.`;
+    :`Useme potwierdziło zabezpieczenie płatności, więc rozpoczynam pracę nad Twoim sklepem. Do wdrożenia potrzebuję jeszcze osobnego dostępu ${USEME.ACCESS}. Zaproszenie wyślij na adres ${d.invite}. Nie wysyłaj mi swojego hasła.`;
   const body=`${d.hello}
 
 ${first}
@@ -1126,7 +1118,7 @@ ${d.bye}`;
 }
 function T_useme(d){
   const r=USEME.describe({shop:d.brand,site:d.cSite,plat:d.plat,cards:d.cards||M("karty produktów objęte wdrożeniem, sekcja 3"),
-    scope:d.scope,comp:null,out:d.out,price:d.priceTxt,days:d.days,access:USEME.accessWhat(d.impl),
+    scope:d.scope,comp:null,out:d.out,price:d.priceTxt,days:d.days,access:USEME.ACCESS,
     guar:d.guarOn?d.guarTxt:"",status:d.g.status,fix:d.g.fix,license:USEME.licenseText(fv())});
   const title=(d.test?"[TEST] ":"")+r.title,full="Tytuł: "+title+"\n\n"+r.body;
   return {opis:true,title:missText(title),body:missText(r.body),text:missText(title+"\n\n"+r.body),flags:r.flags,
@@ -1502,7 +1494,7 @@ function render(){
     $("draftBar").style.display="block";
     $("draftBar").innerHTML=`<b>Tryb Useme.</b> ${esc(name)}: ${nb?nb+" "+pl(nb,"blokada","blokady","blokad"):"bez blokad"}. Podgląd działa zawsze.`
       +(urgent?' <b style="color:#ffb4b0">PILNE: płatność zabezpieczona, brak dostępu.</b>':"")
-      +(v("cTestRec")?" <b>Rekord testowy:</b> wersje finalne zablokowane.":"")+(d.test?" <b>Tryb testowy włączony:</b> blokady są tylko ostrzeżeniem.":"");
+      +(v("cTestRec")?" <b>Rekord testowy:</b> wersje finalne zablokowane.":"")+(d.test?' <b>Tryb testowy włączony:</b> temat maila ma [TEST], blokady są tylko ostrzeżeniem. <button class="minibtn" onclick="goField(\'sTest\')">Pokaż przełącznik</button>':"");
     $("issues").innerHTML=`<b>Przed czynnością „${esc(name)}”: ${nb} ${pl(nb,"blokada","blokady","blokad")}, ${nw} ${pl(nw,"ostrzeżenie","ostrzeżenia","ostrzeżeń")}</b>`
       +(d.test&&nb?' <span class="hint">(tryb TEST: nie blokują)</span>':"")+(L.length?obsHtml(L):"");
   }else{

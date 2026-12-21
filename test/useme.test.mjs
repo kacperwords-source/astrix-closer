@@ -72,10 +72,10 @@ test("opis do Useme: tylko zaznaczone pozycje, edycje, wyłączenia, kwoty, bez 
 // ---------- przeszkody zależne od czynności (dane fikcyjne) ----------
 const SCOPE = ["s1", "s2", "s3", "s4"].map(id => ({ id, on: ["s1", "s2"].includes(id) }));
 const COMP = on => ["K1", "K2", "K3"].map(id => ({ id, on: on.includes(id) }));
-// pełne zlecenie: polska firma, GTM, gwarancja i licencja ustalone, zgoda, dostęp, termin porównany
+// pełne zlecenie: polska firma, gwarancja i licencja ustalone, zgoda, dostęp, termin porównany
 const FULL = () => ({
   cKind: "firma_pl", cNip: "1234563218", cName: "Fikcyjna Firma Testowa", cAddr: "ul. Testowa 1, 00-001 Warszawa",
-  cMail: "klient@przyklad-test.pl", cDocMail: "faktury@przyklad-test.pl", cImpl: "gtm", uCards: "szablon karty produktu",
+  cMail: "klient@przyklad-test.pl", cDocMail: "faktury@przyklad-test.pl", uCards: "szablon karty produktu",
   dTotal: "1600", dBasis: "netto", dDays: "10", uGuarOn: true, kDelay: "100", kGuarBasis: "brutto", kGuarDay: "robocze",
   kGuarCap: "limit", kGuarCapAmt: "500", kGuarHow: "zwrot przelewem w ciągu 7 dni od odbioru",
   kLicVar: "std15", kLicDocs: true, uAgreeDate: "2026-12-17", uAgreeRef: "odpowiedź w wątku testowym", uTermMatch: "ok",
@@ -165,20 +165,18 @@ test("przeszkody bez powtórzeń i z polem do poprawy", () => {
   for (const x of L) { assert.ok(["block", "warn"].includes(x.lvl)); assert.equal(typeof x.field, "string"); assert.ok(x.label && x.why); }
 });
 
-test("prośba o brakujące dane: przykład dla polskiej firmy i GTM, bez powtarzania otrzymanych danych", () => {
-  const o = { f: { cKind: "firma_pl", cImpl: "gtm" }, hasAccess: false, invite: "kacper@astrix-test.pl", hello: "Hej,", sign: "Kacper" };
-  assert.equal(U.askMessage(o).body, "Hej,\n\nPodeślij proszę NIP firmy i adres e-mail do rozliczenia przez Useme. Do wdrożenia potrzebuję też osobnego dostępu do kontenera Google Tag Manager sklepu. Zaproszenie wyślij na adres kacper@astrix-test.pl. Jeśli chcesz, podeślę krótką instrukcję. Nie wysyłaj mi swojego hasła.\n\nKacper");
+test("prośba o brakujące dane: przykład dla polskiej firmy, bez powtarzania otrzymanych danych", () => {
+  const o = { f: { cKind: "firma_pl" }, hasAccess: false, invite: "kacper@astrix-test.pl", hello: "Hej,", sign: "Kacper" };
+  assert.equal(U.askMessage(o).body, "Hej,\n\nPodeślij proszę NIP firmy i adres e-mail do rozliczenia przez Useme. Do wdrożenia potrzebuję też osobnego dostępu do panelu sklepu. Zaproszenie wyślij na adres kacper@astrix-test.pl. Jeśli chcesz, podeślę krótką instrukcję. Nie wysyłaj mi swojego hasła.\n\nKacper");
   const got = U.askMessage({ ...o, f: { ...o.f, cNip: "1234563218", cDocMail: "a@b-test.pl" } }).body;
   assert.doesNotMatch(got, /NIP|e-mail do rozliczenia|też/);
-  assert.match(U.askMessage({ ...o, f: { cKind: "firma_pl", cImpl: "panel" } }).body, /dostępu do panelu sklepu/);
-  assert.doesNotMatch(U.askMessage({ ...o, f: { cKind: "firma_pl", cImpl: "gtm" } }).body, /panel/);
-  const prv = U.askMessage({ ...o, f: { cKind: "osoba", cImpl: "gtm" } }).body;
+  const prv = U.askMessage({ ...o, f: { cKind: "osoba" } }).body;
   assert.doesNotMatch(prv, /NIP/);
   assert.match(prv, /Podeślij proszę imię i nazwisko, kraj zamieszkania, adres \(ulica, numer domu, kod pocztowy, miejscowość\) i adres e-mail do rozliczenia przez Useme\./);
-  assert.doesNotMatch(U.askMessage({ ...o, f: { cKind: "osoba", cImpl: "gtm", cName: "Anna Fikcyjna", cCountry: "Polska", cAddr: "ul. Fikcyjna 1, 00-001 Warszawa" } }).body, /imię|kraj|ulica/);
-  assert.match(U.askMessage({ ...o, f: { cImpl: "gtm" } }).body, /albo informację, że zamawiasz jako osoba prywatna/);
+  assert.doesNotMatch(U.askMessage({ ...o, f: { cKind: "osoba", cName: "Anna Fikcyjna", cCountry: "Polska", cAddr: "ul. Fikcyjna 1, 00-001 Warszawa" } }).body, /imię|kraj|ulica/);
+  assert.match(U.askMessage({ ...o, f: {} }).body, /albo informację, że zamawiasz jako osoba prywatna/);
   assert.match(U.askMessage({ ...o, hasAccess: true, f: { cKind: "firma_pl", cNip: "1234563218", cDocMail: "a@b-test.pl" } }).body, /⟦nic nie brakuje/);
-  assert.equal(U.askMessage({ ...o, f: { uDataInUseme: true, cImpl: "gtm" } }).need.length, 0);
+  assert.equal(U.askMessage({ ...o, f: { uDataInUseme: true } }).need.length, 0);
   assert.doesNotMatch(U.askMessage(o).body + U.licenseText({ kLicVar: "std15" }) + U.guaranteeText(FULL()), /[\u2013\u2014]/);
 });
 
@@ -187,10 +185,10 @@ test("kwoty: ponowne otwarcie (ta sama kwota i podstawa) daje te same liczby, ma
   assert.deepEqual({ ...a }, { ...b });
   assert.equal(U.money(U.vat(160000, "brutto").net), "1300,81 zł");
   const price = `${U.money(a.net)} netto (${U.money(a.gross)} brutto)`;
-  const r = U.describe({ shop: "x", site: "x", plat: "x", cards: "x", scope: [], comp: null, out: [], price, days: 10, guar: "", status: 48, fix: 14, license: "x", access: U.accessWhat("gtm") });
+  const r = U.describe({ shop: "x", site: "x", plat: "x", cards: "x", scope: [], comp: null, out: [], price, days: 10, guar: "", status: 48, fix: 14, license: "x", access: U.ACCESS });
   assert.ok(r.body.includes("Cena: 1600 zł netto (1968 zł brutto)."));
   assert.ok(r.body.includes("10 dni roboczych od otrzymania przez wykonawcę informacji z Useme o zabezpieczeniu płatności."));
-  assert.ok(r.body.includes("osobny dostęp do kontenera Google Tag Manager sklepu"));
+  assert.ok(r.body.includes("osobny dostęp do panelu sklepu"));
   assert.doesNotMatch(r.body, /21 dni|zwiększ\w* sprzeda/);
 });
 
@@ -233,6 +231,6 @@ test("Useme bez komponentów: brak zaznaczonych komponentów niczego nie blokuje
 
 test("opis do Useme bez sekcji komponentów, gdy comp = null", () => {
   const r = U.describe({ shop: "Sklep", site: "https://sklep.test", plat: "Shoper", cards: "szablon", scope: ["Zakres A"], comp: null,
-    out: ["Poza A"], price: "1 zł", days: 10, access: "do GTM", guar: "", status: 48, fix: 14, license: "Licencja" });
+    out: ["Poza A"], price: "1 zł", days: 10, access: U.ACCESS, guar: "", status: 48, fix: 14, license: "Licencja" });
   assert.doesNotMatch(r.body, /komponent|\bK\d+\b/i);
 });

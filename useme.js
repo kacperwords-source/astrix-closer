@@ -105,8 +105,7 @@
   }
 
   // ---------- dostęp i dane do rozliczenia ----------
-  const IMPL = { gtm: "do kontenera Google Tag Manager sklepu", panel: "do panelu sklepu", both: "do kontenera Google Tag Manager i do panelu sklepu" };
-  const accessWhat = impl => IMPL[impl] || M("metoda wdrożenia: GTM czy panel sklepu, sekcja 3");
+  const ACCESS = "do panelu sklepu";
   // Dane, o które trzeba jeszcze poprosić. Brak NIP nie przesądza o statusie klienta; dane wpisane wprost w Useme nie są wymagane ponownie.
   function dataNeeded(f) {
     if (f.uDataInUseme === true) return [];
@@ -125,7 +124,7 @@
     const parts = [];
     if (need.length) parts.push(`Podeślij proszę ${joinPl(need)}.`);
     if (access) {
-      parts.push(`Do wdrożenia potrzebuję${need.length ? " też" : ""} osobnego dostępu ${accessWhat(o.f.cImpl)}. Zaproszenie wyślij na adres ${o.invite || M("adres do zaproszenia")}.`);
+      parts.push(`Do wdrożenia potrzebuję${need.length ? " też" : ""} osobnego dostępu ${ACCESS}. Zaproszenie wyślij na adres ${o.invite || M("adres do zaproszenia")}.`);
       parts.push(o.accessLink ? `Instrukcja: ${o.accessLink}` : "Jeśli chcesz, podeślę krótką instrukcję.");
       parts.push("Nie wysyłaj mi swojego hasła.");
     }
@@ -285,5 +284,5 @@
   }
 
   root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
-    licenseMissing, licenseText, accessWhat, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
+    licenseMissing, licenseText, ACCESS, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);

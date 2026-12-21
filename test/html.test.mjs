@@ -24,3 +24,15 @@ test("wersja strony i minimalna wersja serwera są zgodne", () => {
   const min = Number((readFileSync(new URL("../worker/index.js", import.meta.url), "utf8").match(/const MIN_APP = (\d+)/) || [])[1]);
   assert.ok(app >= 4 && app === min, `APP_VER ${app}, MIN_APP ${min}`);
 });
+
+test("nigdzie nie ma GTM poza usuwaniem go ze starych zapisów", () => {
+  const src = html + readFileSync(new URL("../useme.js", import.meta.url), "utf8");
+  const bad = src.split("\n").filter(l => /gtm|tag manager/i.test(l) && !/noGtm|\.replace\(" lub przez|bazie zostaje bez zmian/.test(l));
+  assert.deepEqual(bad, []);
+  assert.doesNotMatch(src, /cImpl|accessWhat/);
+});
+
+test("mail startowy Useme: jedno CTA z potwierdzeniem warunków", () => {
+  assert.ok(html.includes("Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy w odpowiedzi na tego maila. "));
+  assert.ok(html.includes("Podeślę Ci krótką instrukcję nadania mi dostępu do panelu sklepu i przygotuję zlecenie w Useme."));
+});
