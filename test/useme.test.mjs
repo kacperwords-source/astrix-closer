@@ -242,6 +242,7 @@ test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez w
   assert.match(b, /Potrzebuję również dostępu do panelu sklepu\. Tutaj znajdziesz instrukcję utworzenia dla mnie osobnego konta:\n\n1\. /);
   assert.match(b, /Ustawienia → Ogólne → Administratorzy sklepu/);
   assert.match(b, /Imię i nazwisko: Jan Testowy\n.*Login: login-test\n.*E-mail: jan@astrix-test\.pl\n.*Rola: web developer \/ grafik/);
+  assert.match(b, /\n6\. Daj mi znać, gdy konto będzie gotowe\. Podeślę Ci sposób bezpiecznego przekazania hasła do nowego konta\.\n/);
   assert.match(b, /jak-dodac-konto-administratora-sklepu\n\nPozdrawiam/);
   assert.doesNotMatch(b, /utm_|[Zz]aproszeni|⟦|[\u2013\u2014]/);
   for (const plat of ["Shopify", "", "constructor"]) {

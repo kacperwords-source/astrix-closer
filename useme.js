@@ -121,7 +121,7 @@
    • E-mail: ${o.invite || M("Twój e-mail do konta w panelu, sekcja 0")}
    • Rola: web developer / grafik
 5. Wybierz grupę z uprawnieniami potrzebnymi do edycji wyglądu sklepu, ustaw silne hasło i zapisz konto.
-6. Daj mi znać, gdy konto będzie gotowe. Ustalimy bezpieczny sposób przekazania danych logowania.`,
+6. Daj mi znać, gdy konto będzie gotowe. Podeślę Ci sposób bezpiecznego przekazania hasła do nowego konta.`,
     },
   };
   const guideFor = plat => { const k = str(plat).toLowerCase(); return Object.prototype.hasOwnProperty.call(GUIDES, k) ? GUIDES[k] : null; };
