@@ -259,11 +259,11 @@
         <option value="qes">Kopia w załączniku, link do podpisu elektronicznego osobno</option>
         <option value="attach">Umowa w załączniku, do podpisu</option>
       </select></div>
-      <label>Adres do zaproszeń do panelu sklepu</label>
+      <label>Twój e-mail do konta w panelu sklepu klienta</label>
       <input name="sInvite" autocomplete="off" class="f" id="sInvite" type="email" placeholder="e-mail, na który klienci nadają dostęp">
       <p class="hint">Niezależny od skrzynki, z której piszesz do klienta. Trafia do próśb o dostęp. Puste = w treści pole do uzupełnienia, nic nie jest zgadywane.</p>
       <label>Link do instrukcji nadania dostępu (opcjonalnie, tylko sprawdzona instrukcja)</label>
-      <input name="sAccessLink" autocomplete="off" class="f" id="sAccessLink" placeholder="trafia do maila „Brakujące dane” po potwierdzeniu warunków">
+      <input name="sAccessLink" autocomplete="off" class="f" id="sAccessLink" placeholder="puste = dla Shopera gotowe kroki w mailu „Brakujące dane”">
       <div class="od"><label>Stopka podatkowa dokumentów rozliczeniowych</label>
       <textarea name="sTaxFooter" autocomplete="off" class="f" id="sTaxFooter" style="min-height:70px" placeholder="Puste do czasu konsultacji z księgową. Wpisz tu dokładnie tę treść, którą zatwierdzi."></textarea></div>
 
@@ -1021,7 +1021,7 @@ function T_mStart(d){
   // Useme: termin biegnie od informacji o zabezpieczeniu; brak dostępu nie przesuwa startu
   const first=!d.useme?"Mam już wszystkie niezbędne dostępy, a zaliczka została zaksięgowana. Rozpoczynam pracę nad Twoim sklepem."
     :ST.chk.u_access?"Useme potwierdziło zabezpieczenie płatności, a dostęp już mam. Rozpoczynam pracę nad Twoim sklepem."
-    :`Useme potwierdziło zabezpieczenie płatności, więc rozpoczynam pracę nad Twoim sklepem. Do wdrożenia potrzebuję jeszcze osobnego dostępu ${USEME.ACCESS}. Zaproszenie wyślij na adres ${d.invite}. Nie wysyłaj mi swojego hasła.`;
+    :`Useme potwierdziło zabezpieczenie płatności, więc rozpoczynam pracę nad Twoim sklepem.\n\n${USEME.accessText({plat:d.plat,invite:d.invite,accessLink:d.accessLink,name:v("wName"),word:"jeszcze"})}`;
   const body=`${d.hello}
 
 ${first}
@@ -1102,7 +1102,7 @@ ${d.bye}`;
 // ---------- Useme: maile pomocnicze i opis zlecenia ----------
 // tylko brakujące dane i dostęp; nie powtarza próśb o dane już otrzymane ani wpisane przez klienta w Useme
 function T_mAsk(d){
-  const r=USEME.askMessage({f:fv(),hasAccess:!!ST.chk.u_access,invite:d.invite,accessLink:d.accessLink,hello:d.hello,sign:d.bye});
+  const r=USEME.askMessage({f:fv(),hasAccess:!!ST.chk.u_access,invite:d.invite,accessLink:d.accessLink,plat:d.plat,name:v("wName"),hello:d.hello,sign:d.bye});
   return mailOut(d,subj(d,`${d.brand} - dane do zlecenia`),r.body);
 }
 // propozycja rozliczenia, gdy klient zaakceptował ofertę bez ustalenia Useme

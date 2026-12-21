@@ -106,6 +106,19 @@
 
   // ---------- dostęp i dane do rozliczenia ----------
   const ACCESS = "do panelu sklepu";
+  // Prośba o dostęp. Shoper nie wysyła zaproszeń: właściciel sam zakłada konto (Ustawienia > Ogólne > Administratorzy sklepu).
+  // Hasła klient nie przesyła: konto jest na mój e-mail, więc ustawiam własne przez „Nie pamiętam hasła”.
+  function accessText(o) {
+    const mail = o.invite || M("adres do zaproszenia"), lead = `Do wdrożenia potrzebuję${o.word ? " " + o.word : ""} osobnego dostępu ${ACCESS}.`;
+    if (o.accessLink) return `${lead} Konto załóż proszę na adres ${mail}. Instrukcja: ${o.accessLink} Nie wysyłaj mi swojego hasła.`;
+    if (!/^shoper$/i.test(str(o.plat))) return `${lead} Zaproszenie wyślij na adres ${mail}. Jeśli chcesz, podeślę krótką instrukcję. Nie wysyłaj mi swojego hasła.`;
+    return `${lead} Tak go nadasz w Shoperze:
+
+1. W panelu sklepu wejdź w Ustawienia > Ogólne > Administratorzy sklepu i kliknij „Dodaj administratora”.
+2. Wpisz moje dane: ${o.name || M("Twoje imię i nazwisko, sekcja 1")}, e-mail ${mail}. Login może być dowolny.
+3. Wybierz grupę administratorów z dostępem do wyglądu sklepu i produktów, ustaw dowolne silne hasło i zapisz.
+4. Odpisz mi, jaki to login. Hasła nie wysyłaj, ustawię własne przez „Nie pamiętam hasła”.`;
+  }
   // Dane, o które trzeba jeszcze poprosić. Brak NIP nie przesądza o statusie klienta; dane wpisane wprost w Useme nie są wymagane ponownie.
   function dataNeeded(f) {
     if (f.uDataInUseme === true) return [];
@@ -124,12 +137,10 @@
     const parts = [];
     if (need.length) parts.push(`Podeślij proszę ${joinPl(need)}.`);
     if (access) {
-      parts.push(`Do wdrożenia potrzebuję${need.length ? " też" : ""} osobnego dostępu ${ACCESS}. Zaproszenie wyślij na adres ${o.invite || M("adres do zaproszenia")}.`);
-      parts.push(o.accessLink ? `Instrukcja: ${o.accessLink}` : "Jeśli chcesz, podeślę krótką instrukcję.");
-      parts.push("Nie wysyłaj mi swojego hasła.");
+      parts.push(accessText({ ...o, word: need.length ? "też" : "" }));
     }
     if (!parts.length) parts.push(M("nic nie brakuje, ta wiadomość nie jest potrzebna"));
-    return { need, access, body: `${o.hello}\n\n${parts.join(" ")}\n\n${o.sign}` };
+    return { need, access, body: `${o.hello}\n\n${parts.join("\n\n")}\n\n${o.sign}` };
   }
 
   // ---------- opis zlecenia do Useme ----------
@@ -284,5 +295,5 @@
   }
 
   root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
-    licenseMissing, licenseText, ACCESS, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
+    licenseMissing, licenseText, ACCESS, accessText, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);
