@@ -125,13 +125,17 @@
     },
   };
   const guideFor = plat => { const k = str(plat).toLowerCase(); return Object.prototype.hasOwnProperty.call(GUIDES, k) ? GUIDES[k] : null; };
-  // Prośba o osobne konto. word: "również" albo "jeszcze", zależnie od reszty maila.
+  // Prośba o osobne konto: treść zależy od platformy klienta.
   function accessText(o) {
-    const lead = `Potrzebuję${o.word ? " " + o.word : ""} dostępu ${ACCESS}.`, g = guideFor(o.plat);
+    const lead = `Do rozpoczęcia prac potrzebuję dostępu ${ACCESS}.`, g = guideFor(o.plat);
     if (g) return `${lead} Tutaj znajdziesz instrukcję utworzenia dla mnie osobnego konta:\n\n${g.steps(o)}\n\nOficjalna instrukcja ze zrzutami ekranu:\n${g.url}`;
     const mail = o.invite || M("Twój e-mail do konta w panelu, sekcja 0");
     return `${lead} Utwórz proszę dla mnie osobne konto na adres ${mail}.${o.accessLink ? " Tutaj znajdziesz instrukcję:\n" + o.accessLink + "\n\n" : " "}Nie wysyłaj mi swojego loginu ani hasła.`;
   }
+  // „Nadanie dostępu”: wysyłany po zabezpieczeniu płatności, bo termin rusza dopiero po spełnieniu obu warunków.
+  const accessMessage = o => `${o.hello}\n\nUseme potwierdziło zabezpieczenie płatności. ${accessText(o)}\n\nTermin realizacji (${o.days} dni roboczych) liczę od otrzymania dostępu.\n\n${o.sign}`;
+  // Start prac i termin: późniejsza z dwóch dat, tylko gdy oba etapy są zaznaczone i obie daty wpisane.
+  const startOf = (f, chk) => chk.u_secured && chk.u_access && f.eStart && f.eAccess ? (f.eStart > f.eAccess ? f.eStart : f.eAccess) : "";
   // Dane, o które trzeba jeszcze poprosić. Brak NIP nie przesądza o statusie klienta; dane wpisane wprost w Useme nie są wymagane ponownie.
   function dataNeeded(f) {
     if (f.uDataInUseme === true) return [];
@@ -145,16 +149,14 @@
   const joinPl = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " i " + a[a.length - 1];
   // Krótka prośba do istniejącego wątku: tylko to, czego brakuje.
   function askMessage(o) {
-    const need = dataNeeded(o.f), access = !o.hasAccess, parts = [];
+    const need = dataNeeded(o.f);
     // Adres do rozliczenia: pytanie o potwierdzenie tego, z którego klient pisze, zamiast prośby o kolejny.
     const askMail = o.f.uDataInUseme !== true && !mailOk(o.f.cDocMail);
     const first = [];
     if (askMail) first.push(`Czy adres ${mailOk(o.f.cMail) ? str(o.f.cMail) : M("e-mail klienta, sekcja 2")} jest właściwym adresem do rozliczenia przez Useme?`);
     if (need.length) first.push(`Podeślij proszę ${askMail ? "również " : ""}${joinPl(need)}.`);
-    if (first.length) parts.push(first.join(" "));
-    if (access) parts.push(accessText({ ...o, word: first.length ? "również" : "" }));
-    if (!parts.length) parts.push(M("nic nie brakuje, ta wiadomość nie jest potrzebna"));
-    return { need, access, body: `${o.hello}\n\n${parts.join("\n\n")}\n\n${o.sign}` };
+    if (!first.length) first.push(M("nic nie brakuje, ta wiadomość nie jest potrzebna"));
+    return { need, body: `${o.hello}\n\n${first.join(" ")}\n\n${o.sign}` };
   }
 
   // ---------- opis zlecenia do Useme ----------
@@ -175,7 +177,7 @@
     parts.push(
       "Poza zakresem zlecenia\n" + bullets(fix(o.out)),
       `Wynagrodzenie i płatność\nCena: ${o.price}. Płatność w całości za pośrednictwem Useme przed rozpoczęciem realizacji.`,
-      `Termin realizacji\n${o.days} dni roboczych od otrzymania przez wykonawcę informacji z Useme o zabezpieczeniu płatności.`,
+      `Termin realizacji\n${o.days} dni roboczych od spełnienia obu warunków: zabezpieczenia płatności przez Useme i otrzymania przez wykonawcę niezbędnych dostępów.`,
       "Gwarancje\n" + [o.guar, `Informacja o postępach prac co ${o.status} godzin.`, `${o.fix} dni poprawek od publikacji, w ramach uzgodnionego zakresu.`].filter(Boolean).join("\n"),
       `Dostępy\nZamawiający zapewnia wykonawcy osobny dostęp ${o.access || "do sklepu"}, w zakresie niezbędnym do realizacji zlecenia, bez przekazywania własnych haseł.`,
       "Oddanie\nPo publikacji wykonawca przekazuje w Useme raport z realizacji (data publikacji, adres, zakres, opis, zrzuty przed i po) oraz pliki wynikowe i kod wdrożenia, bez danych dostępowych i danych kupujących.",
@@ -186,8 +188,8 @@
 
   // ---------- przeszkody zależne od czynności ----------
   const ACTIONS = {
-    ask: "Prośba o dane i dostęp", prop: "Propozycja rozliczenia", offer: "Mail startowy (oferta)", opis: "Opis do Useme",
-    contract: "Gotowość do umowy w Useme", start: "Rozpoczęcie prac", status: "Status prac", accept: "Projekt do akceptacji",
+    ask: "Dane do rozliczenia", prop: "Propozycja rozliczenia", offer: "Mail startowy (oferta)", opis: "Opis do Useme",
+    contract: "Gotowość do umowy w Useme", access: "Nadanie dostępu", start: "Rozpoczęcie prac", status: "Status prac", accept: "Projekt do akceptacji",
     handover: "Przekazanie do odbioru w Useme", final: "Publikacja i odbiór", paid: "Potwierdzenie wypłaty", cta: "CTA sprzedażowe",
   };
   const GROUPS = {
@@ -195,8 +197,9 @@
     prop: ["price", "growth", "text"],
     offer: ["contact", "price", "term", "scope", "guar", "agreeW", "growth", "text"],
     opis: ["price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "text"],
-    contract: ["contact", "price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "client", "docmail", "agree", "access", "termForm"],
-    start: ["secured", "startDate", "accessUrgent", "text"],
+    contract: ["contact", "price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "client", "docmail", "agree", "termForm"],
+    access: ["contact", "term", "secured", "hasAccess", "text"],
+    start: ["secured", "access", "startDate", "text"],
     status: ["text"], accept: ["text"],
     handover: ["pub", "url", "handlist"],
     final: ["pub", "handed", "termDate", "text"],
@@ -235,7 +238,7 @@
     if (G.has("cards") && !str(f.uCards)) B("uCards", "Karty produktów", "Nie określono, których kart produktów dotyczy wdrożenie.");
     if (G.has("flags")) (S.flags || []).forEach(x => B("scopeList", "Odwołanie do umowy", "W tekście zakresu jest odwołanie do własnej umowy: „" + String(x).slice(0, 90) + "”."));
     if (G.has("guar") && f.uGuarOn === true)
-      guaranteeMissing(f).forEach(([fl, what]) => B(fl, "Gwarancja", "Gwarancja jest obiecana, ale nie ustalono: " + what + ". Prośba o dostęp działa, finalna oferta czeka."));
+      guaranteeMissing(f).forEach(([fl, what]) => B(fl, "Gwarancja", "Gwarancja jest obiecana, ale nie ustalono: " + what + ". Prośba o dane działa, finalna oferta czeka."));
     if (G.has("lic")) licenseMissing(f).forEach(([fl, why]) => B(fl, "Licencja", why));
     if (G.has("growth") && GROWTH.test(text))
       B("dShort", "Obietnica sprzedaży", "Tekst obiecuje wzrost sprzedaży. Opisz optymalizację karty produktu bez takiej obietnicy (krótki zakres albo pozycje zakresu).");
@@ -247,7 +250,7 @@
       if (!k) B("cKind", "Rodzaj klienta", "Ustal, czy klient to firma z Polski, firma zagraniczna czy osoba prywatna. Brak NIP tego nie przesądza.");
       // polska firma: wystarczą NIP i e-mail; dane firmy Useme uzupełnia z NIP, a Ty je sprawdzasz w formularzu
       if (k === "firma_pl") {
-        if (!str(f.cNip)) B("cNip", "NIP", "Firma z Polski: brak NIP. Poproś o niego mailem „Brakujące dane”.");
+        if (!str(f.cNip)) B("cNip", "NIP", "Firma z Polski: brak NIP. Poproś o niego mailem „Dane do rozliczenia”.");
         else if (!nipOk(f.cNip)) B("cNip", "NIP", "NIP ma błędną sumę kontrolną.");
         else W("cNip", "Dane firmy", "Po wpisaniu NIP w Useme sprawdź dane firmy, które platforma uzupełni automatycznie.");
       }
@@ -266,18 +269,20 @@
       }
     }
     if (G.has("docmail") && f.uDataInUseme !== true && !mailOk(f.cDocMail))
-      B("cDocMail", "E-mail do rozliczenia", "Klient nie potwierdził jeszcze adresu do rozliczenia przez Useme. Zapytaj mailem „Brakujące dane”, a potem wpisz go, także gdy to ten sam adres.");
-    if (["offer", "ask", "start"].includes(action) && !chk.u_access && !guideFor(f.cPlat))
-      W("cPlat", "Instrukcja dostępu", `Nie ma jeszcze sprawdzonej instrukcji dla platformy ${str(f.cPlat) || "(nie wpisano)"}. ${str(S.accessLink) ? "Mail „Brakujące dane” użyje linku z sekcji 0: sprawdź, czy dotyczy tej platformy." : "Mail poprosi o konto bez podawania kroków."}${action === "offer" ? " Mail startowy obiecuje instrukcję, więc przygotuj ją, zanim klient odpisze." : ""}`);
-    if (G.has("access") && !chk.u_access) B("chkList", "Dostęp", "Najpierw dostęp, potem ręczne założenie zlecenia w Useme (etap „Dostęp otrzymany i sprawdzony”).");
+      B("cDocMail", "E-mail do rozliczenia", "Klient nie potwierdził jeszcze adresu do rozliczenia przez Useme. Zapytaj mailem „Dane do rozliczenia”, a potem wpisz go, także gdy to ten sam adres.");
+    if (["offer", "access"].includes(action) && !chk.u_access && !guideFor(f.cPlat))
+      W("cPlat", "Instrukcja dostępu", `Nie ma jeszcze sprawdzonej instrukcji dla platformy ${str(f.cPlat) || "(nie wpisano)"}. ${str(S.accessLink) ? "Mail „Nadanie dostępu” użyje linku z sekcji 0: sprawdź, czy dotyczy tej platformy." : "Mail „Nadanie dostępu” poprosi o konto bez podawania kroków."}${action === "offer" ? " Mail startowy zapowiada instrukcję, więc przygotuj ją, zanim klient zapłaci." : ""}`);
+    if (G.has("hasAccess") && chk.u_access) W("chkList", "Dostęp", "Dostęp jest już oznaczony jako otrzymany, ten mail nie jest potrzebny.");
     if (G.has("termForm")) {
       if (f.uTermMatch === "diff") B("uTermMatch", "Termin w Useme", "Termin w formularzu Useme nie zgadza się z ofertą. Popraw formularz przed finalizacją.");
       else if (f.uTermMatch !== "ok") B("uTermMatch", "Termin w Useme", "Porównaj termin wpisany w formularzu Useme z terminem z oferty i zapisz wynik.");
     }
     if (G.has("secured") && !chk.u_secured) B("chkList", "Płatność", "Brak etapu: płatność zabezpieczona przez Useme.");
-    if (G.has("startDate") && !f.eStart) B("eStart", "Data zabezpieczenia", "Wpisz datę informacji Useme o zabezpieczeniu środków: od niej liczy się termin.");
-    if (G.has("accessUrgent") && chk.u_secured && !chk.u_access)
-      W("chkList", "PILNE: dostęp", "Płatność jest zabezpieczona, a dostępu nadal brak. Termin biegnie od zabezpieczenia: poproś o dostęp od razu.");
+    if (G.has("access") && !chk.u_access) B("chkList", "Dostęp", "Brak etapu: dostęp do panelu sklepu otrzymany i sprawdzony. Poproś o niego mailem „Nadanie dostępu”.");
+    if (G.has("startDate")) {
+      if (!f.eStart) B("eStart", "Data zabezpieczenia", "Wpisz datę informacji Useme o zabezpieczeniu płatności.");
+      if (!f.eAccess) B("eAccess", "Data dostępu", "Wpisz datę otrzymania dostępu. Termin liczy się od późniejszej z obu dat.");
+    }
     if (G.has("pub") && !f.ePub) B("ePub", "Publikacja", "Brak daty publikacji.");
     if (G.has("url") && !/^https?:\/\/\S+\.\S+/.test(str(f.uLiveLink))) B("uLiveLink", "Adres wdrożenia", "Raport wymaga adresu URL wdrożenia w sklepie.");
     if (G.has("handlist")) HANDLIST.forEach(([id, label]) => { if (f[id] !== true) B(id, "Przekazanie", label); });
@@ -311,5 +316,5 @@
   }
 
   root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
-    licenseMissing, licenseText, ACCESS, GUIDES, guideFor, accessText, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
+    licenseMissing, licenseText, ACCESS, GUIDES, guideFor, accessText, accessMessage, startOf, dataNeeded, askMessage, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);

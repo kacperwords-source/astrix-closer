@@ -128,15 +128,25 @@ test("gwarancja: obiecana bez ustaleń blokuje ofertę, nie prośbę o dostęp; 
   assert.deepEqual(fields("offer", S({ ...f, uGuarOn: false })), [], "bez gwarancji w ofercie nie ma czego ustalać");
 });
 
-test("kolejność etapów: brak dostępu nie blokuje prośby, brak płatności blokuje start, brak raportu nie blokuje oferty, brak wypłaty blokuje potwierdzenie", () => {
+test("kolejność etapów: zlecenie bez dostępu, start dopiero po płatności i dostępie, brak raportu nie blokuje oferty, brak wypłaty blokuje potwierdzenie", () => {
   const noAccess = S(FULL(), { chk: {} });
   assert.deepEqual(fields("ask", noAccess), []);
-  assert.ok(fields("contract", noAccess).includes("chkList"), "najpierw dostęp, potem zlecenie");
-  assert.ok(blocks("start", S(FULL(), { chk: { u_access: "x" } })).some(x => /płatność zabezpieczona/.test(x.why)));
-  // płatność bez dostępu: start nie jest przesuwany, jest pilny alert
-  const paidNoAccess = U.obstacles("start", { ...S({ ...FULL(), eStart: "2026-12-18" }), chk: { u_secured: "x" } });
-  assert.equal(paidNoAccess.filter(x => x.lvl === "block").length, 0);
-  assert.ok(paidNoAccess.some(x => x.lvl === "warn" && /PILNE/.test(x.label)));
+  assert.deepEqual(fields("contract", noAccess), [], "zlecenie w Useme nie czeka na dostęp");
+  // start: oba etapy i obie daty; każdy brak osobno blokuje
+  const both = { u_secured: "x", u_access: "x" }, dates = { eStart: "2026-12-18", eAccess: "2026-12-22" };
+  const st = (chk, f = dates) => blocks("start", S({ ...FULL(), ...f }, { chk }));
+  assert.equal(st(both).length, 0);
+  assert.match(st({ u_access: "x" })[0].why, /płatność zabezpieczona/);
+  assert.match(st({ u_secured: "x" })[0].why, /dostęp do panelu sklepu/);
+  assert.equal(st({}).length, 2);
+  assert.deepEqual(Array.from(st(both, {}), x => x.field), ["eStart", "eAccess"]);
+  // mail z instrukcją dostępu: dopiero po zabezpieczeniu płatności
+  assert.deepEqual(fields("access", noAccess), ["chkList"]);
+  assert.deepEqual(fields("access", S(FULL(), { chk: { u_secured: "x" } })), []);
+  // termin liczy się od późniejszej daty, w obu kolejnościach
+  assert.equal(U.startOf(dates, both), "2026-12-22");
+  assert.equal(U.startOf({ eStart: "2026-12-23", eAccess: "2026-12-22" }, both), "2026-12-23");
+  for (const [f, c] of [[dates, { u_secured: "x" }], [dates, { u_access: "x" }], [{ eStart: "2026-12-18" }, both], [{ eAccess: "2026-12-18" }, both]]) assert.equal(U.startOf(f, c), "");
   assert.deepEqual(fields("offer", S(FULL())), [], "raport i checklista nie dotyczą maila startowego");
   assert.ok(fields("handover", S(FULL())).includes("uH1"));
   assert.deepEqual(fields("paid", S({ ...FULL() })).sort(), ["chkList", "uPaidDate"]);
@@ -165,13 +175,12 @@ test("przeszkody bez powtórzeń i z polem do poprawy", () => {
   for (const x of L) { assert.ok(["block", "warn"].includes(x.lvl)); assert.equal(typeof x.field, "string"); assert.ok(x.label && x.why); }
 });
 
-test("prośba o brakujące dane: potwierdzenie adresu zamiast prośby o nowy, bez pytań o znane dane", () => {
-  const o = { f: { cKind: "firma_pl", cNip: "1234563218", cMail: "klient@b-test.pl" }, hasAccess: true, hello: "Hej,", sign: "Pozdrawiam\nJan" };
+test("dane do rozliczenia: potwierdzenie adresu zamiast prośby o nowy, bez pytań o znane dane", () => {
+  const o = { f: { cKind: "firma_pl", cNip: "1234563218", cMail: "klient@b-test.pl" }, hello: "Hej,", sign: "Pozdrawiam\nJan" };
   assert.equal(U.askMessage(o).body, "Hej,\n\nCzy adres klient@b-test.pl jest właściwym adresem do rozliczenia przez Useme?\n\nPozdrawiam\nJan");
   assert.match(U.askMessage({ ...o, f: { ...o.f, cNip: "" } }).body, /przez Useme\? Podeślij proszę również NIP firmy\./);
   assert.match(U.askMessage({ ...o, f: { cNip: "1234563218" } }).body, /⟦e-mail klienta/);
-  const got = U.askMessage({ ...o, hasAccess: false, plat: "Shoper", f: { ...o.f, cDocMail: "a@b-test.pl" } }).body;
-  assert.doesNotMatch(got, /NIP|Czy adres|również/);
+  assert.doesNotMatch(U.askMessage({ ...o, f: { ...o.f, cNip: "" } }).body, /dostęp|panel/);
   const prv = U.askMessage({ ...o, f: { cKind: "osoba", cMail: "klient@b-test.pl" } }).body;
   assert.doesNotMatch(prv, /NIP/);
   assert.match(prv, /Podeślij proszę również imię i nazwisko, kraj zamieszkania i adres \(ulica, numer domu, kod pocztowy, miejscowość\)\./);
@@ -188,7 +197,7 @@ test("kwoty: ponowne otwarcie (ta sama kwota i podstawa) daje te same liczby, ma
   const price = `${U.money(a.net)} netto (${U.money(a.gross)} brutto)`;
   const r = U.describe({ shop: "x", site: "x", plat: "x", cards: "x", scope: [], comp: null, out: [], price, days: 10, guar: "", status: 48, fix: 14, license: "x", access: U.ACCESS });
   assert.ok(r.body.includes("Cena: 1600 zł netto (1968 zł brutto)."));
-  assert.ok(r.body.includes("10 dni roboczych od otrzymania przez wykonawcę informacji z Useme o zabezpieczeniu płatności."));
+  assert.ok(r.body.includes("10 dni roboczych od spełnienia obu warunków: zabezpieczenia płatności przez Useme i otrzymania przez wykonawcę niezbędnych dostępów."));
   assert.ok(r.body.includes("osobny dostęp do panelu sklepu"));
   assert.doesNotMatch(r.body, /21 dni|zwiększ\w* sprzeda/);
 });
@@ -237,22 +246,22 @@ test("opis do Useme bez sekcji komponentów, gdy comp = null", () => {
 });
 
 test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez wymyślonych kroków", () => {
-  const o = { f: { cKind: "firma_pl", cNip: "1234563218", cMail: "klient@b-test.pl" }, hasAccess: false, plat: " shoper ", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
-  const b = U.askMessage(o).body;
-  assert.match(b, /Potrzebuję również dostępu do panelu sklepu\. Tutaj znajdziesz instrukcję utworzenia dla mnie osobnego konta:\n\n1\. /);
+  const o = { days: 10, plat: " shoper ", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
+  const b = U.accessMessage(o);
+  assert.match(b, /^Hej,\n\nUseme potwierdziło zabezpieczenie płatności\. Do rozpoczęcia prac potrzebuję dostępu do panelu sklepu\. Tutaj znajdziesz instrukcję utworzenia dla mnie osobnego konta:\n\n1\. /);
   assert.match(b, /Ustawienia → Ogólne → Administratorzy sklepu/);
   assert.match(b, /Imię i nazwisko: Jan Testowy\n.*Login: login-test\n.*E-mail: jan@astrix-test\.pl\n.*Rola: web developer \/ grafik/);
   assert.match(b, /\n6\. Po utworzeniu konta prześlij mi login oraz tymczasowe hasło\. Zmienię je przy pierwszym logowaniu\.\n/);
-  assert.match(b, /jak-dodac-konto-administratora-sklepu\n\nPozdrawiam/);
+  assert.match(b, /jak-dodac-konto-administratora-sklepu\n\nTermin realizacji \(10 dni roboczych\) liczę od otrzymania dostępu\.\n\nPozdrawiam/);
   assert.doesNotMatch(b, /utm_|[Zz]aproszeni|⟦|[\u2013\u2014]/);
   for (const plat of ["Shopify", "", "constructor"]) {
-    const x = U.askMessage({ ...o, plat }).body;
+    const x = U.accessMessage({ ...o, plat });
     assert.match(x, /Utwórz proszę dla mnie osobne konto na adres jan@astrix-test\.pl\. Nie wysyłaj mi swojego loginu ani hasła\./);
     assert.doesNotMatch(x, /\n1\. |Ustawienia/);
   }
-  assert.match(U.askMessage({ ...o, plat: "Shopify", accessLink: "https://instrukcja-test.pl/x" }).body, /instrukcję:\nhttps:\/\/instrukcja-test\.pl\/x\n/);
-  assert.match(U.askMessage({ ...o, login: "", name: "" }).body, /⟦Twoje imię i nazwisko.*⟧[\s\S]*⟦Twój login/);
-  const w = (plat, chk = {}) => U.obstacles("ask", { mode: "useme", f: { cPlat: plat }, chk, texts: { ask: "x" } }).filter(x => x.label === "Instrukcja dostępu");
+  assert.match(U.accessMessage({ ...o, plat: "Shopify", accessLink: "https://instrukcja-test.pl/x" }), /instrukcję:\nhttps:\/\/instrukcja-test\.pl\/x\n/);
+  assert.match(U.accessMessage({ ...o, login: "", name: "" }), /⟦Twoje imię i nazwisko.*⟧[\s\S]*⟦Twój login/);
+  const w = (plat, chk = {}) => U.obstacles("access", { mode: "useme", f: { cPlat: plat }, chk, texts: { access: "x" } }).filter(x => x.label === "Instrukcja dostępu");
   assert.equal(w("Shoper").length, 0);
   assert.equal(w("Shopify").length, 1);
   assert.equal(w("Shopify")[0].lvl, "warn");
