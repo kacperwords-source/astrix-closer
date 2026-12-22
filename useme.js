@@ -145,10 +145,42 @@
     const mail = o.invite || M("Twój e-mail do konta w panelu, sekcja 0");
     return `${lead} Utwórz proszę dla mnie osobne konto na adres ${mail}.${o.accessLink ? " Tutaj znajdziesz instrukcję:\n" + o.accessLink + "\n\n" : " "}Nie wysyłaj mi swojego loginu ani hasła.`;
   }
-  // „Nadanie dostępu”: wysyłany po zabezpieczeniu płatności, bo termin rusza dopiero po spełnieniu obu warunków.
-  const accessMessage = o => `${o.hello}\n\nUseme potwierdziło zabezpieczenie płatności. ${accessText(o)}\n\nTermin realizacji (${o.days} dni roboczych) liczę od otrzymania dostępu.\n\n${o.sign}`;
+  // Umowa zawarta: osobny etap albo zabezpieczona płatność, bo Useme zabezpiecza wpłatę tylko do zaakceptowanego zlecenia.
+  const signed = chk => !!(chk.u_contract || chk.u_secured);
+  const ACCESS_CTA = "Daj mi znać, gdy konto będzie gotowe.";
+  // „Nadanie dostępu”: wysyłany po zawarciu umowy, przed płatnością albo po niej. o.secured = etap „Płatność zabezpieczona”.
+  // Zasada terminu jest w obu wersjach ta sama (startOf): późniejszy z dwóch warunków.
+  const accessMessage = o => {
+    const lead = o.secured ? "Useme potwierdziło zabezpieczenie płatności." : "Dzięki za akceptację umowy w Useme.";
+    const term = o.secured ? `Termin realizacji (${o.days} dni roboczych) liczę od otrzymania dostępu.`
+      : `Prace rozpocznę, gdy dostęp będzie działał, a Useme potwierdzi zabezpieczenie płatności. Termin realizacji (${o.days} dni roboczych) liczę od spełnienia obu tych warunków.`;
+    return `${o.hello}\n\n${lead} ${accessText(o)}\n\n${term}\n\n${ACCESS_CTA}\n\n${o.sign}`;
+  };
   // Start prac i termin: późniejsza z dwóch dat, tylko gdy oba etapy są zaznaczone i obie daty wpisane.
   const startOf = (f, chk) => chk.u_secured && chk.u_access && f.eStart && f.eAccess ? (f.eStart > f.eAccess ? f.eStart : f.eAccess) : "";
+  // Na czym stoi zlecenie przed startem. Domyślnie: umowa, dostęp, płatność, prace; wcześniejsza płatność to ten sam przebieg w innej kolejności.
+  function stage(f, chk) {
+    const d = parseInt(f.dDays) > 0 ? ` (${parseInt(f.dDays)} dni roboczych)` : "";
+    if (!signed(chk)) return { key: "contract", ok: false, text: `Kolejność: potwierdzenie warunków, umowa w Useme, dostęp do sklepu, zabezpieczona płatność, start prac. Termin${d} ruszy, gdy dostęp będzie sprawdzony, a płatność zabezpieczona.` };
+    if (!chk.u_access) return { key: "access", ok: false, short: "Czekasz na dostęp do sklepu:", todo: "wyślij mail „Nadanie dostępu”.", text: chk.u_secured
+      ? "Płatność zabezpieczona, brakuje dostępu do sklepu: wyślij mail „Nadanie dostępu”. Termin jeszcze nie biegnie."
+      : "Umowa zawarta: wyślij mail „Nadanie dostępu”, nie czekaj na płatność. Do startu potrzebne są sprawdzony dostęp i zabezpieczona płatność, termin jeszcze nie biegnie." };
+    if (!chk.u_secured) return { key: "pay", ok: false, short: "Czekasz na płatność:", todo: "nie zaczynaj prac, dopóki Useme jej nie zabezpieczy.", text: "Dostęp jest, brakuje zabezpieczonej płatności w Useme. Nie zaczynaj prac, termin jeszcze nie biegnie." };
+    return startOf(f, chk) ? { key: "start", ok: true, text: "Oba warunki startu spełnione. Przygotuj mail „Rozpoczęcie prac”." }
+      : { key: "dates", ok: true, text: "Dostęp jest, płatność zabezpieczona. Wpisz obie daty, a potem przygotuj mail „Rozpoczęcie prac”." };
+  }
+  // Dwa różne terminy: obiecany klientowi (dni robocze od późniejszego warunku) i data końca w Useme, której platforma sama nie przesuwa.
+  // o: { promised, platform, lastStart (ostatni dzień na spełnienie warunków, żeby zdążyć przed datą z Useme), days, today }, daty RRRR-MM-DD albo "".
+  const dmy = s => s.split("-").reverse().join(".");
+  function terms(o) {
+    if (!o.platform) return { state: "none", warn: false, msg: "" };
+    if (!o.promised) return o.lastStart && o.today > o.lastStart
+      ? { state: "late", warn: true, msg: `Termin w Useme (${dmy(o.platform)}) jest za krótki na ${o.days} dni roboczych: oba warunki startu musiały być spełnione do ${dmy(o.lastStart)}. Uzgodnij z klientem zmianę terminu w Useme.` }
+      : { state: "wait", warn: false, msg: `Żeby zmieścić ${o.days} dni roboczych w terminie Useme (${dmy(o.platform)}), dostęp i zabezpieczona płatność są potrzebne najpóźniej ${dmy(o.lastStart)}.` };
+    if (o.platform < o.promised) return { state: "earlier", warn: true, msg: `Termin w Useme (${dmy(o.platform)}) mija przed terminem obiecanym klientowi (${dmy(o.promised)}). Platforma nie przesunie go sama: oddaj pracę do ${dmy(o.platform)} albo uzgodnij z klientem zmianę terminu w Useme.` };
+    if (o.platform > o.promised) return { state: "later", warn: true, msg: `Termin w Useme (${dmy(o.platform)}) jest późniejszy niż obiecany klientowi (${dmy(o.promised)}). Pilnuj daty obiecanej klientowi.` };
+    return { state: "same", warn: false, msg: "Termin w Useme jest taki sam jak obiecany klientowi." };
+  }
   // Dane, o które trzeba jeszcze poprosić. Brak NIP nie przesądza o statusie klienta; dane wpisane wprost w Useme nie są wymagane ponownie.
   function dataNeeded(f) {
     if (f.uDataInUseme === true) return [];
@@ -240,11 +272,11 @@
     offer: ["contact", "price", "term", "scope", "guar", "agreeW", "growth", "text"],
     opis: ["price", "term", "scope", "cards", "guar", "licVar", "growth", "flags", "desc", "text"],
     contract: ["contact", "price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "client", "docmail", "agree", "termForm"],
-    access: ["contact", "term", "secured", "hasAccess", "text"],
-    start: ["secured", "access", "startDate", "text"],
+    access: ["contact", "term", "signed", "hasAccess", "termDate", "text"],
+    start: ["access", "secured", "startDate", "termDate", "text"],
     status: ["text"], accept: ["text"],
     report: ["pub", "url"],
-    handover: ["pub", "url", "handlist"],
+    handover: ["pub", "url", "handlist", "termDate"],
     final: ["pub", "handed", "termDate", "text"],
     paid: ["paid", "accReminder", "text"],
     cta: [],
@@ -261,7 +293,7 @@
   const GROWTH = /(zwiększ\p{L}*|podnies\p{L}*|podnosz\p{L}*|wzrost\p{L}*|więcej)\s+(\S+\s+){0,2}sprzeda/iu; // \p{L}: polskie litery
   const cTotal = v => { const n = parseFloat(str(v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? Math.round(n * 100) : 0; };
 
-  // S: { mode, test, f: pola formularza, chk: etapy, scope, comp (itemState), price, deadline, texts: {akcja: tekst}, flags, notes }
+  // S: { mode, test, f: pola formularza, chk: etapy, scope, comp (itemState), price, deadline (obiecany klientowi), lastStart, days, today, texts: {akcja: tekst}, flags, notes }
   // Zwraca [{lvl: "block"|"warn", field, label, why}], bez powtórzeń. W trybie bezpośrednim pusta lista (tam działa dotychczasowa kontrola).
   function obstacles(action, S) {
     if (!S || S.mode !== "useme") return [];
@@ -318,24 +350,30 @@
     if (G.has("docmail") && f.uDataInUseme !== true && !mailOk(f.cDocMail))
       B("cDocMail", "E-mail do rozliczenia", "Klient nie potwierdził jeszcze adresu do rozliczenia przez Useme. Pyta o niego mail startowy. Gdy klient potwierdzi, kliknij „Klient potwierdził: ten sam co e-mail klienta” albo wpisz inny adres.");
     if (["offer", "access"].includes(action) && !chk.u_access && !guideFor(f.cPlat))
-      W("cPlat", "Instrukcja dostępu", `Nie ma jeszcze sprawdzonej instrukcji dla platformy ${str(f.cPlat) || "(nie wpisano)"}. ${str(S.accessLink) ? "Mail „Nadanie dostępu” użyje linku z sekcji 0: sprawdź, czy dotyczy tej platformy." : "Mail „Nadanie dostępu” poprosi o konto bez podawania kroków."}${action === "offer" ? " Mail startowy zapowiada instrukcję, więc przygotuj ją, zanim klient zapłaci." : ""}`);
+      W("cPlat", "Instrukcja dostępu", `Nie ma jeszcze sprawdzonej instrukcji dla platformy ${str(f.cPlat) || "(nie wpisano)"}. ${str(S.accessLink) ? "Mail „Nadanie dostępu” użyje linku z sekcji 0: sprawdź, czy dotyczy tej platformy." : "Mail „Nadanie dostępu” poprosi o konto bez podawania kroków."}${action === "offer" ? " Mail startowy zapowiada instrukcję, więc przygotuj ją, zanim umowa zostanie zawarta." : ""}`);
     if (G.has("hasAccess") && chk.u_access) W("chkList", "Dostęp", "Dostęp jest już oznaczony jako otrzymany, ten mail nie jest potrzebny.");
     if (G.has("termForm")) {
       if (f.uTermMatch === "diff") B("uTermMatch", "Termin w Useme", "Termin w formularzu Useme nie zgadza się z ofertą. Popraw formularz przed finalizacją.");
       else if (f.uTermMatch !== "ok") B("uTermMatch", "Termin w Useme", "Porównaj termin wpisany w formularzu Useme z terminem z oferty i zapisz wynik.");
     }
-    if (G.has("secured") && !chk.u_secured) B("chkList", "Płatność", "Brak etapu: płatność zabezpieczona przez Useme.");
+    if (G.has("signed")) {
+      if (!signed(chk)) B("chkList", "Umowa", "Brak etapu: umowa zawarta w Useme. O dostęp prosisz po zawarciu umowy, płatność może przyjść później.");
+      else if (!chk.u_contract) W("chkList", "Umowa", "Płatność jest zabezpieczona, a etap „Umowa zawarta” nie jest zaznaczony. Zaznacz go, żeby przebieg się zgadzał.");
+    }
     if (G.has("access") && !chk.u_access) B("chkList", "Dostęp", "Brak etapu: dostęp do panelu sklepu otrzymany i sprawdzony. Poproś o niego mailem „Nadanie dostępu”.");
+    if (G.has("secured") && !chk.u_secured) B("chkList", "Płatność", "Brak etapu: płatność zabezpieczona przez Useme.");
     if (G.has("startDate")) {
+      if (!f.eAccess) B("eAccess", "Data dostępu", "Wpisz datę otrzymania działającego dostępu. Termin liczy się od późniejszej z obu dat.");
       if (!f.eStart) B("eStart", "Data zabezpieczenia", "Wpisz datę informacji Useme o zabezpieczeniu płatności.");
-      if (!f.eAccess) B("eAccess", "Data dostępu", "Wpisz datę otrzymania dostępu. Termin liczy się od późniejszej z obu dat.");
     }
     if (G.has("pub") && !f.ePub) B("ePub", "Publikacja", "Brak daty publikacji.");
     if (G.has("url") && !/^https?:\/\/\S+\.\S+/.test(str(f.uLiveLink))) B("uLiveLink", "Adres wdrożenia", "Raport wymaga adresu URL wdrożenia w sklepie.");
     if (G.has("handlist")) HANDLIST.forEach(([id, label]) => { if (f[id] !== true) B(id, "Przekazanie", label); });
     if (G.has("handed") && !chk.u_handover) B("chkList", "Przekazanie w Useme", "Brak etapu: dzieło przekazane do odbioru w Useme.");
-    if (G.has("termDate") && f.uPlatformDeadline && S.deadline && f.uPlatformDeadline !== S.deadline)
-      W("uPlatformDeadline", "Termin w Useme", "Data końca terminu w Useme różni się od terminu z dni roboczych.");
+    if (G.has("termDate")) {
+      const t = terms({ promised: S.deadline, platform: f.uPlatformDeadline, lastStart: S.lastStart, days: S.days, today: S.today });
+      if (t.warn) W("uPlatformDeadline", "Termin w Useme", t.msg);
+    }
     if (G.has("paid")) {
       if (!chk.u_paid) B("chkList", "Wypłata", "Brak etapu: wynagrodzenie otrzymane. Wypłaty nie oznacza się na podstawie upływu czasu.");
       if (!f.uPaidDate) B("uPaidDate", "Data wypłaty", "Brak daty rzeczywistej wypłaty.");
@@ -367,5 +405,5 @@
   }
 
   root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
-    licenseMissing, licenseText, licenseShort, guaranteeShort, ACCESS, GUIDES, guideFor, accessText, accessMessage, startOf, dataNeeded, askMessage, startCta, describe, describeShort, USEME_LIMIT, countChars, ACTIONS, FORM_CHECKS, HANDLIST, obstacles, scanFinal, sendKey };
+    licenseMissing, licenseText, licenseShort, guaranteeShort, ACCESS, GUIDES, guideFor, accessText, accessMessage, ACCESS_CTA, signed, stage, terms, startOf, dataNeeded, askMessage, startCta, describe, describeShort, USEME_LIMIT, countChars, ACTIONS, FORM_CHECKS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);

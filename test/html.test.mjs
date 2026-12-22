@@ -35,10 +35,14 @@ test("nigdzie nie ma GTM poza usuwaniem go ze starych zapisów", () => {
 test("mail startowy Useme: jedno CTA z potwierdzeniem warunków", () => {
   assert.match(html, /const cta=USEME\.startCta\(fv\(\)\);/);
   assert.doesNotMatch(html, /Po otrzymaniu dostępu zakładam|Brakujące dane/);
-  // zlecenie, potem płatność, potem dostęp, potem prace; „Realizacja w toku” pilnowana jak mail o starcie
+  // umowa, potem dostęp, potem płatność, potem prace; „Realizacja w toku” pilnowana jak mail o starcie
   const at = k => html.indexOf('["' + k + '"');
-  assert.ok(at("u_sent") < at("u_secured") && at("u_secured") < at("u_access") && at("u_access") < at("u_work"));
+  assert.ok(at("u_sent") < at("u_contract") && at("u_contract") < at("u_access") && at("u_access") < at("u_secured") && at("u_secured") < at("u_work"));
   assert.match(html, /CHK_GUARD=\{[^}]*u_work:"start"/);
+  // zapowiedź instrukcji dostępu przed wpłatą, mail o dostępie zna etap płatności
+  assert.ok(html.indexOf("Po zawarciu umowy wyślę Ci krótką instrukcję") < html.indexOf("Po wpłacie Useme zabezpiecza całą kwotę"));
+  assert.match(html, /accessMessage\(\{secured:!!ST\.chk\.u_secured,/);
+  assert.doesNotMatch(html, /Gdy płatność będzie zabezpieczona, wyślę|zlecenie i wpłata w Useme, (potem )?dostęp/);
 });
 
 test("raport oddania nie czeka na listę przekazania, a etapy pilnują właściwych czynności", () => {

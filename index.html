@@ -502,22 +502,22 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
       <div class="ready" id="ready"></div>
 
       <h4>Start i termin</h4>
+      <div class="ou"><label>Data otrzymania działającego dostępu do panelu sklepu</label>
+      <input name="eAccess" autocomplete="off" class="f cl" id="eAccess" type="date"></div>
       <label><span class="od">Data spełnienia warunków startu (ostatnie z: podpis obu stron, zaksięgowana zaliczka, dostęp do sklepu)</span><span class="ou">Data informacji z Useme o zabezpieczeniu płatności</span></label>
       <input name="eStart" autocomplete="off" class="f cl" id="eStart" type="date">
-      <div class="ou"><label>Data otrzymania dostępu do panelu sklepu</label>
-      <input name="eAccess" autocomplete="off" class="f cl" id="eAccess" type="date">
-      <p class="hint">Termin liczy się od późniejszej z obu dat, gdy oba etapy powyżej są zaznaczone.</p></div>
+      <p class="hint ou">Termin obiecany klientowi liczy się od późniejszej z obu dat, gdy oba etapy powyżej są zaznaczone. Kolejność dat nie ma znaczenia.</p>
       <div class="calc" id="deadlineCalc"></div>
       <div class="ou">
         <div class="row">
           <div><label>Numer umowy Useme (opcjonalny do zawarcia)</label><input name="uContractNo" autocomplete="off" class="f cl" id="uContractNo"></div>
-          <div><label>Data końca terminu widoczna w Useme (jeśli ją pokazuje)</label><input name="uPlatformDeadline" autocomplete="off" class="f cl" id="uPlatformDeadline" type="date"></div>
+          <div><label>Termin obowiązujący w Useme: data końca (jeśli ją pokazuje)</label><input name="uPlatformDeadline" autocomplete="off" class="f cl" id="uPlatformDeadline" type="date"></div>
         </div>
         <div class="row">
           <div><label>Termin wpisany w formularzu Useme (dokładnie jak w formularzu)</label><input name="uTermForm" autocomplete="off" class="f cl" id="uTermForm" placeholder="np. 10 i jednostka z formularza"></div>
           <div><label>Porównanie z ofertą</label><select name="uTermMatch" autocomplete="off" class="f cl" id="uTermMatch"><option value="">nie porównano</option><option value="ok">zgodny z ofertą</option><option value="diff">niezgodny z ofertą</option></select></div>
         </div>
-        <p class="hint">Jednostki pola terminu w Useme aplikacja nie zakłada. Porównaj sam i zapisz wynik przed finalizacją.</p>
+        <p class="hint">Termin obiecany klientowi i termin w Useme to dwie różne daty. Aplikacja je porównuje, ale żadnej nie zmienia. Jednostki pola terminu w Useme aplikacja nie zakłada. Porównaj sam i zapisz wynik przed finalizacją.</p>
         <div class="calc" id="uTermCalc"></div>
       </div>
 
@@ -649,7 +649,7 @@ const QK={panel:"Fakt z panelu",rule:"Reguła platformy (sprawdź w regulaminie)
 const QDEF=[
   ["acc","Konto i wypłata",[["panel","Obserwacja właściciela z panelu, 17.12.2026: profil zweryfikowany, zapisany rachunek PLN. To nie potwierdza pierwszej wypłaty."],["own","Przypomnienie przy rozliczeniu, bez blokowania korespondencji. Danych bankowych ani PESEL nie zapisujesz w aplikacji."]]],
   ["guar","Gwarancja za dzień opóźnienia",[["own","100 zł za dzień opóźnienia z winy wykonawcy. Bez sugestii korekty faktury i bez założenia automatycznego zwrotu przez Useme."],["client","Rodzaj dnia, kwota należna klientowi (brutto czy netto), limit albo świadomy brak limitu, sposób i termin rekompensaty. Bez nich prośba o dane działa, a finalna oferta z gwarancją jest zablokowana."]]],
-  ["term","Termin realizacji",[["own","Najpierw zlecenie i wpłata w Useme, potem dostęp do sklepu. 10 dni roboczych od spełnienia obu warunków: zabezpieczonej płatności i otrzymanego dostępu. Bez obu prace się nie zaczynają. Terminu wpisanego w Useme platforma nie przesunie sama, gdy klient zwleka z dostępem."],["rule","Jednostki pola terminu w formularzu Useme nie zakładamy: porównujesz termin w formularzu z ofertą (sekcja 4)."],["own","Status co 48 godzin, poprawki w zakresie przez 14 dni od publikacji."]]],
+  ["term","Termin realizacji",[["own","Najpierw umowa w Useme, potem dostęp do sklepu, zabezpieczona płatność i start prac. Klient może też zapłacić wcześniej, przed nadaniem dostępu. 10 dni roboczych od spełnienia obu warunków: otrzymanego dostępu i zabezpieczonej płatności. Bez obu prace się nie zaczynają. To termin obiecany klientowi. Terminu wpisanego w Useme platforma nie przesunie sama, gdy klient zwleka z dostępem albo wpłatą."],["rule","Jednostki pola terminu w formularzu Useme nie zakładamy: porównujesz termin w formularzu z ofertą (sekcja 4)."],["own","Status co 48 godzin, poprawki w zakresie przez 14 dni od publikacji."]]],
   ["lic","Licencja",[["rule","Standard: licencja niewyłączna na 15 lat, inny okres możliwy po udokumentowaniu przez strony."],["own","Cel: bezterminowe korzystanie i modyfikowanie wdrożenia bez abonamentu u wykonawcy, z prawem do ponownego użycia biblioteki. Bez obietnic nieodwołalności i braku kosztów platformy sklepu."],["client","Uzgodniony wariant, zgodność z dokumentami, przy odstępstwie odniesienie do udokumentowanego uzgodnienia stron. Sam opis zlecenia nie potwierdza uzgodnienia."]]],
   ["pit","Umowa i PIT",[["info","Wyłącznie informacja wewnętrzna. Bez obietnic kwalifikacji umowy ani 50% kosztów uzyskania przychodu."]]],
   ["del","Oddanie i odbiór",[["own","Raport do zapisu jako PDF (data publikacji, adres, zakres, opis, zrzuty przed i po) oraz pliki wynikowe i kod, bez sekretów, danych kupujących i obcych projektów. Sam PDF może nie wystarczyć."],["rule","7 dni na odbiór od przekazania pracy w Useme. Wypłaty nie oznaczasz na podstawie upływu czasu."]]]
@@ -741,8 +741,8 @@ const START_REQ=[["c_signed","podpisy obu stron"],["c_adv","zaksięgowana zalicz
 const CHK_U=[
   ["u_data","Dane klienta sprawdzone"],["u_terms","Warunki rozliczenia przez Useme zaakceptowane przez klienta"],["u_pack","Pakiet startowy przygotowany"],
   ["u_mail","Mail startowy wysłany"],["u_sent","Zlecenie założone ręcznie w Useme, umowa wysłana"],
-  ["u_contract","Umowa zawarta"],["u_secured","Płatność zabezpieczona przez Useme"],
-  ["u_access","Dostęp do panelu sklepu otrzymany i sprawdzony"],
+  ["u_contract","Umowa zawarta (klient zaakceptował warunki w Useme)"],["u_access","Dostęp do panelu sklepu otrzymany i sprawdzony"],
+  ["u_secured","Płatność zabezpieczona przez Useme"], // może przyjść przed dostępem: etapy zaznacza się w dowolnej kolejności
   ["u_work","Realizacja w toku"],["u_preview","Podgląd wysłany do akceptacji"],
   ["u_accept","Podgląd zaakceptowany przez klienta (zgoda na publikację)"],["u_pub","Publikacja w sklepie"],["u_handover","Raport, pliki i kod przekazane do odbioru w Useme"],
   ["u_receipt","Dzieło odebrane w Useme"],["u_paid","Wynagrodzenie faktycznie otrzymane"],["u_fixdone","Okres poprawek zakończony"]
@@ -826,6 +826,8 @@ function holidays(y){
 }
 function isWorkday(dt){const w=dt.getDay();return w!==0&&w!==6&&!holidays(dt.getFullYear()).has(isoOf(dt));}
 function addWorkdays(s,n){const d=parseISO(s);let c=0;while(c<n){d.setDate(d.getDate()+1);if(isWorkday(d))c++;}return isoOf(d);}
+// odwrotność addWorkdays: ostatni dzień startu, z którego n dni roboczych mieści się do podanej daty włącznie
+function lastStartFor(end,n){const d=parseISO(end);let c=0;while(c<n){if(isWorkday(d))c++;d.setDate(d.getDate()-1);}return isoOf(d);}
 
 // ---------- pieniądze ----------
 function cents(s){const n=parseFloat(String(s||"").replace(/\s/g,"").replace(",","."));return isFinite(n)?Math.round(n*100):0;}
@@ -981,7 +983,7 @@ function data(){
     usemeGross:v("uUsemeGross")!==""?cents(v("uUsemeGross")):null,
     contractNo:v("uContractNo"),platDeadline:v("uPlatformDeadline"),liveLink:v("uLiveLink"),
     receipt:v("uReceiptDate"),paidDate:v("uPaidDate"),paidAmount:v("uPaidAmount")!==""?cents(v("uPaidAmount")):null,
-    start,deadline:start?addWorkdays(start,days):"",
+    start,deadline:start?addWorkdays(start,days):"",lastStart:v("uPlatformDeadline")?lastStartFor(v("uPlatformDeadline"),days):"",
     lastStatus:v("eLastStatus"),statusDone:v("eStatusDone"),statusNext:v("eStatusNext"),statusAsk:v("eStatusAsk"),
     preview:v("ePreview"),accept:v("eAccept"),pub:v("ePub"),remarks:v("eRemarks"),
     fixEnd:v("ePub")?addDays(v("ePub"),g.fix):"",
@@ -1025,13 +1027,13 @@ function T_mail1(d){
   if(no.length)extra.push(joinPl(no)+" skonfigurujemy na Twoim koncie w trakcie realizacji.");
   if(nw)extra.push("Narzędzia analityczne ustalimy w trakcie prac.");
   if(d.useme){
-    // Useme: bez zaliczki, numeru konta i własnej umowy. Kolejność: potwierdzenie, zlecenie i wpłata w Useme, dostęp, start.
-    const steps=["Po Twoim potwierdzeniu zakładam zlecenie w Useme. Otrzymasz od Useme wiadomość z warunkami umowy i fakturą pro forma do opłacenia.",
-      "Po wpłacie Useme zabezpiecza całą kwotę i wypłaca mi ją dopiero po odbiorze projektu."];
-    if(!ST.chk.u_access)steps.push("Gdy płatność będzie zabezpieczona, wyślę Ci krótką instrukcję nadania mi dostępu do panelu sklepu.");
+    // Useme: bez zaliczki, numeru konta i własnej umowy. Kolejność: potwierdzenie, umowa w Useme, dostęp, wpłata, start.
+    const steps=["Po Twoim potwierdzeniu zakładam zlecenie w Useme. Otrzymasz od Useme wiadomość z warunkami umowy i fakturą pro forma do opłacenia."];
+    if(!ST.chk.u_access)steps.push("Po zawarciu umowy wyślę Ci krótką instrukcję nadania mi dostępu do panelu sklepu.");
+    steps.push("Po wpłacie Useme zabezpiecza całą kwotę i wypłaca mi ją dopiero po odbiorze projektu.","Prace rozpoczynam, gdy dostęp działa, a płatność jest zabezpieczona.");
     const gu=[];if(d.guarOn)gu.push(d.guarTxt);
     gu.push(`Informacja o postępach prac co ${d.g.status} godzin.`,`${d.g.fix} dni poprawek od publikacji w cenie, w ramach uzgodnionego zakresu.`);
-    // jedno CTA: potwierdzenie warunków i adresu do Useme. Dostęp dopiero po zabezpieczeniu płatności (mail „Nadanie dostępu”)
+    // jedno CTA: potwierdzenie warunków i adresu do Useme. O dostęp proszę po zawarciu umowy (mail „Nadanie dostępu”)
     const cta=USEME.startCta(fv());
     const bodyU=`${d.hello}
 
@@ -1090,7 +1092,7 @@ function T_mStart(d){
 
 ${first}
 
-Termin realizacji: ${d.deadline?plDate(d.deadline):M(d.useme?"oba warunki startu i ich daty, sekcja 4":"data startu w sekcji 4")+"."}
+Termin realizacji: ${d.deadline?plDate(d.deadline):M(d.useme?"daty dostępu i zabezpieczenia płatności, sekcja 4":"data startu w sekcji 4")+"."}
 
 Co ${d.g.status} godzin będę informował Cię o postępach.
 
@@ -1174,9 +1176,9 @@ function T_mAsk(d){
   const r=USEME.askMessage({f:fv(),hello:d.hello,sign:d.bye});
   return mailOut(d,subj(d,`${d.brand} - dane do rozliczenia`),r.body);
 }
-// instrukcja dostępu dla platformy klienta, po zabezpieczeniu płatności
+// instrukcja dostępu dla platformy klienta, po zawarciu umowy; treść zależy od etapu „Płatność zabezpieczona”
 function T_mAccess(d){
-  return mailOut(d,subj(d,`${d.brand} - dostęp do panelu sklepu`),USEME.accessMessage({plat:d.plat,invite:d.invite,accessLink:d.accessLink,name:v("wName"),login:v("sLogin"),days:d.days,hello:d.hello,sign:d.bye}));
+  return mailOut(d,subj(d,`${d.brand} - dostęp do panelu sklepu`),USEME.accessMessage({secured:!!ST.chk.u_secured,plat:d.plat,invite:d.invite,accessLink:d.accessLink,name:v("wName"),login:v("sLogin"),days:d.days,hello:d.hello,sign:d.bye}));
 }
 // propozycja rozliczenia, gdy klient zaakceptował ofertę bez ustalenia Useme
 function T_mProp(d){
@@ -1456,7 +1458,7 @@ const CTA={
   "03":{n:"03 · Naturalny",t:()=>"Jeśli odpowiada Ci taki zakres współpracy, daj mi znać. Przygotuję umowę do podpisu online i podeślę Ci wszystkie informacje potrzebne do startu."},
   "04":{n:"04 · Konkretny",t:()=>"Jeśli wszystko Ci odpowiada, wystarczy, że odpiszesz „robimy”. Podeślę Ci umowę do podpisu online i dane do wpłaty zaliczki. Po podpisaniu umowy, otrzymaniu zaliczki i dostępu do sklepu przystępuję do realizacji."},
   "05":{n:"05 · Bez nacisku",t:()=>"Jeśli chcesz rozpocząć współpracę na tych warunkach, daj mi znać, a przygotuję wszystkie dokumenty."},
-  "U1":{n:"U1 · Useme",t:()=>"Jeśli wszystko Ci odpowiada, odpisz „robimy”. Rozliczenie przeprowadzimy przez Useme, które zabezpieczy płatność do momentu odbioru projektu. Realizację rozpocznę po zawarciu umowy, zabezpieczeniu płatności i otrzymaniu niezbędnych dostępów."}
+  "U1":{n:"U1 · Useme",t:()=>"Jeśli wszystko Ci odpowiada, odpisz „robimy”. Rozliczenie przeprowadzimy przez Useme, które zabezpieczy płatność do momentu odbioru projektu. Realizację rozpocznę po zawarciu umowy, otrzymaniu niezbędnych dostępów i zabezpieczeniu płatności."}
 };
 // warianty U* tylko w trybie Useme, pozostałe tylko w bezpośrednim; wybór Useme zapisany osobno (selU)
 const ctaKeys=()=>Object.keys(CTA).filter(id=>id.startsWith("U")===isU());
@@ -1492,7 +1494,7 @@ function ostate(d){
   const notes=QDEF.flatMap(([k])=>[v("q_"+k+"_txt"),v("q_"+k+"_src")]).concat([v("xTerm"),v("xGuar"),v("xDel"),v("kLicRef"),v("uAgreeRef")]);
   const u=CUR.useme;
   return {desc:u?{len:u.len,stale:u.stale}:null,accessLink:d.accessLink,mode:d.useme?"useme":"direct",test:d.test,f:fv(),chk:ST.chk,scope:itemState("scope"),comp:itemState("comp"),
-    price:d.price,deadline:d.deadline,flags:CUR.useme?CUR.useme.flags:[],texts,notes};
+    price:d.price,deadline:d.deadline,lastStart:d.lastStart,days:d.days,today:d.today,flags:CUR.useme?CUR.useme.flags:[],texts,notes};
 }
 function obst(k,d){return d.useme?USEME.obstacles(ACTMAP[k]||k,ostate(d)):[];}
 function useBlock(k,d){const b=obst(k,d).filter(x=>x.lvl==="block");return b.length?b.map(x=>x.why.replace(/\.$/,"")).join("; ")+".":"";}
@@ -1547,7 +1549,9 @@ function render(){
     +(d.usemeGross!=null&&d.usemeGross!==d.price.gross?` <span style="color:var(--danger)">· Useme pokazuje ${money(d.usemeGross)} brutto: wyjaśnij różnicę</span>`:"")
     +`<br><span class="hint">VAT ${d.price.rate}% to robocza stawka dla krajowej usługi. Wyliczona kwota zaokrąglona do grosza, VAT to różnica brutto i netto. Porównaj z kwotami w Useme przed zatwierdzeniem.</span>`
     :(d.total>0?"Wybierz, czy kwota jest netto czy brutto. Bez tego nic się nie przelicza.":"Wpisz uzgodnioną kwotę.");
-  $("uTermCalc").innerHTML=(d.platDeadline&&d.deadline?(d.platDeadline===d.deadline?"Termin w Useme zgadza się z terminem z dni roboczych.":`<span style="color:var(--danger)">Termin w Useme: ${plDate(d.platDeadline)} (z dni roboczych: ${plDate(d.deadline)}). Platforma nie przesunie go sama.</span>`):"")
+  const tm=USEME.terms({promised:d.deadline,platform:d.platDeadline,lastStart:d.lastStart,days:d.days,today:d.today});
+  $("uTermCalc").innerHTML=`Termin obowiązujący w Useme: <b>${d.platDeadline?plDate(d.platDeadline):"nie wpisano daty"}</b>`
+    +(tm.msg?`<br><span${tm.warn?' style="color:var(--danger)"':""}>${esc(tm.msg)}</span>`:"")
     +(d.uTermMatch==="diff"?`<br><span style="color:var(--danger)">Termin w formularzu Useme jest niezgodny z ofertą: popraw go przed finalizacją.</span>`:"")
     +(ST.chk.u_handover?(()=>{const h=new Date(ST.chk.u_handover),e=new Date(h.getTime()+7*864e5),f={dateStyle:"short",timeStyle:"short"};
       return `<br>Przekazane do odbioru w Useme: ${h.toLocaleString("pl-PL",f)}. Na odbiór jest 7 dni od przekazania (reguła platformy, sprawdź w regulaminie), czyli do ${e.toLocaleString("pl-PL",f)}. Wypłatę oznaczasz dopiero po faktycznym wpływie.`;})():"");
@@ -1558,7 +1562,7 @@ function render(){
   setSt("stRegon",!v("cRegon")?"":regonOk(v("cRegon"))?"✓ poprawna suma kontrolna":"✗ błędny REGON",regonOk(v("cRegon")));
   setSt("stMail",!v("cMail")?"":mailOk(v("cMail"))?"✓":"✗ sprawdź adres",mailOk(v("cMail")));
   $("calc").innerHTML=`Zaliczka: <b>${money(d.adv)}</b> &nbsp;·&nbsp; Pozostałe: <b>${money(d.bal)}</b> &nbsp;·&nbsp; Razem: <b>${money(d.total)}</b>`;
-  $("deadlineCalc").innerHTML=d.start?`Termin realizacji: <b>${plDate(d.deadline)}</b> (${d.days} dni roboczych od dnia po ${plDate(d.start)}, bez weekendów i świąt ustawowych)`:d.useme?"Termin policzy się, gdy płatność będzie zabezpieczona, dostęp otrzymany, a obie daty wpisane.":"Termin policzy się po wpisaniu daty startu.";
+  $("deadlineCalc").innerHTML=d.start?`${d.useme?"Termin obiecany klientowi":"Termin realizacji"}: <b>${plDate(d.deadline)}</b> (${d.days} dni roboczych od dnia po ${plDate(d.start)}, bez weekendów i świąt ustawowych)`:d.useme?"Termin obiecany klientowi policzy się, gdy dostęp będzie sprawdzony, płatność zabezpieczona, a obie daty wpisane.":"Termin policzy się po wpisaniu daty startu.";
   // licznik statusu
   const base=d.lastStatus?new Date(d.lastStatus):(d.start?parseISO(d.start):null);
   const accDone=d.useme?ST.chk.u_accept:ST.chk.c_accept;
@@ -1567,12 +1571,9 @@ function render(){
   else $("statusCalc").textContent=accDone?(d.useme?"Projekt zaakceptowany, statusy nie są już wymagane.":"Odbiór potwierdzony, statusy nie są już wymagane."):"Licznik ruszy po wpisaniu daty startu albo ostatniego statusu.";
   $("finalCalc").innerHTML=`Po obniżeniu: <b>${money(d.total-d.cut)}</b> · Pozostało brutto: <b>${money(Math.max(0,d.remain))}</b> · Do przelewu: <b>${money(d.toPay)}</b>`+(d.overflow?` <span style="color:var(--danger)">· obniżka przekracza resztę</span>`:"");
   // gotowość do startu
-  const waits=d.useme&&ST.chk.u_secured&&!ST.chk.u_access;
+  const stg=d.useme?USEME.stage(fv(),ST.chk):null;
   if(d.useme){
-    $("ready").className="ready "+(ST.chk.u_secured&&!waits?"ok":"no");
-    $("ready").textContent=waits?"Płatność zabezpieczona, brakuje dostępu do sklepu: wyślij mail „Nadanie dostępu”. Termin jeszcze nie biegnie."
-      :!ST.chk.u_secured?`Kolejność: potwierdzenie warunków, zlecenie i wpłata w Useme, dostęp do sklepu, start. Termin (${d.days} dni roboczych) ruszy, gdy płatność będzie zabezpieczona i będziesz mieć dostęp.`
-      :d.start?"Oba warunki startu spełnione. Przygotuj mail „Rozpoczęcie prac”.":"Płatność zabezpieczona, dostęp jest. Wpisz obie daty, a potem przygotuj mail „Rozpoczęcie prac”.";
+    $("ready").className="ready "+(stg.ok?"ok":"no");$("ready").textContent=stg.text;
   }else{
     const miss=START_REQ.filter(([id])=>!ST.chk[id]).map(x=>x[1]);
     $("ready").className="ready "+(miss.length?"no":"ok");
@@ -1585,7 +1586,7 @@ function render(){
     const L=obst(ak,d),nb=L.filter(x=>x.lvl==="block").length,nw=L.length-nb,name=USEME.ACTIONS[ACTMAP[ak]]||"Ta zakładka";
     $("draftBar").style.display="block";
     $("draftBar").innerHTML=`<b>Tryb Useme.</b> ${esc(name)}: ${nb?nb+" "+pl(nb,"blokada","blokady","blokad"):"bez blokad"}. Podgląd działa zawsze.`
-      +(waits?' <b>Czekasz na dostęp do sklepu:</b> wyślij mail „Nadanie dostępu”.':"")
+      +(stg.short?` <b>${stg.short}</b> ${stg.todo}`:"")
       +(v("cTestRec")?" <b>Rekord testowy:</b> wersje finalne zablokowane.":"")+(d.test?' <b>Tryb testowy włączony:</b> temat maila ma [TEST], blokady są tylko ostrzeżeniem. <button class="minibtn" onclick="goField(\'sTest\')">Pokaż przełącznik</button>':"");
     $("issues").innerHTML=`<b>Przed czynnością „${esc(name)}”: ${nb} ${pl(nb,"blokada","blokady","blokad")}, ${nw} ${pl(nw,"ostrzeżenie","ostrzeżenia","ostrzeżeń")}</b>`
       +(d.test&&nb?' <span class="hint">(tryb TEST: nie blokują)</span>':"")+(L.length?obsHtml(L):"");

@@ -6,7 +6,7 @@
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs && wrangler d1 migrations apply astrix-closer --local && wrangler dev --ip 127.0.0.1 --port 8787",
     "deploy": "node scripts/build.mjs && wrangler d1 migrations apply astrix-closer --remote && wrangler deploy",
-    "test": "node --test test/"
+    "test": "node --test"
   },
   "devDependencies": {
     "wrangler": "4.173.1"

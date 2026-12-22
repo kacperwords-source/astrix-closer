@@ -140,9 +140,12 @@ test("kolejność etapów: zlecenie bez dostępu, start dopiero po płatności i
   assert.match(st({ u_access: "x" })[0].why, /płatność zabezpieczona/);
   assert.match(st({ u_secured: "x" })[0].why, /dostęp do panelu sklepu/);
   assert.equal(st({}).length, 2);
-  assert.deepEqual(Array.from(st(both, {}), x => x.field), ["eStart", "eAccess"]);
-  // mail z instrukcją dostępu: dopiero po zabezpieczeniu płatności
+  assert.deepEqual(Array.from(st(both, {}), x => x.field), ["eAccess", "eStart"]);
+  // mail z instrukcją dostępu: po zawarciu umowy, bez czekania na płatność
   assert.deepEqual(fields("access", noAccess), ["chkList"]);
+  assert.match(blocks("access", noAccess)[0].why, /umowa zawarta/);
+  assert.deepEqual(fields("access", S(FULL(), { chk: { u_contract: "x" } })), []);
+  // wcześniejsza płatność: mail odblokowany, a brakujący etap umowy tylko przypomniany
   assert.deepEqual(fields("access", S(FULL(), { chk: { u_secured: "x" } })), []);
   // termin liczy się od późniejszej daty, w obu kolejnościach
   assert.equal(U.startOf(dates, both), "2026-12-22");
@@ -272,12 +275,12 @@ test("bez błędnego koła: opis bez potwierdzeń z formularza Useme, etap „Zl
 });
 test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez wymyślonych kroków", () => {
   const o = { days: 10, plat: " shoper ", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
-  const b = U.accessMessage(o);
+  const b = U.accessMessage({ ...o, secured: true });
   assert.match(b, /^Hej,\n\nUseme potwierdziło zabezpieczenie płatności\. Do rozpoczęcia prac potrzebuję dostępu do panelu sklepu\. Tutaj znajdziesz instrukcję utworzenia dla mnie osobnego konta:\n\n1\. /);
   assert.match(b, /Ustawienia → Ogólne → Administratorzy sklepu/);
   assert.match(b, /Imię i nazwisko: Jan Testowy\n.*Login: login-test\n.*E-mail: jan@astrix-test\.pl\n.*Rola: web developer \/ grafik/);
   assert.match(b, /\n6\. Po utworzeniu konta prześlij mi login oraz tymczasowe hasło\. Zmienię je przy pierwszym logowaniu\.\n/);
-  assert.match(b, /jak-dodac-konto-administratora-sklepu\n\nTermin realizacji \(10 dni roboczych\) liczę od otrzymania dostępu\.\n\nPozdrawiam/);
+  assert.match(b, /jak-dodac-konto-administratora-sklepu\n\nTermin realizacji \(10 dni roboczych\) liczę od otrzymania dostępu\.\n\nDaj mi znać, gdy konto będzie gotowe\.\n\nPozdrawiam/);
   assert.doesNotMatch(b, /utm_|[Zz]aproszeni|⟦|[\u2013\u2014]/);
   for (const plat of ["Shopify", "", "constructor"]) {
     const x = U.accessMessage({ ...o, plat });
@@ -322,4 +325,59 @@ test("opis do formularza Useme: zwięzły, z każdym warunkiem, bez ucinania; li
   assert.equal(ob({ len: 2048, stale: false }), "");
   assert.equal(ob({ len: 1500, stale: true }), "warn");
   assert.equal(U.countChars("ąę„”😀"), 5);
+});
+test("„Nadanie dostępu”: treść zależy od płatności, instrukcja ta sama, CTA zawsze", () => {
+  for (const plat of ["Shoper", "Shopify"]) {
+    const o = { days: 10, plat, name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
+    const before = U.accessMessage({ ...o, secured: false }), after = U.accessMessage({ ...o, secured: true });
+    for (const m of [before, after]) {
+      assert.ok(m.includes(U.accessText(o)), "instrukcja bez zmian");
+      assert.ok(m.endsWith("\n\nDaj mi znać, gdy konto będzie gotowe.\n\nPozdrawiam\nJan"));
+      assert.doesNotMatch(m, /[\u2013\u2014]|⟦/);
+      assert.deepEqual([...U.scanFinal(m, {})], []);
+    }
+    assert.match(before, /^Hej,\n\nDzięki za akceptację umowy w Useme\. /);
+    assert.doesNotMatch(before, /potwierdziło/, "przed płatnością nie twierdzimy, że jest zabezpieczona");
+    assert.match(before, /Prace rozpocznę, gdy dostęp będzie działał, a Useme potwierdzi zabezpieczenie płatności\. Termin realizacji \(10 dni roboczych\) liczę od spełnienia obu tych warunków\./);
+    assert.match(after, /^Hej,\n\nUseme potwierdziło zabezpieczenie płatności\. /);
+    assert.doesNotMatch(after, /akceptację umowy|obu tych warunków/);
+  }
+});
+test("przebieg: domyślna kolejność i wcześniejsza płatność, start tylko po obu warunkach", () => {
+  const f = { dDays: "10" }, dates = { ...f, eAccess: "2026-12-18", eStart: "2026-12-22" };
+  const key = (chk, x = f) => U.stage(x, chk).key;
+  assert.equal(key({}), "contract");
+  assert.equal(key({ u_contract: "x" }), "access");
+  assert.equal(key({ u_contract: "x", u_access: "x" }), "pay");
+  assert.equal(key({ u_contract: "x", u_secured: "x" }), "access");
+  assert.match(U.stage(f, { u_contract: "x" }).text, /nie czekaj na płatność/);
+  assert.match(U.stage(f, { u_contract: "x", u_secured: "x" }).text, /^Płatność zabezpieczona, brakuje dostępu/);
+  assert.equal(key({ u_access: "x" }), "contract", "sam dostęp nie zastępuje umowy");
+  const all = { u_contract: "x", u_access: "x", u_secured: "x" };
+  assert.equal(key(all), "dates");
+  assert.equal(key(all, dates), "start");
+  // pasek mówi „można zaczynać” dokładnie wtedy, gdy blokady startu znikają
+  for (const c of [0, 1, 2, 3, 4, 5, 6, 7]) for (const x of [f, dates]) {
+    const chk = {}; if (c & 1) chk.u_contract = "x"; if (c & 2) chk.u_access = "x"; if (c & 4) chk.u_secured = "x";
+    assert.equal(key(chk, x) === "start", fields("start", S({ ...FULL(), ...x }, { chk })).length === 0, JSON.stringify([chk, x]));
+  }
+  const w = U.obstacles("access", S(FULL(), { chk: { u_secured: "x" } })).filter(x => x.label === "Umowa");
+  assert.deepEqual(Array.from(w, x => x.lvl), ["warn"]);
+});
+test("termin obiecany klientowi i termin w Useme: porównanie bez zmiany żadnego z nich", () => {
+  const T = o => U.terms({ days: 10, today: "2026-12-22", lastStart: "2026-12-28", promised: "", platform: "", ...o });
+  assert.equal(T({}).state, "none");
+  assert.equal(T({ promised: "2027-01-11" }).state, "none");
+  assert.equal(T({ platform: "2027-01-13" }).state, "wait");
+  assert.match(T({ platform: "2027-01-13" }).msg, /najpóźniej 28\.12\.2026/);
+  assert.equal(T({ platform: "2027-01-13", today: "2026-12-28" }).state, "wait", "ostatni dzień jeszcze wystarcza");
+  assert.equal(T({ platform: "2027-01-13", today: "2026-12-29" }).state, "late");
+  const e = T({ platform: "2027-01-08", promised: "2027-01-11" });
+  assert.equal(e.state, "earlier");
+  assert.match(e.msg, /08\.01\.2027.*obiecanym klientowi \(11\.01\.2027\)/);
+  assert.equal(T({ platform: "2027-01-15", promised: "2027-01-11" }).state, "later");
+  assert.equal(T({ platform: "2027-01-11", promised: "2027-01-11" }).warn, false);
+  // ostrzeżenie przy starcie i przekazaniu, nigdy blokada
+  const s = S({ ...FULL(), uPlatformDeadline: "2027-01-08" }, { deadline: "2027-01-11", days: 10, today: "2026-12-22" });
+  for (const a of ["start", "handover", "final"]) assert.deepEqual(Array.from(U.obstacles(a, s).filter(x => x.field === "uPlatformDeadline"), x => x.lvl), ["warn"], a);
 });
