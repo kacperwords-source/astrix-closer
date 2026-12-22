@@ -105,6 +105,18 @@
     return M("wariant licencji, sekcja 3");
   }
 
+  function guaranteeShort(f) {
+    return guaranteeText(f).replace(" za każdy ", " za ").replace(", łącznie nie więcej niż ", ", maks. łącznie ").replace(". Rekompensata: ", "; rekompensata: ");
+  }
+  // Licencja do opisu w Useme: te same warunki co licenseText, krótsze sformułowanie. Własna treść (xLic) idzie bez zmian.
+  function licenseShort(f) {
+    if (str(f.xLic)) return str(f.xLic);
+    const tail = ", na korzystanie i modyfikowanie wdrożenia bez abonamentu u wykonawcy. Wykonawca może ponownie użyć swoich komponentów, elementy osób trzecich mają własne licencje.";
+    if (f.kLicVar === "std15") return "niewyłączna, 15 lat (standard Useme)" + tail;
+    if (f.kLicVar === "other") return `niewyłączna, okres: ${str(f.kLicPeriod) || M("okres licencji")}` + tail;
+    return M("wariant licencji, sekcja 3");
+  }
+
   // ---------- dostęp i dane do rozliczenia ----------
   const ACCESS = "do panelu sklepu";
   // Biblioteka instrukcji: tylko kroki sprawdzone z oficjalną pomocą platformy i zatwierdzone przez właściciela apki.
@@ -174,7 +186,7 @@
     const flags = [];
     const fix = a => a.map(x => { const r = cleanRefs(x); if (r.suspect) flags.push(r.text); return r.text; });
     const scope = fix(o.scope), comp = o.comp ? fix(o.comp) : null;
-    const title = "Przeprojektowanie i wdrożenie karty produktu - " + o.shop;
+    const title = o.title || "Przeprojektowanie i wdrożenie karty produktu - " + o.shop;
     const parts = [
       "Przedmiot zlecenia",
       `Przeprojektowanie i wdrożenie karty produktu w sklepie internetowym ${o.site}, działającym na platformie ${o.plat}.`,
@@ -194,6 +206,28 @@
     return { title, body: parts.join("\n\n"), flags };
   }
 
+  // Opis do formularza Useme (limit znaków). Te same dane co w pełnej wersji: krótsze są tylko nagłówki i stałe formułki.
+  // Uzgodnione treści (zakres, wyłączenia, cena, gwarancja, licencja) idą bez zmian. Nic nie jest ucinane: za długi tekst blokuje kopiowanie.
+  const USEME_LIMIT = 2048;
+  const countChars = t => [...String(t || "")].length;
+  function describeShort(o) {
+    const flags = [];
+    const fix = a => a.map(x => { const r = cleanRefs(x); if (r.suspect) flags.push(r.text); return r.text; });
+    const outs = fix(o.outShort || o.out).map(x => x.replace(/[.;\s]+$/, ""));
+    const parts = [
+      `Przedmiot: przeprojektowanie i wdrożenie karty produktu, sklep ${String(o.site).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} (${o.plat}), karty: ${o.cards}. Rezultat: opublikowana, zoptymalizowana karta.`,
+      "Zakres:\n" + bullets(fix(o.scopeShort || o.scope)),
+      "Poza zakresem: " + outs.join("; ") + ".",
+      `Cena: ${o.price}, w całości przez Useme przed startem prac.`,
+      `Termin: ${o.days} dni roboczych od zabezpieczenia płatności w Useme i otrzymania dostępów.`,
+      "Gwarancje: " + [o.guarShort || o.guar, `Status co ${o.status} h, poprawki ${o.fix} dni od publikacji w zakresie zlecenia.`].filter(Boolean).join(" "),
+      `Dostępy: osobny dostęp ${o.access || "do sklepu"}, bez haseł Zamawiającego.`,
+      "Oddanie: raport po publikacji (data, adres, zakres, opis, zrzuty przed i po), pliki i kod, bez danych dostępowych i kupujących.",
+      (lic => /^licencj/i.test(lic) ? lic : "Licencja: " + lic)(o.licenseShort || o.license),
+    ];
+    return { body: parts.join("\n"), flags };
+  }
+
   // ---------- przeszkody zależne od czynności ----------
   const ACTIONS = {
     ask: "Dane do rozliczenia", prop: "Propozycja rozliczenia", offer: "Mail startowy (oferta)", opis: "Opis do Useme",
@@ -204,7 +238,7 @@
     ask: ["text"],
     prop: ["price", "growth", "text"],
     offer: ["contact", "price", "term", "scope", "guar", "agreeW", "growth", "text"],
-    opis: ["price", "term", "scope", "cards", "guar", "licVar", "growth", "flags", "text"],
+    opis: ["price", "term", "scope", "cards", "guar", "licVar", "growth", "flags", "desc", "text"],
     contract: ["contact", "price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "client", "docmail", "agree", "termForm"],
     access: ["contact", "term", "secured", "hasAccess", "text"],
     start: ["secured", "access", "startDate", "text"],
@@ -308,6 +342,10 @@
     }
     if (G.has("accReminder") && !resolved({ st: f.q_acc_st, txt: f.q_acc_txt, src: f.q_acc_src, date: f.q_acc_date }))
       W("q_acc_st", "Konto i wypłata", "Pierwsza wypłata z Useme nie jest potwierdzona. Przy rozliczeniu sprawdź w panelu dane do wypłaty.");
+    if (G.has("desc") && S.desc) {
+      if (S.desc.len > USEME_LIMIT) B("uDescEdit", "Limit znaków", `Opis ma ${S.desc.len} znaków, a formularz Useme przyjmuje ${USEME_LIMIT}. Skróć go ręcznie (sekcja 3, „Opis do formularza Useme”).`);
+      if (S.desc.stale) W("uDescEdit", "Opis edytowany ręcznie", "Dane zlecenia zmieniły się po ręcznej edycji opisu. Sprawdź, czy edytowany opis nadal zgadza się z warunkami.");
+    }
     if (G.has("text")) scanFinal(text, S).forEach(x => B(x[0], x[1], x[2]));
     return out;
   }
@@ -329,5 +367,5 @@
   }
 
   root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
-    licenseMissing, licenseText, ACCESS, GUIDES, guideFor, accessText, accessMessage, startOf, dataNeeded, askMessage, startCta, describe, ACTIONS, FORM_CHECKS, HANDLIST, obstacles, scanFinal, sendKey };
+    licenseMissing, licenseText, licenseShort, guaranteeShort, ACCESS, GUIDES, guideFor, accessText, accessMessage, startOf, dataNeeded, askMessage, startCta, describe, describeShort, USEME_LIMIT, countChars, ACTIONS, FORM_CHECKS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);

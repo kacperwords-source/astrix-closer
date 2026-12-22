@@ -293,3 +293,33 @@ test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez w
   assert.equal(w("Shopify", { u_access: "t" }).length, 0);
   for (const g of Object.values(U.GUIDES)) { assert.match(g.url, /^https:\/\/[^?]+$/); assert.match(g.checked, /^\d{2}\.\d{2}\.\d{4}$/); }
 });
+test("opis do formularza Useme: zwięzły, z każdym warunkiem, bez ucinania; limit blokuje", () => {
+  const f = { kDelay: "100", kGuarBasis: "brutto", kGuarDay: "robocze", kGuarCap: "limit", kGuarCapAmt: "500", kGuarHow: "zwrot przelewem w ciągu 7 dni od odbioru.", kLicVar: "std15" };
+  const scope = ["Nowa karta: czytelna hierarchia.", "Wdrożenie w panelu sklepu.", "Punkt zmieniony w zleceniu przez Kacpra, z warunkiem testowym XYZ."];
+  const o = { site: "https://www.sklep-test.pl/", plat: "Shoper", cards: "karty kategorii Sukienki", scope, out: ["inne podstrony", "SEO"], price: "1300,81 zł netto (1600 zł brutto)",
+    days: 10, access: "do panelu sklepu", guar: U.guaranteeText(f), guarShort: U.guaranteeShort(f), status: 48, fix: 14, license: U.licenseText(f), licenseShort: U.licenseShort(f) };
+  const b = U.describeShort(o).body;
+  for (const re of [/^Przedmiot: .*sklep sklep-test\.pl \(Shoper\), karty: karty kategorii Sukienki\. Rezultat: /, /\nZakres:\n• /, /\nPoza zakresem: inne podstrony; SEO\.\n/,
+    /\nCena: 1300,81 zł netto \(1600 zł brutto\), w całości przez Useme przed startem prac\.\n/, /\nTermin: 10 dni roboczych od zabezpieczenia płatności w Useme i otrzymania dostępów\.\n/,
+    /\nGwarancje: 100 zł brutto za dzień roboczy opóźnienia z mojej winy, maks\. łącznie 500 zł; rekompensata: zwrot przelewem w ciągu 7 dni od odbioru\. Status co 48 h, poprawki 14 dni od publikacji/,
+    /\nDostępy: osobny dostęp do panelu sklepu, bez haseł Zamawiającego\.\n/, /\nOddanie: raport po publikacji .*pliki i kod/, /\nLicencja: niewyłączna, 15 lat \(standard Useme\), .*bez abonamentu.*komponentów.*osób trzecich/])
+    assert.match(b, re);
+  for (const x of scope) assert.ok(b.includes("• " + x), "punkt w całości: " + x);
+  assert.doesNotMatch(b, /[\u2013\u2014]|⟦/);
+  assert.ok(U.countChars(b) < U.USEME_LIMIT);
+  // inny okres licencji, własna treść licencji, gwarancja bez limitu i dni kalendarzowe
+  assert.match(U.licenseShort({ kLicVar: "other", kLicPeriod: "bezterminowo" }), /^niewyłączna, okres: bezterminowo, na korzystanie/);
+  assert.equal(U.licenseShort({ kLicVar: "std15", xLic: "Licencja wyłączna, 5 lat." }), "Licencja wyłączna, 5 lat.");
+  assert.match(U.describeShort({ ...o, licenseShort: "Licencja wyłączna, 5 lat." }).body, /\nLicencja wyłączna, 5 lat\.$/);
+  assert.match(U.licenseShort({}), /⟦wariant licencji/);
+  assert.equal(U.guaranteeShort({ ...f, kGuarCap: "none", kGuarDay: "kalendarzowe", kGuarBasis: "netto", kDelay: "50" }),
+    "50 zł netto za dzień kalendarzowy opóźnienia z mojej winy, bez górnego limitu; rekompensata: zwrot przelewem w ciągu 7 dni od odbioru.");
+  // nic nie jest ucinane: długi opis zostaje cały, a przeszkoda blokuje opis do Useme
+  const long = U.describeShort({ ...o, cards: "x".repeat(2100) }).body;
+  assert.ok(long.includes("x".repeat(2100)) && U.countChars(long) > U.USEME_LIMIT);
+  const ob = d => U.obstacles("opis", { mode: "useme", f: { kLicVar: "std15" }, chk: {}, texts: { useme: "x" }, desc: d }).filter(x => x.field === "uDescEdit").map(x => x.lvl).join(",");
+  assert.equal(ob({ len: 2049, stale: false }), "block");
+  assert.equal(ob({ len: 2048, stale: false }), "");
+  assert.equal(ob({ len: 1500, stale: true }), "warn");
+  assert.equal(U.countChars("ąę„”😀"), 5);
+});

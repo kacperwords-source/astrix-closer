@@ -56,3 +56,14 @@ test("Useme na telefonie: otwieranie bez zastępowania apki, dane do kopiowania,
   assert.match(html, /addEventListener\("pagehide",onHide\)/);
   assert.match(html, /u\.id!==ST\.id/, "widok wraca tylko dla tego samego klienta");
 });
+test("opis do Useme: licznik, edycja, pełna wersja i edytowalne podpowiedzi formularza", () => {
+  for (const [id, val] of [["uFCat", "Strony internetowe"], ["uFKind", "Stworzenie strony od zera lub poprawki w kodzie strony"], ["uFTitle", "Zmodernizowanie strony"], ["uFNote", "Karta produktu sklepu {MARKA}"]])
+    assert.match(html, new RegExp(`<input name="${id}" autocomplete="off" class="f cl" id="${id}" value="${val.replace(/[{}]/g, "\\$&")}">`), id);
+  assert.match(html, /<textarea name="uDescEdit" autocomplete="off" class="f cl" id="uDescEdit"/);
+  // limit obowiązuje także w trybie TEST: sprawdzany przed blokadami
+  assert.match(html, /function copyK\(k,part\)\{if\(k==="useme"&&part==="body"&&CUR\.useme\.len>USEME\.USEME_LIMIT\)\{alert\(/);
+  assert.match(html, /Pełna wersja opisu \(\$\{r\.fullLen\} znaków/);
+  assert.match(html, /descCount\(/);
+  assert.match(html, /function descEdit\(\)\{const ta=\$\("uDescEdit"\);if\(ta\.value\.trim\(\)&&!confirm\(/, "edycja nie nadpisuje bez potwierdzenia");
+  assert.match(html, /function descReset\(\)\{if\(\$\("uDescEdit"\)\.value\.trim\(\)&&!confirm\(/);
+});

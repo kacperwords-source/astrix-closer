@@ -103,6 +103,7 @@
   .urow .uv{flex:1;min-width:0}
   .urow .uvv{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .urow .uv .hint{display:block;margin:0}
+  .urow:not(:has(button)) .uvv{white-space:normal}
   .urow .minibtn{flex:0 0 auto;padding:6px 10px}
   .out .note{font-size:12.5px;color:var(--warn);margin:0 0 10px}
   /* tryb rozliczenia: .od tylko bezpośrednie, .ou tylko Useme (ukryte, nie usunięte) */
@@ -121,7 +122,7 @@
     font-size:13.5px;font-weight:600;cursor:pointer}
   .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
   .btn.ok{background:var(--good);color:#06281c}
-  .preview{background:#fff;color:#1a1a1a;border-radius:8px;padding:18px;font-size:13px;line-height:1.55}
+  .preview{background:#fff;color:#1a1a1a;border-radius:8px;padding:18px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
   .preview.mail{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;white-space:pre-wrap}
   .miss{background:#ffe1e1;color:#a40000;border-radius:3px;padding:0 2px}
   .wm{border:2px solid #c0392b;color:#c0392b;text-align:center;font-family:Arial,sans-serif;
@@ -402,6 +403,22 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         <input name="uCards" autocomplete="off" class="f cl" id="uCards" placeholder="np. szablon karty produktu dla wszystkich produktów sklepu">
         <label class="inl"><input name="uGuarOn" autocomplete="off" type="checkbox" class="f cl" id="uGuarOn" checked> Gwarancja terminowości w ofercie (kwota za dzień opóźnienia z mojej winy)</label>
         <p class="hint">Rekompensaty nic nie rozlicza automatycznie, a Useme nie zwraca jej samo. Warunki gwarancji zapisujesz niżej, w „Warunkach tego zlecenia”.</p>
+        <h4>Formularz Useme</h4>
+        <p class="hint">Podpowiedzi do pól formularza. Popraw je, jeśli zakres zlecenia jest inny. {MARKA} podmienia się na markę klienta.</p>
+        <div class="row">
+          <div><label>Kategoria</label><input name="uFCat" autocomplete="off" class="f cl" id="uFCat" value="Strony internetowe"></div>
+          <div><label>Charakter pracy</label><input name="uFKind" autocomplete="off" class="f cl" id="uFKind" value="Stworzenie strony od zera lub poprawki w kodzie strony"></div>
+        </div>
+        <div class="row">
+          <div><label>Tytuł z listy</label><input name="uFTitle" autocomplete="off" class="f cl" id="uFTitle" value="Zmodernizowanie strony"></div>
+          <div><label>Dopisek do tytułu</label><input name="uFNote" autocomplete="off" class="f cl" id="uFNote" value="Karta produktu sklepu {MARKA}"></div>
+        </div>
+        <label>Opis do formularza Useme: ręczna edycja (opcjonalnie)</label>
+        <textarea name="uDescEdit" autocomplete="off" class="f cl" id="uDescEdit" style="min-height:160px" placeholder="Puste = opis generowany z danych zlecenia (zakładka „Opis do Useme”)."></textarea>
+        <input name="uDescBase" autocomplete="off" class="f cl" id="uDescBase" type="hidden">
+        <div class="calc" id="uDescCalc"></div>
+        <button class="minibtn" onclick="descEdit()">Wstaw wygenerowany opis do edycji</button>
+        <button class="minibtn" onclick="descReset()">Wróć do opisu generowanego</button>
         <h4>Dostęp do panelu sklepu</h4>
         <label>Inny adres do zaproszenia tylko w tym zleceniu (opcjonalnie)</label><input name="uInvite" autocomplete="off" class="f cl" id="uInvite" type="email" placeholder="puste = adres z ustawień (sekcja 0)">
       </div>
@@ -667,6 +684,32 @@ const SCOPE_V2=[
   {id:"s7",on:true,t:"Przygotowanie krótkich tekstów potrzebnych bezpośrednio do wprowadzanych zmian, na podstawie prawdziwych informacji o sklepie i produktach."},
   SCOPE_DEF[7]
 ];
+// Zwięzłe odpowiedniki domyślnych punktów do opisu w formularzu Useme (limit znaków): to samo znaczenie i te same zastrzeżenia.
+// Punkt zmieniony w zleceniu nie pasuje do żadnego wzorca i idzie do opisu w całości.
+const SHORT_SCOPE=[
+  [SCOPE_V2[0].t,"Nowa karta: czytelna hierarchia, widoczny „Dodaj do koszyka”, elementy zmniejszające niepewność (np. dostawa, zwroty, płatności)."],
+  [SCOPE_DEF[0].t,"Karta zoptymalizowana pod sprzedaż: czytelna hierarchia informacji, widoczny „Dodaj do koszyka”, elementy zmniejszające niepewność zakupową (np. dostawa, zwroty, płatności)."],
+  [SCOPE_V2[1].t,"Wdrożenie w panelu sklepu, w granicach możliwości platformy."],
+  [SCOPE_DEF[2].t,"Tabela rozmiarów i rekomendacja kroju, jeśli Zamawiający dostarczy dane produktowe."],
+  [SCOPE_DEF[3].t,"Opinie i elementy zaufania z autentycznych materiałów Zamawiającego, do których ma prawa."],
+  [SCOPE_DEF[4].t,"Szybsze ładowanie w uzgodnionym, możliwym zakresie, bez gwarancji wyniku testów ani czasu ładowania."],
+  [SCOPE_DEF[5].t,"Analityka: GA4 i/lub Microsoft Clarity (uzgodnione)."],
+  [SCOPE_V2[6].t,"Krótkie teksty do zmian, oparte na prawdziwych danych sklepu."],
+  [SCOPE_DEF[7].t,"Publikacja na uzgodnionych kartach w istniejącym sklepie ({PLAT})."]
+];
+const SHORT_OUT=[
+  ["pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu","inne podstrony"],
+  ["migracja sklepu i przebudowa natywnego kodu szablonu platformy (poza minimalnymi czynnościami niezbędnymi do wdrożenia, jeśli zostaną osobno uzgodnione)","migracja i przebudowa szablonu (poza osobno uzgodnionym minimum)"],
+  ["optymalizacja SEO, w tym meta tagi, linkowanie wewnętrzne, Schema.org i inne działania SEO","SEO"],
+  ["tworzenie materiałów fotograficznych i filmowych, masowych lub rozbudowanych opisów produktów oraz treści niezwiązanych bezpośrednio z wprowadzanymi zmianami","zdjęcia, filmy, rozbudowane opisy i treści niezwiązane ze zmianami"],
+  ["tworzenie materiałów fotograficznych i filmowych, masowych lub rozbudowanych opisów produktów oraz treści niezwiązanych bezpośrednio z wdrażanymi komponentami","zdjęcia, filmy, rozbudowane opisy i treści niezwiązane ze zmianami"],
+  ["integracje z systemami CRM, ERP, mailingiem lub rezerwacjami, chyba że zostaną odrębnie wycenione i uzgodnione","integracje CRM, ERP, mailing, rezerwacje bez osobnej wyceny"],
+  ["konfiguracja i obsługa płatnych reklam","płatne reklamy"],
+  ["stałe utrzymanie strony po uzgodnionym okresie poprawek","utrzymanie po okresie poprawek"],
+  ["przebudowa logiki koszyka, checkoutu i procesowania płatności","logika koszyka, checkoutu i płatności"]
+];
+// zwraca listę i liczbę punktów, które poszły w całości (zmienione w zleceniu)
+function shortItems(list,pairs,plat){const sub=t=>t.replace(/{PLAT}/g,plat);let full=0;const r=list.map(x=>{const p=pairs.find(([f])=>sub(f).trim()===x.trim());if(!p)full++;return p?sub(p[1]):x;});return {list:r,full};}
 const scopeSnapshot=()=>Object.fromEntries(SCOPE_V2.map(x=>[x.id,{on:x.on,t:x.t}]));
 function setDefaultsFromOrder(){
   if(!confirm("Ustawić krótki zakres i listę wyłączeń z tego zlecenia jako domyślne dla nowych zleceń? Zapisane zlecenia się nie zmienią."))return;
@@ -1147,13 +1190,29 @@ ${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - sposób rozliczenia`),body);
 }
 function T_useme(d){
-  const r=USEME.describe({shop:d.brand,site:d.cSite,plat:d.plat,cards:d.cards||M("karty produktów objęte wdrożeniem, sekcja 3"),
+  const note=v("uFNote").replace(/\{MARKA\}/g,d.brand);
+  const o={shop:d.brand,title:note||undefined,site:d.cSite,plat:d.plat,cards:d.cards||M("karty produktów objęte wdrożeniem, sekcja 3"),
     scope:d.scope,comp:null,out:d.out,price:d.priceTxt,days:d.days,access:USEME.ACCESS,
-    guar:d.guarOn?d.guarTxt:"",status:d.g.status,fix:d.g.fix,license:USEME.licenseText(fv())});
-  const title=(d.test?"[TEST] ":"")+r.title,full="Tytuł: "+title+"\n\n"+r.body;
-  return {opis:true,title:missText(title),body:missText(r.body),text:missText(title+"\n\n"+r.body),flags:r.flags,
-    html:'<div class="preview mail">'+missHtml(esc(full))+"</div>"};
+    guar:d.guarOn?d.guarTxt:"",status:d.g.status,fix:d.g.fix,license:USEME.licenseText(fv())};
+  const ss=shortItems(d.scope,SHORT_SCOPE,d.plat),so=shortItems(d.out,SHORT_OUT,d.plat);
+  const r=USEME.describe(o),sh=USEME.describeShort({...o,scopeShort:ss.list,outShort:so.list,licenseShort:USEME.licenseShort(fv()),guarShort:d.guarOn?USEME.guaranteeShort(fv()):""});
+  // do formularza: opis zwięzły albo ręcznie edytowany; pełna wersja zostaje jako dodatkowy wariant
+  const gen=missText(sh.body),ed=v("uDescEdit").trim(),body=ed||gen;
+  const title=(d.test?"[TEST] ":"")+r.title,len=USEME.countChars(body),nl=(body.match(/\n/g)||[]).length;
+  const fullBody=missText(r.body),fullLen=USEME.countChars(fullBody);
+  return {opis:true,title:missText(title),body,gen,full:fullBody,fullLen,custom:ss.full+so.full,edited:!!ed,stale:!!ed&&v("uDescBase")!==gen,len,nl,
+    text:missText(title)+"\n\n"+body,flags:r.flags,
+    html:'<div class="preview mail">'+missHtml(esc("Tytuł: "+title+"\n\n"+body))+"</div>"};
 }
+function descEdit(){const ta=$("uDescEdit");if(ta.value.trim()&&!confirm("Zastąpić ręcznie edytowany opis wygenerowanym?"))return;
+  ta.value=CUR.useme.gen;$("uDescBase").value=CUR.useme.gen;render();goField("uDescEdit");}
+function descReset(){if($("uDescEdit").value.trim()&&!confirm("Usunąć ręczną edycję i wrócić do opisu generowanego z danych zlecenia?"))return;
+  $("uDescEdit").value="";$("uDescBase").value="";render();}
+// licznik znaków; nowa linia może liczyć się w formularzu jako dwa znaki, stąd ostrzeżenie z zapasem
+function descCount(u){const L=USEME.USEME_LIMIT,over=u.len>L,tight=!over&&u.len+u.nl>L;
+  return `<span style="color:${over?"var(--danger)":tight?"#e0b04a":"inherit"}">${u.len} / ${L} znaków</span>`
+    +(over?" · za długi: kopiowanie zablokowane, skróć go ręcznie":tight?" · jeśli Useme liczy nową linię jako 2 znaki, będzie za długi":"")
+    +` · ${u.edited?"wersja edytowana ręcznie":"wersja wygenerowana"+(u.custom?`, ${u.custom} ${pl(u.custom,"punkt zmieniony w zleceniu","punkty zmienione w zleceniu","punktów zmienionych w zleceniu")} w całości`:"")}`;}
 
 // raport z realizacji do zapisu jako PDF (drukowanie przeglądarki); zrzuty tylko w pamięci tej karty, nie na serwerze
 let SHOTS={before:[],after:[]};
@@ -1431,7 +1490,8 @@ const ACT_TEXT={ask:"mAsk",prop:"mProp",offer:"mail1",opis:"useme",contract:"use
 function ostate(d){
   const texts={};Object.entries(ACT_TEXT).forEach(([a,k])=>{if(CUR[k])texts[a]=CUR[k].text;});
   const notes=QDEF.flatMap(([k])=>[v("q_"+k+"_txt"),v("q_"+k+"_src")]).concat([v("xTerm"),v("xGuar"),v("xDel"),v("kLicRef"),v("uAgreeRef")]);
-  return {accessLink:d.accessLink,mode:d.useme?"useme":"direct",test:d.test,f:fv(),chk:ST.chk,scope:itemState("scope"),comp:itemState("comp"),
+  const u=CUR.useme;
+  return {desc:u?{len:u.len,stale:u.stale}:null,accessLink:d.accessLink,mode:d.useme?"useme":"direct",test:d.test,f:fv(),chk:ST.chk,scope:itemState("scope"),comp:itemState("comp"),
     price:d.price,deadline:d.deadline,flags:CUR.useme?CUR.useme.flags:[],texts,notes};
 }
 function obst(k,d){return d.useme?USEME.obstacles(ACTMAP[k]||k,ostate(d)):[];}
@@ -1543,17 +1603,19 @@ function render(){
     const bl=useBlock(k,d),blk=bl?(d.test?`<p class="note">Poza trybem TEST zablokowane: ${esc(bl)}</p>`:`<div class="ready no">Wersja finalna zablokowana: ${esc(bl)} Podgląd poniżej jest roboczy.</div>`):"";
     const share=r.mail&&navigator.share?`<button class="btn ghost" onclick="shareK('${k}')">📤 Udostępnij</button>`:"";
     const acts=r.opis
-      ?`<button class="btn" onclick="copyK('useme','title')">📋 Kopiuj tytuł</button><button class="btn" onclick="copyK('useme','body')">📋 Kopiuj opis</button>${useOpenHtml()}`
+      ?`<button class="btn" onclick="copyK('useme','title')">📋 Kopiuj dopisek</button><button class="btn" onclick="copyK('useme','body')">📋 Kopiuj opis</button>${useOpenHtml()}`
       :r.raport
       ?`<button class="btn" onclick="downloadK('raport',this)">⬇️ Pobierz PDF</button>${navigator.share?`<button class="btn" onclick="sharePdf('raport',this)">📤 Udostępnij PDF</button>`:""}<button class="btn ghost" onclick="printK('raport')">🖨️ Drukuj</button><label class="btn ghost">🖼️ Zrzuty przed<input type="file" accept="image/*" multiple hidden onchange="addShots('before',this)"></label><label class="btn ghost">🖼️ Zrzuty po<input type="file" accept="image/*" multiple hidden onchange="addShots('after',this)"></label>`+(SHOTS.before.length+SHOTS.after.length?`<button class="btn ghost" onclick="SHOTS={before:[],after:[]};render()">Usuń zrzuty</button>`:"")
       :r.mail
       ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`+share+(k!=="mail1"&&convReady()?`<button class="btn ok" onclick="prepOpen('${k}')">✉️ Szkic w Gmailu</button>`:"")
       :`<button class="btn" onclick="downloadK('${k}',this)">⬇️ Pobierz PDF</button><button class="btn ghost" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj</button>`;
     const dr=DRAFTS[k]&&DRAFTS[k].key===r.body?`<div class="ready ok">Szkic gotowy ${esc(DRAFTS[k].at)} w skrzynce ${esc(DRAFTS[k].account)}. <a href="${esc(DRAFTS[k].url)}" target="_blank" rel="noopener">Otwórz</a>${DRAFTS[k].draftsUrl?` albo <a href="${esc(DRAFTS[k].draftsUrl)}" target="_blank" rel="noopener">wersje robocze</a>`:""}, sprawdź i wyślij sam.${draftHelp(DRAFTS[k])}</div>`:"";
-    const usemeInfo=r.opis?usemeDataHtml(d)+contractHtml(d):"";
+    const usemeInfo=r.opis?usemeDataHtml(d)+contractHtml(d)+`<p class="hint" style="margin:0 0 8px">Opis do formularza: ${descCount(r)} · <a href="#" style="color:inherit" onclick="goField('uDescEdit');return false">Edytuj</a></p>`:"";
+    const fullInfo=r.opis?`<details style="margin-top:10px"><summary>Pełna wersja opisu (${r.fullLen} znaków${r.fullLen>USEME.USEME_LIMIT?", za długa do formularza":""})</summary><div class="preview mail">${missHtml(esc(r.full))}</div></details>`:"";
     const raportInfo=r.raport?`<p class="hint" style="margin:0 0 8px">Zrzuty zostają tylko w tej karcie (nie zapisują się na serwerze). Na iPhonie „Drukuj” i gest rozsunięcia podglądu albo „Zapisz w Plikach” daje PDF.</p>`:"";
-    el.innerHTML=`<div class="acts">${acts}</div>${blk}${prepHtml(k)}${dr}${usemeInfo}${raportInfo}${r.file&&!r.raport?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
+    el.innerHTML=`<div class="acts">${acts}</div>${blk}${prepHtml(k)}${dr}${usemeInfo}${raportInfo}${r.file&&!r.raport?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}${fullInfo}`;
   });
+  if(CUR.useme)$("uDescCalc").innerHTML=v("uDescEdit").trim()?descCount(CUR.useme)+(CUR.useme.stale?' · <span style="color:#e0b04a">dane zlecenia zmieniły się po edycji</span>':""):"Edytujesz tylko, gdy wygenerowany opis trzeba poprawić.";
   renderCta(d);
   renderPak(d);
   save();
@@ -1705,7 +1767,7 @@ function renderPak(d){
     <div class="acts">
       <button class="btn ghost" onclick="copyK('mail1','subject')">📋 Kopiuj temat</button>
       <button class="btn ghost" onclick="copyK('mail1','body')">📋 Kopiuj treść</button>
-      ${d.useme?`<button class="btn ghost" onclick="copyK('useme','title')">📋 Kopiuj tytuł do Useme</button><button class="btn ghost" onclick="copyK('useme','body')">📋 Kopiuj opis do Useme</button>${useOpenHtml()}`:""}
+      ${d.useme?`<button class="btn ghost" onclick="copyK('useme','title')">📋 Kopiuj dopisek do Useme</button><button class="btn ghost" onclick="copyK('useme','body')">📋 Kopiuj opis do Useme</button>${useOpenHtml()}`:""}
     </div>
   </div>`;
   $("pakMake").onclick=makePak;
@@ -2235,15 +2297,19 @@ function usemeDataHtml(d){
   return `<div class="udata"><h4>Dane do Useme</h4>
     ${row("E-mail",docMail,"copyU('mail')",f.cDocMail?"":(docMail?"(klient nie potwierdził)":""))}
     ${row("NIP",nip,"copyU('nip')")}
-    ${row("Tytuł",CUR.useme.title,"copyK('useme','title')")}
-    ${row("Opis",CUR.useme.body?"cały opis zlecenia":"","copyK('useme','body')")}
+    ${row("Kategoria",f.uFCat,"")}
+    ${row("Charakter",f.uFKind,"")}
+    ${row("Tytuł z listy",f.uFTitle,"")}
+    ${row("Dopisek",CUR.useme.title,"copyK('useme','title')")}
+    ${row("Opis",CUR.useme.body?CUR.useme.len+" / "+USEME.USEME_LIMIT+" znaków":"","copyK('useme','body')",CUR.useme.len>USEME.USEME_LIMIT?"(za długi, skróć w sekcji 3)":"")}
     ${row("Netto",UDATA.net&&UDATA.net+" zł","copyU('net')")}
     ${row("Brutto",UDATA.gross&&UDATA.gross+" zł","copyU('gross')")}
     ${row("Termin",UDATA.days&&UDATA.days+" dni roboczych","copyU('days')","(kopiuje liczbę)")}
     ${row("Licencja",licVar,"copyU('lic')","(kopiuje treść)")}
     <p class="hint">Zlecenie zakładasz ręcznie, a warunki w Useme muszą zgadzać się z opisem.${isIOS()&&isStandalone()?" Po powrocie do apki zostaje ten sam klient i ta sama zakładka.":""}</p></div>`;}
 function copyU(k){if(UDATA[k])copyText(UDATA[k]);}
-function copyK(k,part){const b=blockNow(k,data());if(b){alert("Kopiowanie wersji finalnej zablokowane: "+b+" Robocze kopiowanie działa w trybie TEST.");return;}copyText(CUR[k][part]);}
+function copyK(k,part){if(k==="useme"&&part==="body"&&CUR.useme.len>USEME.USEME_LIMIT){alert("Opis ma "+CUR.useme.len+" znaków, a formularz Useme przyjmuje "+USEME.USEME_LIMIT+". Skróć go ręcznie w sekcji 3, nic nie jest ucinane automatycznie.");return;}
+  const b=blockNow(k,data());if(b){alert("Kopiowanie wersji finalnej zablokowane: "+b+" Robocze kopiowanie działa w trybie TEST.");return;}copyText(CUR[k][part]);}
 function keepHeads(root){
   root.querySelectorAll("h3,h4").forEach(h=>{
     const nx=h.nextElementSibling;if(!nx||nx.matches("h2,h3,h4"))return;
