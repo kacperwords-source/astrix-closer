@@ -275,7 +275,7 @@
     access: ["contact", "term", "signed", "hasAccess", "termDate", "text"],
     start: ["access", "secured", "startDate", "termDate", "text"],
     status: ["text"], accept: ["text"],
-    report: ["pub", "url"],
+    report: ["pub", "url", "report"],
     handover: ["pub", "url", "handlist", "termDate"],
     final: ["pub", "handed", "termDate", "text"],
     paid: ["paid", "accReminder", "text"],
@@ -293,7 +293,7 @@
   const GROWTH = /(zwiększ\p{L}*|podnies\p{L}*|podnosz\p{L}*|wzrost\p{L}*|więcej)\s+(\S+\s+){0,2}sprzeda/iu; // \p{L}: polskie litery
   const cTotal = v => { const n = parseFloat(str(v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? Math.round(n * 100) : 0; };
 
-  // S: { mode, test, f: pola formularza, chk: etapy, scope, comp (itemState), price, deadline (obiecany klientowi), lastStart, days, today, texts: {akcja: tekst}, flags, notes }
+  // S: { mode, test, f: pola formularza, chk: etapy, scope, comp (itemState), price, deadline (obiecany klientowi), lastStart, days, today, shots: {before, after} (liczba zrzutów), texts: {akcja: tekst}, flags, notes }
   // Zwraca [{lvl: "block"|"warn", field, label, why}], bez powtórzeń. W trybie bezpośrednim pusta lista (tam działa dotychczasowa kontrola).
   function obstacles(action, S) {
     if (!S || S.mode !== "useme") return [];
@@ -366,8 +366,21 @@
       if (!f.eAccess) B("eAccess", "Data dostępu", "Wpisz datę otrzymania działającego dostępu. Termin liczy się od późniejszej z obu dat.");
       if (!f.eStart) B("eStart", "Data zabezpieczenia", "Wpisz datę informacji Useme o zabezpieczeniu płatności.");
     }
-    if (G.has("pub") && !f.ePub) B("ePub", "Publikacja", "Brak daty publikacji.");
+    if (G.has("pub")) {
+      if (!f.ePub) B("ePub", "Publikacja", "Brak daty publikacji.");
+      else if (S.today && f.ePub > S.today) B("ePub", "Publikacja", "Data publikacji jest z przyszłości. Wpisz dzień, w którym zmiany faktycznie są w sklepie.");
+    }
     if (G.has("url") && !/^https?:\/\/\S+\.\S+/.test(str(f.uLiveLink))) B("uLiveLink", "Adres wdrożenia", "Raport wymaga adresu URL wdrożenia w sklepie.");
+    // raport PDF: komplet danych, które trafiają do dokumentu
+    if (G.has("report")) {
+      const sh = S.shots || {};
+      if (!str(f.cBrand) && !str(f.cName)) B("cBrand", "Marka", "Raport nie ma nazwy sklepu ani klienta.");
+      if (!str(f.cSite)) B("cSite", "Adres sklepu", "Raport nie ma adresu sklepu.");
+      if (!str(f.uReportDesc)) B("uReportDesc", "Opis prac", "Raport nie ma opisu wykonanych prac.");
+      if (!(sh.before > 0)) B("shotsBefore", "Zrzuty przed", "Raport nie ma zrzutów sprzed wdrożenia. Zrzuty nie są zapisywane, więc po odświeżeniu strony albo zmianie klienta dodaj je ponownie.");
+      if (!(sh.after > 0)) B("shotsAfter", "Zrzuty po", "Raport nie ma zrzutów po wdrożeniu. Zrzuty nie są zapisywane, więc po odświeżeniu strony albo zmianie klienta dodaj je ponownie.");
+      if (!str(f.uFiles)) B("uFiles", "Lista plików", "Raport nie ma listy przekazywanych plików.");
+    }
     if (G.has("handlist")) HANDLIST.forEach(([id, label]) => { if (f[id] !== true) B(id, "Przekazanie", label); });
     if (G.has("handed") && !chk.u_handover) B("chkList", "Przekazanie w Useme", "Brak etapu: dzieło przekazane do odbioru w Useme.");
     if (G.has("termDate")) {

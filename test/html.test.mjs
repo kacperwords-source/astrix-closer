@@ -71,3 +71,15 @@ test("opis do Useme: licznik, edycja, pełna wersja i edytowalne podpowiedzi for
   assert.match(html, /function descEdit\(\)\{const ta=\$\("uDescEdit"\);if\(ta\.value\.trim\(\)&&!confirm\(/, "edycja nie nadpisuje bez potwierdzenia");
   assert.match(html, /function descReset\(\)\{if\(\$\("uDescEdit"\)\.value\.trim\(\)&&!confirm\(/);
 });
+test("blokady finalizacji w każdym wyjściu: kopiowanie, udostępnianie, szkic, pakiet, PDF i druk", () => {
+  const body = n => { const i = html.indexOf("function " + n + "("); assert.ok(i > 0, n); return html.slice(i, html.indexOf("\n}", i)); };
+  for (const n of ["shareK", "mailDraft", "gmailDraftPak", "prepOpen", "sharePak", "pdfBlocked"]) assert.match(body(n).slice(0, 500), /blockNow\(/, n);
+  assert.match(html, /function copyK\(k,part\)\{[^\n]*\n\s*const b=blockNow\(k,data\(\)\);if\(b\)/);
+  for (const n of ["sharePdf", "downloadK", "printK"]) assert.match(body(n).slice(0, 120), /if\(pdfBlocked\(k,/, n);
+});
+test("CTA końcowe tylko w Useme, okres poprawek bez związku z wypłatą", () => {
+  assert.match(html, /const cta=d\.useme\?"\\n\\nJeśli wszystko jest w porządku, odpisz: Akceptuję projekt i wyrażam zgodę na publikację\."/);
+  assert.equal(html.split("Potwierdź proszę wykonanie prac w wiadomości otrzymanej od Useme.").length, 2);
+  assert.match(html, /fixEnd:v\("ePub"\)\?addDays\(v\("ePub"\),g\.fix\):""/);
+  assert.doesNotMatch(html, /CHK_GUARD=\{[^}]*u_(fixdone|paid)/);
+});

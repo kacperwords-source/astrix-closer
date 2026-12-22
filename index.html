@@ -540,6 +540,7 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
         <div><label><span class="od">Data odbioru</span><span class="ou">Data akceptacji projektu przed publikacją (to nie odbiór w Useme)</span></label><input name="eAccept" autocomplete="off" class="f cl" id="eAccept" type="date"></div>
         <div><label>Data publikacji</label><input name="ePub" autocomplete="off" class="f cl" id="ePub" type="date"></div>
       </div>
+      <div class="calc ou" id="fixCalc"></div>
       <label>Uwagi z odbioru (nieblokujące)</label>
       <input name="eRemarks" autocomplete="off" class="f cl" id="eRemarks" placeholder="puste = bez uwag">
       <div class="ou">
@@ -745,7 +746,7 @@ const CHK_U=[
   ["u_secured","Płatność zabezpieczona przez Useme"], // może przyjść przed dostępem: etapy zaznacza się w dowolnej kolejności
   ["u_work","Realizacja w toku"],["u_preview","Podgląd wysłany do akceptacji"],
   ["u_accept","Podgląd zaakceptowany przez klienta (zgoda na publikację)"],["u_pub","Publikacja w sklepie"],["u_handover","Raport, pliki i kod przekazane do odbioru w Useme"],
-  ["u_receipt","Dzieło odebrane w Useme"],["u_paid","Wynagrodzenie faktycznie otrzymane"],["u_fixdone","Okres poprawek zakończony"]
+  ["u_receipt","Dzieło odebrane w Useme"],["u_paid","Wynagrodzenie faktycznie otrzymane"],["u_fixdone","Okres poprawek zakończony (niezależnie od wypłaty)"]
 ];
 // etapy, których nie da się zaznaczyć z blokadami (poza trybem TEST)
 const CHK_GUARD={u_sent:"contract",u_work:"start",u_handover:"handover"};
@@ -1109,6 +1110,8 @@ ${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - postęp prac`),body);
 }
 function T_mAccept(d){
+  // Useme: jawna zgoda na publikację w odpowiedzi klienta (etap „Podgląd zaakceptowany”); tryb bezpośredni bez zmian
+  const cta=d.useme?"\n\nJeśli wszystko jest w porządku, odpisz: Akceptuję projekt i wyrażam zgodę na publikację.":"";
   const body=`${d.hello}
 
 Projekt jest gotowy. Efekty możesz zobaczyć tutaj:
@@ -1116,7 +1119,7 @@ ${d.preview||M("link do podglądu")}
 
 Daj mi znać, czy wszystko odpowiada naszym ustaleniom. Jeśli masz jakieś uwagi, podeślij mi je w ciągu ${d.g.acceptDays} dni roboczych.
 
-Po Twojej akceptacji przystąpię do publikacji.
+Po Twojej akceptacji przystąpię do publikacji.${cta}
 
 ${d.bye}`;
   return mailOut(d,subj(d,`${d.brand} - projekt do akceptacji`),body,d.sender);
@@ -1130,6 +1133,8 @@ ${d.pub?"Wszystkie uzgodnione zmiany zostały wdrożone i są już dostępne w T
 Projekt przekazałem również do odbioru przez Useme. Otrzymasz od nich wiadomość z możliwością potwierdzenia wykonania prac.
 
 Przypominam, że od dnia publikacji masz ${d.g.fix} dni poprawek w cenie, w ramach uzgodnionego zakresu.
+
+Potwierdź proszę wykonanie prac w wiadomości otrzymanej od Useme.
 
 Dzięki za współpracę!
 
@@ -1237,11 +1242,11 @@ function T_raport(d){
   return {raport:true,html,text:stripHtml(html),file:fileName("Raport",d,d.pub||d.today)};
 }
 function addShots(kind,input){
-  const fl=[...input.files].slice(0,6);
+  const fl=[...input.files].slice(0,6),into=SHOTS; // zmiana klienta podczas wczytywania: zrzuty nie trafiają do cudzego raportu
   Promise.all(fl.map(f=>new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
     const k=Math.min(1,1400/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
     c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.82));};im.onerror=()=>res(null);im.src=r.result;};r.readAsDataURL(f);})))
-    .then(a=>{SHOTS[kind]=SHOTS[kind].concat(a.filter(Boolean));render();});
+    .then(a=>{if(SHOTS!==into)return;const ok=a.filter(Boolean);SHOTS[kind]=SHOTS[kind].concat(ok);render();if(ok.length<a.length)toast("Nie wczytano zrzutów: "+(a.length-ok.length)+". Użyj JPG albo PNG.");});
 }
 
 // ---------- dokumenty ----------
@@ -1494,7 +1499,7 @@ function ostate(d){
   const notes=QDEF.flatMap(([k])=>[v("q_"+k+"_txt"),v("q_"+k+"_src")]).concat([v("xTerm"),v("xGuar"),v("xDel"),v("kLicRef"),v("uAgreeRef")]);
   const u=CUR.useme;
   return {desc:u?{len:u.len,stale:u.stale}:null,accessLink:d.accessLink,mode:d.useme?"useme":"direct",test:d.test,f:fv(),chk:ST.chk,scope:itemState("scope"),comp:itemState("comp"),
-    price:d.price,deadline:d.deadline,lastStart:d.lastStart,days:d.days,today:d.today,flags:CUR.useme?CUR.useme.flags:[],texts,notes};
+    price:d.price,deadline:d.deadline,lastStart:d.lastStart,days:d.days,today:d.today,shots:{before:SHOTS.before.length,after:SHOTS.after.length},flags:CUR.useme?CUR.useme.flags:[],texts,notes};
 }
 function obst(k,d){return d.useme?USEME.obstacles(ACTMAP[k]||k,ostate(d)):[];}
 function useBlock(k,d){const b=obst(k,d).filter(x=>x.lvl==="block");return b.length?b.map(x=>x.why.replace(/\.$/,"")).join("; ")+".":"";}
@@ -1563,6 +1568,8 @@ function render(){
   setSt("stMail",!v("cMail")?"":mailOk(v("cMail"))?"✓":"✗ sprawdź adres",mailOk(v("cMail")));
   $("calc").innerHTML=`Zaliczka: <b>${money(d.adv)}</b> &nbsp;·&nbsp; Pozostałe: <b>${money(d.bal)}</b> &nbsp;·&nbsp; Razem: <b>${money(d.total)}</b>`;
   $("deadlineCalc").innerHTML=d.start?`${d.useme?"Termin obiecany klientowi":"Termin realizacji"}: <b>${plDate(d.deadline)}</b> (${d.days} dni roboczych od dnia po ${plDate(d.start)}, bez weekendów i świąt ustawowych)`:d.useme?"Termin obiecany klientowi policzy się, gdy dostęp będzie sprawdzony, płatność zabezpieczona, a obie daty wpisane.":"Termin policzy się po wpisaniu daty startu.";
+  $("fixCalc").innerHTML=(d.fixEnd?`Poprawki w cenie do: <b>${plDate(d.fixEnd)}</b> (${d.g.fix} dni od publikacji). `:"Koniec okresu poprawek policzy się po wpisaniu daty publikacji. ")
+    +"Liczą się od publikacji, niezależnie od odbioru i wypłaty w Useme."+(ST.chk.u_fixdone&&d.fixEnd&&d.today<=d.fixEnd?` <span style="color:var(--danger)">Etap „Okres poprawek zakończony” jest zaznaczony przed końcem okresu.</span>`:"");
   // licznik statusu
   const base=d.lastStatus?new Date(d.lastStatus):(d.start?parseISO(d.start):null);
   const accDone=d.useme?ST.chk.u_accept:ST.chk.c_accept;
@@ -1606,7 +1613,7 @@ function render(){
     const acts=r.opis
       ?`<button class="btn" onclick="copyK('useme','title')">📋 Kopiuj dopisek</button><button class="btn" onclick="copyK('useme','body')">📋 Kopiuj opis</button>${useOpenHtml()}`
       :r.raport
-      ?`<button class="btn" onclick="downloadK('raport',this)">⬇️ Pobierz PDF</button>${navigator.share?`<button class="btn" onclick="sharePdf('raport',this)">📤 Udostępnij PDF</button>`:""}<button class="btn ghost" onclick="printK('raport')">🖨️ Drukuj</button><label class="btn ghost">🖼️ Zrzuty przed<input type="file" accept="image/*" multiple hidden onchange="addShots('before',this)"></label><label class="btn ghost">🖼️ Zrzuty po<input type="file" accept="image/*" multiple hidden onchange="addShots('after',this)"></label>`+(SHOTS.before.length+SHOTS.after.length?`<button class="btn ghost" onclick="SHOTS={before:[],after:[]};render()">Usuń zrzuty</button>`:"")
+      ?`<button class="btn" onclick="downloadK('raport',this)">⬇️ Pobierz PDF</button>${navigator.share?`<button class="btn" onclick="sharePdf('raport',this)">📤 Udostępnij PDF</button>`:""}<button class="btn ghost" onclick="printK('raport')">🖨️ Drukuj</button><label class="btn ghost" id="shotsBefore">🖼️ Zrzuty przed (${SHOTS.before.length})<input type="file" accept="image/*" multiple hidden onchange="addShots('before',this)"></label><label class="btn ghost" id="shotsAfter">🖼️ Zrzuty po (${SHOTS.after.length})<input type="file" accept="image/*" multiple hidden onchange="addShots('after',this)"></label>`+(SHOTS.before.length+SHOTS.after.length?`<button class="btn ghost" onclick="SHOTS={before:[],after:[]};render()">Usuń zrzuty</button>`:"")
       :r.mail
       ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`+share+(k!=="mail1"&&convReady()?`<button class="btn ok" onclick="prepOpen('${k}')">✉️ Szkic w Gmailu</button>`:"")
       :`<button class="btn" onclick="downloadK('${k}',this)">⬇️ Pobierz PDF</button><button class="btn ghost" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj</button>`;
@@ -1713,8 +1720,11 @@ function saveFile(f){
   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
+// te same blokady co przy kopiowaniu i szkicu; w trybie bezpośrednim i w TEST nic nie zatrzymują
+function pdfBlocked(k,what){const b=blockNow(k,data());if(b)alert(what+" wersji finalnej zablokowane: "+b+" Robocza wersja działa w trybie TEST.");return !!b;}
 // iPhone: menu udostępniania pozwala zapisać PDF w Plikach albo wysłać go dalej
 async function sharePdf(k,btn){
+  if(pdfBlocked(k,"Udostępnianie"))return;
   const old=btn.textContent;btn.disabled=true;btn.textContent="⏳ Tworzę PDF...";
   try{const f=await pdfFile(k);
     if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:f.name});else saveFile(f);}
@@ -1722,6 +1732,7 @@ async function sharePdf(k,btn){
   finally{btn.disabled=false;btn.textContent=old;}
 }
 async function downloadK(k,btn){
+  if(pdfBlocked(k,"Pobieranie"))return;
   const old=btn.textContent;btn.disabled=true;btn.textContent="⏳ Tworzę PDF...";
   try{saveFile(await pdfFile(k));toast("PDF gotowy");}
   catch(e){alert(e.message);}
@@ -1789,6 +1800,7 @@ async function makePak(){
   }catch(e){alert(e.message);render();}
 }
 async function sharePak(){
+  const b=blockNow("mail1",data());if(b){alert("Udostępnianie wersji finalnej zablokowane: "+b+" W trybie TEST działa.");return;}
   try{await navigator.share(PAK.files.length?{files:PAK.files,title:PAK.subject,text:PAK.body}:{title:CUR.mail1.subject,text:CUR.mail1.body});}
   catch(e){if(e.name!=="AbortError")alert("Udostępnianie nie zadziałało: "+e.message+". Użyj „Pobierz oba PDF-y”.");}
 }
@@ -2308,7 +2320,7 @@ function usemeDataHtml(d){
     ${row("Termin",UDATA.days&&UDATA.days+" dni roboczych","copyU('days')","(kopiuje liczbę)")}
     ${row("Licencja",licVar,"copyU('lic')","(kopiuje treść)")}
     <p class="hint">Zlecenie zakładasz ręcznie, a warunki w Useme muszą zgadzać się z opisem.${isIOS()&&isStandalone()?" Po powrocie do apki zostaje ten sam klient i ta sama zakładka.":""}</p></div>`;}
-function copyU(k){if(UDATA[k])copyText(UDATA[k]);}
+function copyU(k){if(/⟦/.test(UDATA[k]||"")){alert("Kopiowanie zablokowane: uzupełnij "+UDATA[k].match(/⟦(.*?)⟧/)[1]+" w sekcji 3.");return;}if(UDATA[k])copyText(UDATA[k]);}
 function copyK(k,part){if(k==="useme"&&part==="body"&&CUR.useme.len>USEME.USEME_LIMIT){alert("Opis ma "+CUR.useme.len+" znaków, a formularz Useme przyjmuje "+USEME.USEME_LIMIT+". Skróć go ręcznie w sekcji 3, nic nie jest ucinane automatycznie.");return;}
   const b=blockNow(k,data());if(b){alert("Kopiowanie wersji finalnej zablokowane: "+b+" Robocze kopiowanie działa w trybie TEST.");return;}copyText(CUR[k][part]);}
 function keepHeads(root){
@@ -2322,6 +2334,7 @@ function keepHeads(root){
   });
 }
 function printK(k){
+  if(pdfBlocked(k,"Drukowanie"))return;
   const el=$("printArea");el.innerHTML=CUR[k].html;keepHeads(el);
   const old=document.title;document.title=CUR[k].file;
   document.body.classList.add("printing");

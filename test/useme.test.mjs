@@ -82,6 +82,7 @@ const FULL = () => ({
 });
 const S = (f, extra = {}) => ({ mode: "useme", test: false, f, chk: { u_access: "x" }, scope: SCOPE, comp: COMP(["K1", "K2"]),
   price: U.vat(160000, f.dBasis), deadline: "", flags: [], texts: {}, notes: [], ...extra });
+const REPORT = { cBrand: "Fikcja", cSite: "https://sklep-test.pl", uReportDesc: "Nowa karta produktu.", uFiles: "karta.css\nraport.pdf" };
 const blocks = (a, s) => U.obstacles(a, s).filter(x => x.lvl === "block");
 const fields = (a, s) => Array.from(blocks(a, s), x => x.field); // tablica z kontekstu testu, nie z vm
 
@@ -268,10 +269,10 @@ test("bez błędnego koła: opis bez potwierdzeń z formularza Useme, etap „Zl
   // niezgodny termin dalej blokuje etap
   assert.ok(fields("contract", S({ ...FULL(), uTermMatch: "diff" })).includes("uTermMatch"));
   // raport oddania: publikacja i adres; lista przekazania (w tym „Raport zapisany jako PDF”) dopiero przy etapie przekazania
-  const r = S({ ...FULL(), ePub: "2027-01-10", uLiveLink: "https://sklep-test.pl/produkt" });
+  const r = S({ ...FULL(), ePub: "2027-01-10", uLiveLink: "https://sklep-test.pl/produkt", ...REPORT }, { shots: { before: 1, after: 1 } });
   assert.deepEqual(fields("report", r), []);
   assert.ok(fields("handover", r).includes("uH1"));
-  assert.deepEqual(fields("report", S(FULL())).sort(), ["ePub", "uLiveLink"]);
+  assert.deepEqual(fields("report", S(FULL())).sort(), ["cSite", "ePub", "shotsAfter", "shotsBefore", "uFiles", "uLiveLink", "uReportDesc"]);
 });
 test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez wymyślonych kroków", () => {
   const o = { days: 10, plat: " shoper ", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
@@ -380,4 +381,17 @@ test("termin obiecany klientowi i termin w Useme: porównanie bez zmiany żadneg
   // ostrzeżenie przy starcie i przekazaniu, nigdy blokada
   const s = S({ ...FULL(), uPlatformDeadline: "2027-01-08" }, { deadline: "2027-01-11", days: 10, today: "2026-12-22" });
   for (const a of ["start", "handover", "final"]) assert.deepEqual(Array.from(U.obstacles(a, s).filter(x => x.field === "uPlatformDeadline"), x => x.lvl), ["warn"], a);
+});
+test("raport PDF: każdy brak blokuje osobno, komplet przechodzi, pliki .pdf na liście nie przeszkadzają", () => {
+  const f = { ...FULL(), ...REPORT, ePub: "2026-12-20", uLiveLink: "https://sklep-test.pl/produkt" }, x = { shots: { before: 2, after: 1 }, today: "2026-12-22" };
+  assert.deepEqual(fields("report", S(f, x)), []);
+  for (const k of ["uReportDesc", "uLiveLink", "ePub", "uFiles", "cSite"]) assert.deepEqual(fields("report", S({ ...f, [k]: k === "ePub" ? "" : "  " }, x)), [k], k);
+  assert.deepEqual(fields("report", S({ ...f, uLiveLink: "sklep-test" }, x)), ["uLiveLink"]);
+  assert.deepEqual(fields("report", S(f, { ...x, shots: { before: 0, after: 1 } })), ["shotsBefore"]);
+  assert.deepEqual(fields("report", S(f, { ...x, shots: { before: 1, after: 0 } })), ["shotsAfter"]);
+  assert.match(blocks("report", S({ ...f, ePub: "2026-12-23" }, x))[0].why, /z przyszłości/);
+  assert.deepEqual(fields("report", S({ ...f, cTestRec: true }, x)), ["cTestRec"]);
+  // zrzuty nie są zapisywane, więc po odświeżeniu nie mogą blokować przekazania
+  const h = Object.fromEntries(U.HANDLIST.map(([id]) => [id, true]));
+  assert.deepEqual(fields("handover", S({ ...f, ...h }, { today: x.today })), []);
 });
