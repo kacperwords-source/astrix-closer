@@ -88,12 +88,13 @@
   // ---------- licencja (wariant zapisany przy zleceniu) ----------
   // Cel właściciela: bezterminowe korzystanie i modyfikowanie bez abonamentu u wykonawcy, z zachowaniem jego biblioteki.
   // Standard Useme (do weryfikacji w regulaminie): niewyłączna, 15 lat. Aplikacja nie zamienia celu na standard sama.
-  function licenseMissing(f) {
+  // withDocs: potwierdzenie zgodności z dokumentami Useme. Te dokumenty powstają z opisu, więc wymagane dopiero przed etapem „Zlecenie założone”.
+  function licenseMissing(f, withDocs = true) {
     const m = [];
     if (!["std15", "other"].includes(f.kLicVar)) m.push(["kLicVar", "Nie zapisano uzgodnionego wariantu licencji (standard 15 lat albo inny, udokumentowany okres)."]);
     if (f.kLicVar === "other" && !str(f.kLicPeriod)) m.push(["kLicPeriod", "Inny wariant licencji: nie wpisano okresu."]);
     if (f.kLicVar === "other" && !str(f.kLicRef)) m.push(["kLicRef", "Inny okres niż standard wymaga odniesienia do udokumentowanego uzgodnienia stron. Sam opis zlecenia go nie potwierdza."]);
-    if (f.kLicDocs !== true) m.push(["kLicDocs", "Nie potwierdzono, że zapisany wariant licencji zgadza się z dokumentami zlecenia."]);
+    if (withDocs && f.kLicDocs !== true) m.push(["kLicDocs", "Nie potwierdzono, że zapisany wariant licencji zgadza się z formularzem zlecenia w Useme."]);
     return m;
   }
   const LIB = "Wykonawca zachowuje prawo do ponownego wykorzystania własnej biblioteki komponentów. Elementy osób trzecich podlegają właściwym dla nich licencjom.";
@@ -196,23 +197,26 @@
   // ---------- przeszkody zależne od czynności ----------
   const ACTIONS = {
     ask: "Dane do rozliczenia", prop: "Propozycja rozliczenia", offer: "Mail startowy (oferta)", opis: "Opis do Useme",
-    contract: "Gotowość do umowy w Useme", access: "Nadanie dostępu", start: "Rozpoczęcie prac", status: "Status prac", accept: "Projekt do akceptacji",
+    contract: "Gotowość do umowy w Useme", report: "Raport oddania", access: "Nadanie dostępu", start: "Rozpoczęcie prac", status: "Status prac", accept: "Projekt do akceptacji",
     handover: "Przekazanie do odbioru w Useme", final: "Publikacja i odbiór", paid: "Potwierdzenie wypłaty", cta: "CTA sprzedażowe",
   };
   const GROUPS = {
     ask: ["text"],
     prop: ["price", "growth", "text"],
     offer: ["contact", "price", "term", "scope", "guar", "agreeW", "growth", "text"],
-    opis: ["price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "text"],
+    opis: ["price", "term", "scope", "cards", "guar", "licVar", "growth", "flags", "text"],
     contract: ["contact", "price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "client", "docmail", "agree", "termForm"],
     access: ["contact", "term", "secured", "hasAccess", "text"],
     start: ["secured", "access", "startDate", "text"],
     status: ["text"], accept: ["text"],
+    report: ["pub", "url"],
     handover: ["pub", "url", "handlist"],
     final: ["pub", "handed", "termDate", "text"],
     paid: ["paid", "accReminder", "text"],
     cta: [],
   };
+  // pola sprawdzane w wypełnionym formularzu Useme, czyli już po skopiowaniu opisu
+  const FORM_CHECKS = ["kLicDocs", "uTermMatch"];
   const HANDLIST = [
     ["uH1", "Raport zapisany jako PDF (data publikacji, adres, zakres, opis, zrzuty przed i po)."],
     ["uH2", "Pliki wynikowe i kod wdrożenia przygotowane do przekazania w Useme (sam PDF może nie wystarczyć)."],
@@ -246,6 +250,8 @@
     if (G.has("flags")) (S.flags || []).forEach(x => B("scopeList", "Odwołanie do umowy", "W tekście zakresu jest odwołanie do własnej umowy: „" + String(x).slice(0, 90) + "”."));
     if (G.has("guar") && f.uGuarOn === true)
       guaranteeMissing(f).forEach(([fl, what]) => B(fl, "Gwarancja", "Gwarancja jest obiecana, ale nie ustalono: " + what + ". Prośba o dane działa, finalna oferta czeka."));
+    // opis do Useme: wystarczy uzgodniony i uzupełniony wariant; zgodność z dokumentami dopiero przy etapie „Zlecenie założone”
+    if (G.has("licVar")) licenseMissing(f, false).forEach(([fl, why]) => B(fl, "Licencja", why));
     if (G.has("lic")) licenseMissing(f).forEach(([fl, why]) => B(fl, "Licencja", why));
     if (G.has("growth") && GROWTH.test(text))
       B("dShort", "Obietnica sprzedaży", "Tekst obiecuje wzrost sprzedaży. Opisz optymalizację karty produktu bez takiej obietnicy (krótki zakres albo pozycje zakresu).");
@@ -323,5 +329,5 @@
   }
 
   root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
-    licenseMissing, licenseText, ACCESS, GUIDES, guideFor, accessText, accessMessage, startOf, dataNeeded, askMessage, startCta, describe, ACTIONS, HANDLIST, obstacles, scanFinal, sendKey };
+    licenseMissing, licenseText, ACCESS, GUIDES, guideFor, accessText, accessMessage, startOf, dataNeeded, askMessage, startCta, describe, ACTIONS, FORM_CHECKS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);

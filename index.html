@@ -442,7 +442,8 @@ przebudowa logiki koszyka, checkoutu i procesowania płatności</textarea>
           <div><label>Okres (tylko inny wariant)</label><input name="kLicPeriod" autocomplete="off" class="f cl" id="kLicPeriod" placeholder="np. bezterminowo albo 20 lat"></div>
           <div><label>Gdzie jest udokumentowane uzgodnienie stron (notatka wewnętrzna)</label><input name="kLicRef" autocomplete="off" class="f cl" id="kLicRef" placeholder="np. odpowiedź klienta w wątku, data"></div>
         </div>
-        <label class="inl"><input name="kLicDocs" autocomplete="off" type="checkbox" class="f cl" id="kLicDocs"> Sprawdziłem: wariant zgadza się z dokumentami zlecenia w Useme</label>
+        <label class="inl"><input name="kLicDocs" autocomplete="off" type="checkbox" class="f cl" id="kLicDocs"> Sprawdziłem: wariant zgadza się z formularzem zlecenia w Useme</label>
+        <p class="hint">Zaznaczasz po wypełnieniu formularza w Useme, przed etapem „Zlecenie założone ręcznie w Useme”. Do skopiowania opisu wystarczy uzgodniony wariant.</p>
       </div>
       <label>Poza zakresem (każda linia = jeden punkt)</label>
       <textarea name="kOut" autocomplete="off" class="f cl" id="kOut" data-def="dOut">pozostałe podstrony sklepu poza uzgodnionym zakresem karty produktu
@@ -1416,7 +1417,7 @@ function ctaRestore(){delete ST.cta.edits[ctaSel()];render();}
 // ---------- kontrola ----------
 // Useme: przeszkody zależą od czynności (useme.js, USEME.obstacles). Podgląd działa zawsze; w trybie TEST blokady są ostrzeżeniem.
 // Tryb bezpośredni: dotychczasowa kontrola (checks, pakBlock) bez zmian.
-const ACTMAP={cta:"cta",mAsk:"ask",mProp:"prop",pak:"offer",mail1:"offer",useme:"opis",mAccess:"access",mStart:"start",mStatus:"status",mAccept:"accept",raport:"handover",mFinal:"final",mPaid:"paid"};
+const ACTMAP={cta:"cta",mAsk:"ask",mProp:"prop",pak:"offer",mail1:"offer",useme:"opis",mAccess:"access",mStart:"start",mStatus:"status",mAccept:"accept",raport:"report",mFinal:"final",mPaid:"paid"};
 const ACT_TEXT={ask:"mAsk",prop:"mProp",offer:"mail1",opis:"useme",contract:"useme",access:"mAccess",start:"mStart",status:"mStatus",accept:"mAccept",final:"mFinal",paid:"mPaid"};
 function ostate(d){
   const texts={};Object.entries(ACT_TEXT).forEach(([a,k])=>{if(CUR[k])texts[a]=CUR[k].text;});
@@ -1464,8 +1465,10 @@ function activeK(){const a=document.querySelector(".tab.active");return a?a.data
 function setTab(k){document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.k===k));
   document.querySelectorAll(".out").forEach(o=>o.classList.toggle("active",o.dataset.k===k));}
 // gotowość polskiej firmy (albo innego klienta) do umowy w Useme: pokazywana przy opisie
-function contractHtml(d){const L=obst("contract",d),nb=L.filter(x=>x.lvl==="block").length;
-  return `<div class="${nb?"stale":"ready ok"}" style="margin:0 0 10px"><b>${USEME.ACTIONS.contract}:</b> ${nb?nb+" "+pl(nb,"blokada","blokady","blokad")+". Etap „Zlecenie założone ręcznie w Useme” odblokuje się po ich usunięciu."+obsHtml(L):"wszystko gotowe. Zlecenie zakładasz ręcznie w Useme."+(L.length?obsHtml(L):"")}</div>`;}
+function contractHtml(d){const L=obst("contract",d),isF=x=>USEME.FORM_CHECKS.includes(x.field);
+  const pre=L.filter(x=>!isF(x)),form=L.filter(isF),nb=pre.filter(x=>x.lvl==="block").length;
+  const formHtml=form.length?`<p style="margin:8px 0 0"><b>Do sprawdzenia w wypełnionym formularzu Useme</b> (kopiowania nie blokuje, potrzebne przed etapem „Zlecenie założone ręcznie w Useme”):</p>${obsHtml(form)}`:"";
+  return `<div class="${nb?"stale":form.length?"note":"ready ok"}" style="margin:0 0 10px"><b>${USEME.ACTIONS.contract}:</b> ${nb?nb+" "+pl(nb,"brak","braki","braków")+" do uzupełnienia przed założeniem zlecenia."+obsHtml(pre):"dane do formularza są kompletne. Zlecenie zakładasz ręcznie w Useme."+(pre.length?obsHtml(pre):"")}${formHtml}</div>`;}
 function render(){
   const d=data();
   // tryb rozliczenia: klasa na body ukrywa elementy drugiego trybu; ukryta aktywna zakładka wraca do maila startowego

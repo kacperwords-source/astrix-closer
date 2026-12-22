@@ -111,7 +111,8 @@ test("brak NIP i otwarta licencja: prośba o dane działa, blokują gotowość f
 test("licencja: inny okres wymaga okresu i odniesienia do udokumentowanego uzgodnienia; sam status nie wystarcza", () => {
   assert.deepEqual(fields("opis", S({ ...FULL(), kLicVar: "other" })).sort(), ["kLicPeriod", "kLicRef"]);
   assert.deepEqual(fields("opis", S({ ...FULL(), kLicVar: "other", kLicPeriod: "bezterminowo", kLicRef: "mail klienta 17.12" })), []);
-  assert.ok(fields("opis", S({ ...FULL(), kLicDocs: false })).includes("kLicDocs"));
+  assert.ok(!fields("opis", S({ ...FULL(), kLicDocs: false })).includes("kLicDocs"), "zgodność z formularzem Useme nie blokuje kopiowania opisu");
+  assert.ok(fields("contract", S({ ...FULL(), kLicDocs: false })).includes("kLicDocs"), "ale blokuje etap „Zlecenie założone”");
   const t = U.licenseText({ kLicVar: "std15" }) + U.licenseText({ kLicVar: "other", kLicPeriod: "bezterminowo" });
   assert.match(t, /15 lat/); assert.match(t, /bezterminowo/); assert.match(t, /biblioteki/);
   assert.doesNotMatch(t, /nieodwołaln|platform\w* sklepu|bez dodatkowych opłat/i);
@@ -252,6 +253,22 @@ test("CTA maila startowego: warunki i adres w jednym zdaniu, o NIP tylko gdy go 
   assert.match(U.startCta({ cKind: "firma_pl" }), /przez Useme\. Podeślij mi proszę również NIP firmy, żebym mógł przygotować umowę\.$/);
   assert.doesNotMatch(U.startCta({ uDataInUseme: true }), /adresu|NIP/);
   assert.doesNotMatch(U.startCta({}), /dostęp|instrukcj|[\u2013\u2014]/);
+});
+test("bez błędnego koła: opis bez potwierdzeń z formularza Useme, etap „Zlecenie założone” z nimi, raport bez listy przekazania", () => {
+  const f = { ...FULL(), kLicDocs: false, uTermMatch: "" };
+  assert.deepEqual(fields("opis", S(f)), [], "sam wariant licencji wystarcza do skopiowania opisu");
+  assert.deepEqual(fields("contract", S(f)).sort(), ["kLicDocs", "uTermMatch"]);
+  assert.deepEqual([...U.FORM_CHECKS].sort(), ["kLicDocs", "uTermMatch"]);
+  // wariant nadal wymagany i kompletny przed kopiowaniem
+  assert.deepEqual(fields("opis", S({ ...f, kLicVar: "" })), ["kLicVar"]);
+  assert.deepEqual(fields("opis", S({ ...f, kLicVar: "other", kLicPeriod: "", kLicRef: "" })).sort(), ["kLicPeriod", "kLicRef"]);
+  // niezgodny termin dalej blokuje etap
+  assert.ok(fields("contract", S({ ...FULL(), uTermMatch: "diff" })).includes("uTermMatch"));
+  // raport oddania: publikacja i adres; lista przekazania (w tym „Raport zapisany jako PDF”) dopiero przy etapie przekazania
+  const r = S({ ...FULL(), ePub: "2027-01-10", uLiveLink: "https://sklep-test.pl/produkt" });
+  assert.deepEqual(fields("report", r), []);
+  assert.ok(fields("handover", r).includes("uH1"));
+  assert.deepEqual(fields("report", S(FULL())).sort(), ["ePub", "uLiveLink"]);
 });
 test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez wymyślonych kroków", () => {
   const o = { days: 10, plat: " shoper ", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };

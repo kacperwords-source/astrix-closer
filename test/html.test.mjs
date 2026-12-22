@@ -40,3 +40,8 @@ test("mail startowy Useme: jedno CTA z potwierdzeniem warunków", () => {
   assert.ok(at("u_sent") < at("u_secured") && at("u_secured") < at("u_access") && at("u_access") < at("u_work"));
   assert.match(html, /CHK_GUARD=\{[^}]*u_work:"start"/);
 });
+
+test("raport oddania nie czeka na listę przekazania, a etapy pilnują właściwych czynności", () => {
+  assert.match(html, /raport:"report"/);
+  assert.match(html, /CHK_GUARD=\{u_sent:"contract",u_work:"start",u_handover:"handover"\}/);
+});
