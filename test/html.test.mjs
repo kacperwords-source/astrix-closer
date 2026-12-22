@@ -45,3 +45,14 @@ test("raport oddania nie czeka na listę przekazania, a etapy pilnują właściw
   assert.match(html, /raport:"report"/);
   assert.match(html, /CHK_GUARD=\{u_sent:"contract",u_work:"start",u_handover:"handover"\}/);
 });
+
+test("Useme na telefonie: otwieranie bez zastępowania apki, dane do kopiowania, zapis stanu przy przełączaniu", () => {
+  assert.match(html, /href="\$\{USEME_URL\}" target="_blank" rel="noopener">↗️ Otwórz Useme/);
+  assert.match(html, /x-safari-\$\{USEME_URL\}/);
+  assert.match(html, /copyText\(USEME_URL\)/);
+  for (const k of ["mail", "nip", "net", "gross", "days", "lic"]) assert.ok(html.includes("copyU('" + k + "')"), k);
+  assert.ok(html.includes("copyK('useme','title')") && html.includes("copyK('useme','body')"), "tytuł i opis z blokadami jak dotąd");
+  assert.match(html, /visibilitychange",\(\)=>\{if\(document\.visibilityState==="hidden"\)onHide\(\);\}\)/);
+  assert.match(html, /addEventListener\("pagehide",onHide\)/);
+  assert.match(html, /u\.id!==ST\.id/, "widok wraca tylko dla tego samego klienta");
+});

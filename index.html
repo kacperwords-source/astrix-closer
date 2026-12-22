@@ -95,6 +95,15 @@
   .out{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:none}
   .out.active{display:block}
   .out .acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .udata{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:0 0 10px}
+  .udata h4{margin:4px 0 6px}
+  .urow{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}
+  .urow:first-of-type{border-top:0}
+  .urow .ul{color:var(--mut);flex:0 0 92px}
+  .urow .uv{flex:1;min-width:0}
+  .urow .uvv{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .urow .uv .hint{display:block;margin:0}
+  .urow .minibtn{flex:0 0 auto;padding:6px 10px}
   .out .note{font-size:12.5px;color:var(--warn);margin:0 0 10px}
   /* tryb rozliczenia: .od tylko bezpośrednie, .ou tylko Useme (ukryte, nie usunięte) */
   body.m-useme .od{display:none!important} body:not(.m-useme) .ou{display:none!important}
@@ -1534,14 +1543,14 @@ function render(){
     const bl=useBlock(k,d),blk=bl?(d.test?`<p class="note">Poza trybem TEST zablokowane: ${esc(bl)}</p>`:`<div class="ready no">Wersja finalna zablokowana: ${esc(bl)} Podgląd poniżej jest roboczy.</div>`):"";
     const share=r.mail&&navigator.share?`<button class="btn ghost" onclick="shareK('${k}')">📤 Udostępnij</button>`:"";
     const acts=r.opis
-      ?`<button class="btn" onclick="copyK('useme','title')">📋 Kopiuj tytuł</button><button class="btn" onclick="copyK('useme','body')">📋 Kopiuj opis</button><a class="btn ghost" style="text-decoration:none" href="https://useme.com/pl/" target="_blank" rel="noopener">↗️ Otwórz Useme</a>`
+      ?`<button class="btn" onclick="copyK('useme','title')">📋 Kopiuj tytuł</button><button class="btn" onclick="copyK('useme','body')">📋 Kopiuj opis</button>${useOpenHtml()}`
       :r.raport
       ?`<button class="btn" onclick="downloadK('raport',this)">⬇️ Pobierz PDF</button>${navigator.share?`<button class="btn" onclick="sharePdf('raport',this)">📤 Udostępnij PDF</button>`:""}<button class="btn ghost" onclick="printK('raport')">🖨️ Drukuj</button><label class="btn ghost">🖼️ Zrzuty przed<input type="file" accept="image/*" multiple hidden onchange="addShots('before',this)"></label><label class="btn ghost">🖼️ Zrzuty po<input type="file" accept="image/*" multiple hidden onchange="addShots('after',this)"></label>`+(SHOTS.before.length+SHOTS.after.length?`<button class="btn ghost" onclick="SHOTS={before:[],after:[]};render()">Usuń zrzuty</button>`:"")
       :r.mail
       ?`<button class="btn" onclick="copyK('${k}','subject')">📋 Kopiuj temat</button><button class="btn" onclick="copyK('${k}','body')">📋 Kopiuj treść</button>`+share+(k!=="mail1"&&convReady()?`<button class="btn ok" onclick="prepOpen('${k}')">✉️ Szkic w Gmailu</button>`:"")
       :`<button class="btn" onclick="downloadK('${k}',this)">⬇️ Pobierz PDF</button><button class="btn ghost" onclick="copyK('${k}','text')">📋 Kopiuj tekst</button><button class="btn ghost" onclick="printK('${k}')">🖨️ Drukuj</button>`;
     const dr=DRAFTS[k]&&DRAFTS[k].key===r.body?`<div class="ready ok">Szkic gotowy ${esc(DRAFTS[k].at)} w skrzynce ${esc(DRAFTS[k].account)}. <a href="${esc(DRAFTS[k].url)}" target="_blank" rel="noopener">Otwórz</a>${DRAFTS[k].draftsUrl?` albo <a href="${esc(DRAFTS[k].draftsUrl)}" target="_blank" rel="noopener">wersje robocze</a>`:""}, sprawdź i wyślij sam.${draftHelp(DRAFTS[k])}</div>`:"";
-    const usemeInfo=r.opis?`<p class="hint" style="margin:0 0 8px">Do formularza Useme: e-mail do rozliczenia ${esc(v("cDocMail")||"(klient jeszcze nie podał)")}, NIP ${esc(d.cNip||"(brak)")}. Zlecenie zakładasz ręcznie; warunki w Useme muszą zgadzać się z tym opisem.</p>`+contractHtml(d):"";
+    const usemeInfo=r.opis?usemeDataHtml(d)+contractHtml(d):"";
     const raportInfo=r.raport?`<p class="hint" style="margin:0 0 8px">Zrzuty zostają tylko w tej karcie (nie zapisują się na serwerze). Na iPhonie „Drukuj” i gest rozsunięcia podglądu albo „Zapisz w Plikach” daje PDF.</p>`:"";
     el.innerHTML=`<div class="acts">${acts}</div>${blk}${prepHtml(k)}${dr}${usemeInfo}${raportInfo}${r.file&&!r.raport?`<p class="hint" style="margin:0 0 8px">Nazwa pliku PDF: ${esc(r.file)}.pdf</p>`:""}${r.html}`;
   });
@@ -1696,7 +1705,7 @@ function renderPak(d){
     <div class="acts">
       <button class="btn ghost" onclick="copyK('mail1','subject')">📋 Kopiuj temat</button>
       <button class="btn ghost" onclick="copyK('mail1','body')">📋 Kopiuj treść</button>
-      ${d.useme?`<button class="btn ghost" onclick="copyK('useme','title')">📋 Kopiuj tytuł do Useme</button><button class="btn ghost" onclick="copyK('useme','body')">📋 Kopiuj opis do Useme</button><a class="btn ghost" style="text-decoration:none" href="https://useme.com/pl/" target="_blank" rel="noopener">↗️ Otwórz Useme</a>`:""}
+      ${d.useme?`<button class="btn ghost" onclick="copyK('useme','title')">📋 Kopiuj tytuł do Useme</button><button class="btn ghost" onclick="copyK('useme','body')">📋 Kopiuj opis do Useme</button>${useOpenHtml()}`:""}
     </div>
   </div>`;
   $("pakMake").onclick=makePak;
@@ -2203,6 +2212,37 @@ function copyText(t){
   navigator.clipboard.writeText(t).then(()=>toast("Skopiowane")).catch(()=>{
     const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
     ta.select();document.execCommand("copy");ta.remove();toast("Skopiowane");});}
+// ---------- Useme na telefonie: dane do formularza i otwieranie serwisu ----------
+const USEME_URL="https://useme.com/pl/";
+// aplikacja z ekranu początkowego iPhone'a (bez paska Safari)
+const isStandalone=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+// target=_blank nie zastępuje widoku apki (na iPhonie z ekranu początkowego iOS otwiera okienko nad apką albo Safari).
+// x-safari-https: nieoficjalny sposób na Safari z aplikacji z ekranu początkowego; zawsze jest też kopiowanie adresu.
+function useOpenHtml(){
+  return `<a class="btn ghost" style="text-decoration:none" href="${USEME_URL}" target="_blank" rel="noopener">↗️ Otwórz Useme</a>`
+    +(isIOS()&&isStandalone()?`<a class="btn ghost" style="text-decoration:none" href="x-safari-${USEME_URL}">🧭 Otwórz w Safari</a>`:"")
+    +`<button class="btn ghost" onclick="copyText(USEME_URL)">🔗 Kopiuj adres Useme</button>`;}
+const plain=c=>(c/100).toFixed(2).replace(".",",");
+let UDATA={};
+function usemeDataHtml(d){
+  const f=fv(),docMail=f.cDocMail||f.cMail,nip=String(f.cNip||"").replace(/\D/g,"");
+  const licVar=f.kLicVar==="std15"?"standard Useme, niewyłączna, 15 lat":f.kLicVar==="other"?"inny okres: "+(f.kLicPeriod||"(nie wpisano)"):"";
+  UDATA={mail:docMail,nip,net:d.price?plain(d.price.net):"",gross:d.price?plain(d.price.gross):"",days:parseInt(f.dDays)>0?String(parseInt(f.dDays)):"",
+    lic:licVar?USEME.licenseText(f):""};
+  const row=(label,shown,key,note)=>`<div class="urow"><span class="ul">${label}</span><span class="uv"><span class="uvv">${shown?esc(shown):'<span class="hint">brak</span>'}</span>${note?`<span class="hint">${note}</span>`:""}</span>`
+    +(key?`<button class="minibtn"${shown?"":" disabled"} onclick="${key}">Kopiuj</button>`:"")+"</div>";
+  return `<div class="udata"><h4>Dane do Useme</h4>
+    ${row("E-mail",docMail,"copyU('mail')",f.cDocMail?"":(docMail?"(klient nie potwierdził)":""))}
+    ${row("NIP",nip,"copyU('nip')")}
+    ${row("Tytuł",CUR.useme.title,"copyK('useme','title')")}
+    ${row("Opis",CUR.useme.body?"cały opis zlecenia":"","copyK('useme','body')")}
+    ${row("Netto",UDATA.net&&UDATA.net+" zł","copyU('net')")}
+    ${row("Brutto",UDATA.gross&&UDATA.gross+" zł","copyU('gross')")}
+    ${row("Termin",UDATA.days&&UDATA.days+" dni roboczych","copyU('days')","(kopiuje liczbę)")}
+    ${row("Licencja",licVar,"copyU('lic')","(kopiuje treść)")}
+    <p class="hint">Zlecenie zakładasz ręcznie, a warunki w Useme muszą zgadzać się z opisem.${isIOS()&&isStandalone()?" Po powrocie do apki zostaje ten sam klient i ta sama zakładka.":""}</p></div>`;}
+function copyU(k){if(UDATA[k])copyText(UDATA[k]);}
 function copyK(k,part){const b=blockNow(k,data());if(b){alert("Kopiowanie wersji finalnej zablokowane: "+b+" Robocze kopiowanie działa w trybie TEST.");return;}copyText(CUR[k][part]);}
 function keepHeads(root){
   root.querySelectorAll("h3,h4").forEach(h=>{
@@ -2248,6 +2288,20 @@ function guardRestore(){
   if(n){console.warn("Przywrócono pola zmienione przez przeglądarkę: "+n);render();}
 }
 setTimeout(guardRestore,0);window.addEventListener("load",()=>setTimeout(guardRestore,0));
+// Przełączanie aplikacji (np. do Useme i z powrotem): iOS potrafi przeładować apkę z ekranu początkowego.
+// Dane są już zapisane lokalnie przy każdej zmianie; tu: wysyłka na serwer od razu i powrót do tej samej zakładki, sekcji i miejsca.
+const UIKEY="astrix_closer_ui";
+function saveUi(){try{localStorage.setItem(UIKEY,JSON.stringify({id:ST.id,at:Date.now(),tab:activeK(),y:Math.round(scrollY),
+  open:[...document.querySelectorAll("details")].map(x=>x.open)}));}catch(e){}}
+function restoreUi(){try{const u=JSON.parse(localStorage.getItem(UIKEY)||"null");
+  if(!u||u.id!==ST.id||Date.now()-u.at>12*3600e3)return;
+  const ds=[...document.querySelectorAll("details")];if(u.open&&u.open.length===ds.length)ds.forEach((x,i)=>x.open=u.open[i]);
+  const t=document.querySelector('.tab[data-k="'+u.tab+'"]');if(t&&t.offsetParent!==null)setTab(u.tab);
+  requestAnimationFrame(()=>scrollTo(0,u.y));}catch(e){}}
+function onHide(){save();saveUi();if(SRV&&!CONFLICT){clearTimeout(pushT);push();}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")onHide();});
+window.addEventListener("pagehide",onHide);
+restoreUi();
 srvInit();
 </script>
 </body>
