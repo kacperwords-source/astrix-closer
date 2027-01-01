@@ -32,15 +32,16 @@ test("nigdzie nie ma GTM poza usuwaniem go ze starych zapisów", () => {
   assert.doesNotMatch(src, /cImpl|accessWhat/);
 });
 
-test("mail startowy Useme: jedno CTA z potwierdzeniem warunków", () => {
-  assert.match(html, /const cta=USEME\.startCta\(fv\(\)\);/);
-  assert.doesNotMatch(html, /Po otrzymaniu dostępu zakładam|Brakujące dane/);
+test("mail startowy Useme: pakiet, cena brutto, kolejność kroków; bez zakładek sprzed decyzji", () => {
+  assert.doesNotMatch(html, /startCta|askMessage|T_mAsk|T_mProp|data-k="mAsk"|data-k="mProp"|Po otrzymaniu dostępu zakładam|Brakujące dane/);
+  assert.match(html, /<div class="grp od"><span>Przed decyzją<\/span><div class="tab" data-k="cta">/, "CTA zostaje tylko w trybie bezpośrednim");
+  assert.match(html, /Pakiet \$\{d\.pkgName\}, \$\{d\.priceG\} brutto:/);
   // umowa, potem dostęp, potem płatność, potem prace; „Realizacja w toku” pilnowana jak mail o starcie
   const at = k => html.indexOf('["' + k + '"');
   assert.ok(at("u_sent") < at("u_contract") && at("u_contract") < at("u_access") && at("u_access") < at("u_secured") && at("u_secured") < at("u_work"));
   assert.match(html, /CHK_GUARD=\{[^}]*u_work:"start"/);
   // zapowiedź instrukcji dostępu przed wpłatą, mail o dostępie zna etap płatności
-  assert.ok(html.indexOf("Po zawarciu umowy wyślę Ci krótką instrukcję") < html.indexOf("Po wpłacie Useme zabezpiecza całą kwotę"));
+  assert.ok(html.indexOf("Potem wyślę krótką instrukcję, jak dać mi dostęp do sklepu.") < html.indexOf("Oddaję całość do ${d.days} dni roboczych"));
   assert.match(html, /accessMessage\(\{secured:!!ST\.chk\.u_secured,/);
   assert.doesNotMatch(html, /Gdy płatność będzie zabezpieczona, wyślę|zlecenie i wpłata w Useme, (potem )?dostęp/);
 });
@@ -66,7 +67,8 @@ test("opis do Useme: licznik, edycja, pełna wersja i edytowalne podpowiedzi for
   assert.match(html, /<textarea name="uDescEdit" autocomplete="off" class="f cl" id="uDescEdit"/);
   // limit obowiązuje także w trybie TEST: sprawdzany przed blokadami
   assert.match(html, /function copyK\(k,part\)\{if\(k==="useme"&&part==="body"&&CUR\.useme\.len>USEME\.USEME_LIMIT\)\{alert\(/);
-  assert.match(html, /Pełna wersja opisu \(\$\{r\.fullLen\} znaków/);
+  assert.match(html, /USEME\.describePkg\(/);
+  assert.match(html, /r\.edited\?'<button class="btn ghost" onclick="descReset\(\)">↩️ Przywróć szablon<\/button>'/, "przycisk w zakładce opisu przy ręcznej edycji");
   assert.match(html, /descCount\(/);
   assert.match(html, /function descEdit\(\)\{const ta=\$\("uDescEdit"\);if\(ta\.value\.trim\(\)&&!confirm\(/, "edycja nie nadpisuje bez potwierdzenia");
   assert.match(html, /function descReset\(\)\{if\(\$\("uDescEdit"\)\.value\.trim\(\)&&!confirm\(/);
@@ -77,9 +79,26 @@ test("blokady finalizacji w każdym wyjściu: kopiowanie, udostępnianie, szkic,
   assert.match(html, /function copyK\(k,part\)\{[^\n]*\n\s*const b=blockNow\(k,data\(\)\);if\(b\)/);
   for (const n of ["sharePdf", "downloadK", "printK"]) assert.match(body(n).slice(0, 120), /if\(pdfBlocked\(k,/, n);
 });
-test("CTA końcowe tylko w Useme, okres poprawek bez związku z wypłatą", () => {
-  assert.match(html, /const cta=d\.useme\?"\\n\\nJeśli wszystko jest w porządku, odpisz: Akceptuję projekt i wyrażam zgodę na publikację\."/);
-  assert.equal(html.split("Potwierdź proszę wykonanie prac w wiadomości otrzymanej od Useme.").length, 2);
+test("maile Useme: „akceptuję” przed publikacją, odbiór w Useme, okres poprawek bez związku z wypłatą", () => {
+  assert.equal(html.split("Jeśli wszystko gra, odpiszcie „akceptuję”, a ja opublikuję zmiany.").length, 2);
+  assert.equal(html.split("Potwierdzicie odbiór w Useme?").length, 2);
+  assert.doesNotMatch(html, /1600|Akceptuję projekt i wyrażam zgodę/);
   assert.match(html, /fixEnd:v\("ePub"\)\?addDays\(v\("ePub"\),g\.fix\):""/);
   assert.doesNotMatch(html, /CHK_GUARD=\{[^}]*u_(fixdone|paid)/);
+});
+test("migracja: stare zlecenia zostają przy warunkach kwotowych, zakres pakietu zapisany w zleceniu", () => {
+  assert.match(html, /if\(el\.id==="kGuarMode"&&legacy\)\{el\.value="zl";filled=true;\}/);
+  assert.match(html, /<option value="pct" selected>/);
+  assert.match(html, /const pkgSnapshot=k=>\(\{pkg:k,/);
+  assert.match(html, /ST\.scope&&ST\.scope\.pkg\?USEME\.pkgItems\(ST\.scope\.pkg\)/);
+  assert.match(html, /<input name="uCards" autocomplete="off" class="f cl" id="uCards" type="hidden">/, "dawne pole zostaje w zapisie");
+  assert.match(html, /const \{holidays,isWorkday,addWorkdays,lastStartFor,workdaysBetween\}=USEME;/, "jedno źródło dni roboczych");
+});
+
+test("mail startowy Useme: linia o instrukcji dostępu zawsze, przed „Oddaję całość”; „Nadanie dostępu” zależy tylko od etapu płatności", () => {
+  const i = html.indexOf("function T_mail1("), body = html.slice(i, html.indexOf("function T_mStart(", i));
+  const a = body.indexOf('"Potem wyślę krótką instrukcję, jak dać mi dostęp do sklepu."'), b = body.indexOf("`Oddaję całość do ${d.days} dni roboczych");
+  assert.ok(a > 0 && a < b, "linia przed „Oddaję całość”");
+  assert.doesNotMatch(body, /if\(!ST\.chk\.u_access\)/, "bez warunku: tekst dosłownie ze specyfikacji");
+  assert.match(html, /accessMessage\(\{secured:!!ST\.chk\.u_secured,plat:d\.plat,/);
 });

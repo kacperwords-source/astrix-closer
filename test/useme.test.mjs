@@ -50,38 +50,74 @@ test("ustalenia: rozstrzygnięte tylko z treścią, źródłem i datą albo wyj�
   assert.equal(U.resolved({ st: "open" }, "Klient zgodził się na 10 lat, wątek 16.12"), true);
 });
 
-test("opis do Useme: tylko zaznaczone pozycje, edycje, wyłączenia, kwoty, bez odwołań do umowy", () => {
-  const r = U.describe({ shop: "Butik Luna", site: "https://butikluna.pl", plat: "Shoper", cards: "szablon karty produktu",
-    scope: ["Moja edytowana pozycja zakresu.", "Wdrożenie komponentów, zgodnie z listą komponentów w Załączniku nr 1."],
-    comp: ["K1 Sticky CTA."], out: ["optymalizacja SEO"], price: "1600 zł netto (1968 zł brutto)", days: 10,
-    guar: "100 zł mniej za każdy dzień opóźnienia z winy wykonawcy.", status: 48, fix: 14, license: "Licencja testowa." });
-  assert.equal(r.title, "Przeprojektowanie i wdrożenie karty produktu - Butik Luna");
-  for (const s of ["Moja edytowana pozycja zakresu.", "• K1 Sticky CTA.", "• optymalizacja SEO", "Cena: 1600 zł netto (1968 zł brutto). Płatność w całości",
-    "na platformie Shoper", "Karty produktów objęte wdrożeniem: szablon karty produktu.", "co 48 godzin", "14 dni poprawek"]) assert.ok(r.body.includes(s), s);
-  assert.doesNotMatch(r.body, /Załącznik|§/);
-  assert.doesNotMatch(r.body + r.title, /[\u2013\u2014]/);
+const OPIS = (extra = {}) => ({ site: "https://www.sklep-test.pl/", plat: "Shoper", pkg: "Komplet", points: U.PACKAGES.komplet.points, price: "800 zł",
+  days: 10, acceptDays: 3, status: 48, fix: 14, guar: U.guaranteeOpis({ kGuarPct: "10" }), license: U.licenseOpis({ kLicVar: "std15" }), ...extra });
+test("opis do Useme: szablon pakietu dosłownie, bez myślników i odwołań do umowy", () => {
+  const r = U.describePkg(OPIS());
+  assert.equal(r.body, `Przedmiot: zmiany na karcie produktu w sklepie sklep-test.pl (Shoper), pakiet Komplet. Obejmują wspólny szablon kart dla wszystkich produktów, bez osobnej przeróbki każdej karty.
+
+Zakres (w granicach możliwości platformy):
+• Prędkość: lżejsze zdjęcia i szybsze wczytywanie na telefonie, bez gwarancji wyniku testów ani czasu ładowania.
+• Konwersja: elementy ułatwiające zakup uzgodnione w planie, pomiar (Google Analytics 4 i/lub Microsoft Clarity).
+• Wygląd: czytelniejszy układ, najważniejsze informacje na wierzchu.
+• Krótkie teksty potrzebne do zmian i publikacja w sklepie.
+Elementy wymagające danych lub materiałów Zamawiającego wchodzą po ich dostarczeniu. Materiały muszą być prawdziwe i z prawem do użycia.
+
+Poza zakresem: inne podstrony, migracja i zmiana szablonu ponad zakres, SEO, zdjęcia, filmy, masowe opisy, treści niezwiązane ze zmianami, integracje (CRM, ERP, mailing, rezerwacje) bez osobnej wyceny, reklamy, utrzymanie po okresie poprawek, logika koszyka, checkoutu i płatności.
+
+Cena: 800 zł brutto, w całości z góry przez Useme.
+Termin: 10 dni roboczych od zabezpieczenia kwoty w Useme i otrzymania dostępów (oba warunki).
+Za każdy dzień roboczy opóźnienia z winy Wykonawcy: 10% ceny, najwyżej cała cena, przelewem w 7 dni od odbioru.
+Na uwagi do podglądu Zamawiający ma 3 dni robocze. Czas oczekiwania na uwagi i akceptację nie wlicza się do terminu.
+Informacja o postępach co 48 godzin. Poprawki w ramach zakresu przez 14 dni od publikacji.
+Dostęp: osobne konto w panelu sklepu z potrzebnymi uprawnieniami, bez haseł Zamawiającego.
+Oddanie: po publikacji raport w Useme (data, adres, zakres, opis, zrzuty przed i po), pliki wynikowe i kod, bez danych dostępowych i danych kupujących.
+Prawa: licencja niewyłączna na 15 lat (standard Useme) na korzystanie i modyfikowanie, bez abonamentu. Wykonawca może ponownie używać własnej biblioteki komponentów. Elementy osób trzecich na ich licencjach.`);
   assert.deepEqual([...r.flags], []);
-  // zlecenie świadomie bez komponentów: bez sekcji
-  assert.doesNotMatch(U.describe({ shop: "x", site: "x", plat: "x", cards: "x", scope: [], comp: null, out: [], price: "x", days: 1, guar: "", status: 48, fix: 14, license: "x" }).body, /Uzgodnione komponenty/);
-  // nietypowe odwołanie trafia do sprawdzenia, nie jest usuwane
-  const f = U.describe({ shop: "x", site: "x", plat: "x", cards: "x", scope: ["Zgodnie z §2 umowy."], comp: null, out: [], price: "x", days: 1, guar: "", status: 48, fix: 14, license: "x" });
+  // bez gwarancji w ofercie linia znika; nietypowe odwołanie do umowy trafia do sprawdzenia, nie jest usuwane
+  assert.doesNotMatch(U.describePkg(OPIS({ guar: "" })).body, /opóźnienia/);
+  const f = U.describePkg(OPIS({ points: ["Zgodnie z §2 umowy."] }));
   assert.equal(f.flags.length, 1);
   assert.match(f.body, /§2/);
+  // licencja: inny okres i własna treść podmieniają tylko linię „Prawa”
+  assert.match(U.licenseOpis({ kLicVar: "other", kLicPeriod: "bezterminowo" }), /^Prawa: licencja niewyłączna na okres: bezterminowo, na korzystanie i modyfikowanie, bez abonamentu\./);
+  assert.equal(U.licenseOpis({ kLicVar: "std15", xLic: "Licencja wyłączna, 5 lat." }), "Prawa: Licencja wyłączna, 5 lat.");
+  assert.match(U.licenseOpis({}), /⟦wariant licencji/);
+  // stare warunki kwotowe zostają w swoim brzmieniu
+  assert.equal(U.guaranteeOpis({ kGuarMode: "zl", kDelay: "100", kGuarBasis: "brutto", kGuarDay: "robocze", kGuarCap: "none", kGuarHow: "zwrot przelewem" }),
+    "Za opóźnienie z winy Wykonawcy: 100 zł brutto za dzień roboczy opóźnienia z mojej winy, bez górnego limitu; rekompensata: zwrot przelewem.");
 });
 
+test("pakiety: ceny brutto, punkty ze wspólnym punktem na końcu, każdy opis mieści się w limicie", () => {
+  const price = { komplet: 800, sprzedaz: 550, tempo: 300, zakup: 300, wyglad: 250 };
+  assert.deepEqual(Object.keys(U.PACKAGES), Object.keys(price));
+  for (const [k, p] of Object.entries(U.PACKAGES)) {
+    assert.equal(p.price, price[k], k);
+    assert.equal(p.points[p.points.length - 1], "Krótkie teksty potrzebne do zmian i publikacja w sklepie.");
+    assert.deepEqual(Array.from(U.pkgItems(k), x => x.id), Array.from(p.points, (_, i) => "p" + (i + 1)));
+    // adres sklepu 40 znaków, nowa linia liczona podwójnie: nadal w limicie
+    const b = U.describePkg(OPIS({ site: "https://www." + "x".repeat(37) + ".pl", pkg: p.name, points: p.points, price: p.price + " zł" })).body;
+    const n = U.countChars(b), nl = (b.match(/\n/g) || []).length;
+    assert.ok(n + nl <= U.USEME_LIMIT, `${p.name}: ${n} + ${nl}`);
+    assert.doesNotMatch(b, /[\u2013\u2014]|⟦|tabel\w* rozmiar|opini/i);
+  }
+  assert.equal(U.pkgOf("brak"), null);
+  assert.deepEqual([...U.pkgItems("")], []);
+  assert.equal(U.bareUrl("https://www.Sklep-test.pl/"), "Sklep-test.pl");
+});
 // ---------- przeszkody zależne od czynności (dane fikcyjne) ----------
 const SCOPE = ["s1", "s2", "s3", "s4"].map(id => ({ id, on: ["s1", "s2"].includes(id) }));
 const COMP = on => ["K1", "K2", "K3"].map(id => ({ id, on: on.includes(id) }));
-// pełne zlecenie: polska firma, gwarancja i licencja ustalone, zgoda, dostęp, termin porównany
+// pełne zlecenie: polska firma, pakiet, gwarancja i licencja ustalone, zgoda, dostęp, termin porównany
+// warunki kwotowe sprzed pakietów (zlecenia zapisane wcześniej)
+const ZL = { kGuarMode: "zl", kDelay: "100", kGuarBasis: "brutto", kGuarDay: "robocze", kGuarCap: "limit", kGuarCapAmt: "500", kGuarHow: "zwrot przelewem w ciągu 7 dni od odbioru" };
 const FULL = () => ({
   cKind: "firma_pl", cNip: "1234563218", cName: "Fikcyjna Firma Testowa", cAddr: "ul. Testowa 1, 00-001 Warszawa",
-  cMail: "klient@przyklad-test.pl", cDocMail: "faktury@przyklad-test.pl", uCards: "szablon karty produktu",
-  dTotal: "1600", dBasis: "netto", dDays: "10", uGuarOn: true, kDelay: "100", kGuarBasis: "brutto", kGuarDay: "robocze",
-  kGuarCap: "limit", kGuarCapAmt: "500", kGuarHow: "zwrot przelewem w ciągu 7 dni od odbioru",
+  cMail: "klient@przyklad-test.pl", dPkg: "komplet", dTotal: "800", dBasis: "brutto", dDays: "10", uGuarOn: true, kGuarMode: "pct", kGuarPct: "10",
   kLicVar: "std15", kLicDocs: true, uAgreeDate: "2026-12-17", uAgreeRef: "odpowiedź w wątku testowym", uTermMatch: "ok",
 });
-const S = (f, extra = {}) => ({ mode: "useme", test: false, f, chk: { u_access: "x" }, scope: SCOPE, comp: COMP(["K1", "K2"]),
-  price: U.vat(160000, f.dBasis), deadline: "", flags: [], texts: {}, notes: [], ...extra });
+const S = (f, extra = {}) => ({ mode: "useme", test: false, f, chk: { u_access: "x" }, scope: SCOPE, comp: COMP(["K1", "K2"]), scopePkg: f.dPkg,
+  price: U.vat(80000, f.dBasis), deadline: "", flags: [], texts: {}, notes: [], ...extra });
 const REPORT = { cBrand: "Fikcja", cSite: "https://sklep-test.pl", uReportDesc: "Nowa karta produktu.", uFiles: "karta.css\nraport.pdf" };
 const blocks = (a, s) => U.obstacles(a, s).filter(x => x.lvl === "block");
 const fields = (a, s) => Array.from(blocks(a, s), x => x.field); // tablica z kontekstu testu, nie z vm
@@ -91,13 +127,22 @@ test("tryb bezpośredni: funkcja przeszkód nic nie zmienia (działa dotychczaso
 });
 
 test("pełne zlecenie Useme: oferta, opis i gotowość do umowy bez blokad", () => {
-  for (const a of ["ask", "prop", "offer", "opis", "contract"]) assert.deepEqual(fields(a, S(FULL())), [], a);
+  for (const a of ["offer", "opis", "contract"]) assert.deepEqual(fields(a, S(FULL())), [], a);
+  for (const a of ["offer", "opis", "contract"]) assert.deepEqual(fields(a, S({ ...FULL(), ...ZL })), [], "warunki kwotowe: " + a);
+});
+
+test("pakiet: brak blokuje ofertę, opis i umowę; zakres spoza pakietu ostrzega", () => {
+  for (const a of ["offer", "opis", "contract"]) assert.ok(fields(a, S({ ...FULL(), dPkg: "" })).includes("dPkg"), a);
+  assert.ok(!fields("access", S({ ...FULL(), dPkg: "" }, { chk: { u_contract: "x" } })).includes("dPkg"));
+  const w = U.obstacles("offer", S(FULL(), { scopePkg: "" })).filter(x => x.field === "scopeList");
+  assert.equal(w.length, 1); assert.equal(w[0].lvl, "warn");
 });
 
 test("brak NIP i otwarta licencja: prośba o dane działa, blokują gotowość firmy i obietnicę licencji", () => {
   const f = { ...FULL(), cNip: "", kLicVar: "", kLicDocs: false };
-  assert.deepEqual(fields("ask", S(f)), []);
   assert.ok(fields("contract", S(f)).includes("cNip"));
+  assert.match(blocks("contract", S(f)).find(x => x.field === "cNip").why, /z regulaminu sklepu/);
+  assert.doesNotMatch(JSON.stringify([...U.obstacles("contract", S(f))]), /Dane do rozliczenia|cDocMail/);
   assert.ok(fields("contract", S(f)).includes("kLicVar"));
   assert.ok(fields("opis", S(f)).includes("kLicVar"), "opis zawiera licencję");
   assert.ok(!fields("opis", S(f)).includes("cNip"), "NIP nie blokuje samego opisu");
@@ -120,19 +165,53 @@ test("licencja: inny okres wymaga okresu i odniesienia do udokumentowanego uzgod
   assert.match(U.licenseText({}), /⟦/);
 });
 
-test("gwarancja: obiecana bez ustaleń blokuje ofertę, nie prośbę o dostęp; tekst nie gubi warunków", () => {
-  const f = { ...FULL(), kGuarBasis: "", kGuarDay: "", kGuarCap: "", kGuarHow: "" };
+test("gwarancja: procent ceny (nowe) i kwota w zł (stare); braki blokują ofertę, nie prośbę o dostęp", () => {
+  assert.deepEqual(fields("offer", S({ ...FULL(), kGuarPct: "" })), ["kGuarPct"]);
+  assert.equal(U.guaranteeMail({ kGuarPct: "10" }), "za każdy dzień roboczy opóźnienia z mojej winy oddaję 10% ceny, maksymalnie całą cenę. Zwrot przelewam w ciągu 7 dni od odbioru.");
+  assert.match(U.guaranteeMail({}), /oddaję ⟦procent ceny/);
+  const f = { ...FULL(), ...ZL, kGuarBasis: "", kGuarDay: "", kGuarCap: "", kGuarHow: "" };
   assert.deepEqual(fields("offer", S(f)).sort(), ["kGuarBasis", "kGuarCap", "kGuarDay", "kGuarHow"]);
-  assert.deepEqual(fields("ask", S(f)), []);
+  assert.deepEqual(fields("access", S(f, { chk: { u_contract: "x" } })), []);
   assert.match(U.guaranteeText(f), /100 zł ⟦brutto czy netto⟧ za każdy dzień ⟦roboczy czy kalendarzowy⟧/);
-  assert.equal(U.guaranteeText(FULL()), "100 zł brutto za każdy dzień roboczy opóźnienia z mojej winy, łącznie nie więcej niż 500 zł. Rekompensata: zwrot przelewem w ciągu 7 dni od odbioru.");
-  assert.equal(U.guaranteeText({ ...FULL(), kGuarCap: "none" }).includes("bez górnego limitu"), true);
+  assert.equal(U.guaranteeText(ZL), "100 zł brutto za każdy dzień roboczy opóźnienia z mojej winy, łącznie nie więcej niż 500 zł. Rekompensata: zwrot przelewem w ciągu 7 dni od odbioru.");
+  assert.equal(U.guaranteeMail(ZL), U.guaranteeText(ZL), "stare zlecenie zachowuje swoje brzmienie");
+  assert.equal(U.guaranteeText({ ...ZL, kGuarCap: "none" }).includes("bez górnego limitu"), true);
   assert.deepEqual(fields("offer", S({ ...f, uGuarOn: false })), [], "bez gwarancji w ofercie nie ma czego ustalać");
 });
 
+test("dni robocze: weekendy i polskie święta (6.01, Wielkanoc, Boże Ciało, 24.12) pomijane", () => {
+  const h = U.holidays(2027);
+  for (const d of ["2027-01-01", "2027-01-06", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-03", "2027-05-16", "2027-05-27", "2027-08-15", "2027-11-01", "2027-11-11", "2027-12-24", "2027-12-25", "2027-12-26"])
+    assert.ok(h.has(d), d);
+  assert.equal(h.size, 14);
+  assert.ok(!U.holidays(2024).has("2024-12-24"), "Wigilia wolna od 2025");
+  assert.equal(U.addWorkdays("2027-01-04", 2), "2027-01-07", "pon 4.01 + 2 dni: wt 5.01, 6.01 święto, czw 7.01");
+  assert.equal(U.addWorkdays("2027-01-05", 10), "2027-01-20");
+  assert.equal(U.workdaysBetween("2027-01-05", "2027-01-08"), 2, "6.01 się nie liczy");
+  assert.equal(U.workdaysBetween("2027-01-08", "2027-01-11"), 1, "weekend się nie liczy");
+  assert.equal(U.workdaysBetween("2027-01-08", "2027-01-08"), 0);
+  assert.equal(U.lastStartFor("2027-01-20", 10), "2027-01-06", "start w święto 6.01: liczenie od 7.01");
+});
+
+test("opóźnienie: tylko czekanie na klienta przesuwa termin, 10% ceny za dzień roboczy, najwyżej cała cena", () => {
+  const f = { kGuarPct: "10" }, base = { deadline: "2027-01-20", today: "2027-01-25", gross: 80000, f };
+  // dwie rundy: 2 + 1 dzień roboczy czekania, termin 20.01 przesuwa się na 25.01
+  const r = U.delayInfo({ ...base, rounds: [{ s: "2027-01-12", r: "2027-01-14" }, { s: "2027-01-18", r: "2027-01-19" }], pub: "2027-01-27" });
+  assert.deepEqual([r.wait, r.adjusted, r.late, r.amount], [3, "2027-01-25", 2, 16000]);
+  assert.equal(U.delayInfo({ ...base, rounds: [], pub: "2027-01-20" }).late, 0);
+  // limit: cała cena
+  const cap = U.delayInfo({ ...base, rounds: [], pub: "2027-02-19" });
+  assert.equal(cap.amount, 80000); assert.equal(cap.capped, true);
+  // runda bez odpowiedzi liczy się do dziś; bez publikacji liczymy na dziś
+  const open = U.delayInfo({ ...base, rounds: [{ s: "2027-01-21", r: "" }] });
+  assert.deepEqual([open.wait, open.rounds[0].open, open.final], [2, true, false]);
+  assert.equal(U.delayInfo({ ...base, rounds: [{ s: "2027-01-21", r: "" }], pub: "2027-01-22" }).wait, 1, "po publikacji czekanie już nie rośnie");
+  // stare warunki kwotowe z limitem
+  assert.equal(U.delayInfo({ ...base, f: ZL, rounds: [], pub: "2027-02-10" }).amount, 50000);
+  assert.equal(U.delayInfo({ today: "2027-01-25", rounds: [{ s: "2027-01-12", r: "2027-01-14" }] }).adjusted, "");
+});
 test("kolejność etapów: zlecenie bez dostępu, start dopiero po płatności i dostępie, brak raportu nie blokuje oferty, brak wypłaty blokuje potwierdzenie", () => {
   const noAccess = S(FULL(), { chk: {} });
-  assert.deepEqual(fields("ask", noAccess), []);
   assert.deepEqual(fields("contract", noAccess), [], "zlecenie w Useme nie czeka na dostęp");
   // start: oba etapy i obie daty; każdy brak osobno blokuje
   const both = { u_secured: "x", u_access: "x" }, dates = { eStart: "2026-12-18", eAccess: "2026-12-22" };
@@ -163,13 +242,13 @@ test("kolejność etapów: zlecenie bez dostępu, start dopiero po płatności i
 
 test("treść finalna: bez TEST, pustych pól, notatek, zaliczek i PDF-ów; rekord testowy nie staje się produkcyjny", () => {
   const t = a => S(FULL(), { texts: { offer: a }, notes: ["notatka wewnętrzna o kliencie"] });
-  assert.deepEqual(fields("offer", t("Temat: Butik - optymalizacja\n\nHej,\n\nCena: 1600 zł netto.")), []);
+  assert.deepEqual(fields("offer", t("Temat: Butik, start prac\n\nHej,\n\nPakiet Komplet, 800 zł brutto:")), []);
   for (const bad of ["Temat: [TEST] Butik", "Termin [uzupełnij: data]", "zaliczka 800 zł", "W załączniku umowa.pdf", "Uwaga: notatka wewnętrzna o kliencie"])
     assert.ok(blocks("offer", t(bad)).length > 0, bad);
   // w trybie TEST znak TEST jest oczekiwany (blokady są wtedy ostrzeżeniem w aplikacji)
   assert.deepEqual(fields("offer", { ...t("Temat: [TEST] Butik"), test: true }), []);
   assert.ok(fields("offer", S({ ...FULL(), cTestRec: true })).includes("cTestRec"));
-  assert.ok(fields("ask", S({ ...FULL(), cTestRec: true })).includes("cTestRec"));
+  assert.ok(fields("access", S({ ...FULL(), cTestRec: true })).includes("cTestRec"));
   assert.ok(blocks("offer", t("Wdrożenie elementów zwiększających sprzedaż.")).some(x => x.field === "dShort"));
 });
 
@@ -180,33 +259,19 @@ test("przeszkody bez powtórzeń i z polem do poprawy", () => {
   for (const x of L) { assert.ok(["block", "warn"].includes(x.lvl)); assert.equal(typeof x.field, "string"); assert.ok(x.label && x.why); }
 });
 
-test("dane do rozliczenia: potwierdzenie adresu zamiast prośby o nowy, bez pytań o znane dane", () => {
-  const o = { f: { cKind: "firma_pl", cNip: "1234563218", cMail: "klient@b-test.pl" }, hello: "Hej,", sign: "Pozdrawiam\nJan" };
-  assert.equal(U.askMessage(o).body, "Hej,\n\nCzy adres klient@b-test.pl jest właściwym adresem do rozliczenia przez Useme?\n\nPozdrawiam\nJan");
-  assert.match(U.askMessage({ ...o, f: { ...o.f, cNip: "" } }).body, /przez Useme\? Podeślij proszę również NIP firmy\./);
-  assert.match(U.askMessage({ ...o, f: { cNip: "1234563218" } }).body, /⟦e-mail klienta/);
-  assert.doesNotMatch(U.askMessage({ ...o, f: { ...o.f, cNip: "" } }).body, /dostęp|panel/);
-  const prv = U.askMessage({ ...o, f: { cKind: "osoba", cMail: "klient@b-test.pl" } }).body;
-  assert.doesNotMatch(prv, /NIP/);
-  assert.match(prv, /Podeślij proszę również imię i nazwisko, kraj zamieszkania i adres \(ulica, numer domu, kod pocztowy, miejscowość\)\./);
-  assert.match(U.askMessage({ ...o, f: {} }).body, /albo informację, że zamawiasz jako osoba prywatna/);
-  assert.match(U.askMessage({ ...o, f: { ...o.f, cDocMail: "a@b-test.pl" } }).body, /⟦nic nie brakuje/);
-  assert.match(U.askMessage({ ...o, f: { uDataInUseme: true } }).body, /⟦nic nie brakuje/);
-  assert.doesNotMatch(U.licenseText({ kLicVar: "std15" }) + U.guaranteeText(FULL()), /[\u2013\u2014]/);
+test("bez zakładek „Dane do rozliczenia”, „Propozycja Useme” i „CTA sprzedażowe”", () => {
+  for (const a of ["ask", "prop", "cta"]) assert.equal(U.ACTIONS[a], undefined, a);
+  for (const fn of ["askMessage", "startCta", "dataNeeded", "describe", "describeShort"]) assert.equal(U[fn], undefined, fn);
+  assert.doesNotMatch(U.licenseText({ kLicVar: "std15" }) + U.guaranteeText(ZL) + U.guaranteeMail({ kGuarPct: "10" }), /[\u2013\u2014]/);
 });
-
-test("kwoty: ponowne otwarcie (ta sama kwota i podstawa) daje te same liczby, mail i opis używają tej samej ceny", () => {
-  const a = U.vat(160000, "netto"), b = U.vat(160000, "netto");
+test("kwoty: ponowne otwarcie daje te same liczby, w tekście tylko brutto", () => {
+  const a = U.vat(80000, "brutto"), b = U.vat(80000, "brutto");
   assert.deepEqual({ ...a }, { ...b });
-  assert.equal(U.money(U.vat(160000, "brutto").net), "1300,81 zł");
-  const price = `${U.money(a.net)} netto (${U.money(a.gross)} brutto)`;
-  const r = U.describe({ shop: "x", site: "x", plat: "x", cards: "x", scope: [], comp: null, out: [], price, days: 10, guar: "", status: 48, fix: 14, license: "x", access: U.ACCESS });
-  assert.ok(r.body.includes("Cena: 1600 zł netto (1968 zł brutto)."));
-  assert.ok(r.body.includes("10 dni roboczych od spełnienia obu warunków: zabezpieczenia płatności przez Useme i otrzymania przez wykonawcę niezbędnych dostępów."));
-  assert.ok(r.body.includes("osobny dostęp do panelu sklepu"));
-  assert.doesNotMatch(r.body, /21 dni|zwiększ\w* sprzeda/);
+  assert.equal(U.money(a.net), "650,41 zł");
+  const r = U.describePkg(OPIS({ price: U.money(a.gross) }));
+  assert.ok(r.body.includes("Cena: 800 zł brutto, w całości z góry przez Useme."));
+  assert.doesNotMatch(r.body, /netto|21 dni|zwiększ\w* sprzeda/);
 });
-
 test("podgląd do wysyłki: zmiana klienta, wątku, skrzynki albo treści unieważnia go", () => {
   const base = { client: "c_a", account: "a@astrix-test.pl", thread: "t1", to: "k@x-test.pl", subject: "S", body: "B", files: 0 };
   const k = U.sendKey(base);
@@ -244,20 +309,6 @@ test("Useme bez komponentów: brak zaznaczonych komponentów niczego nie blokuje
   for (const a of ["offer", "opis", "contract"]) assert.deepEqual(fields(a, s), [], a);
 });
 
-test("opis do Useme bez sekcji komponentów, gdy comp = null", () => {
-  const r = U.describe({ shop: "Sklep", site: "https://sklep.test", plat: "Shoper", cards: "szablon", scope: ["Zakres A"], comp: null,
-    out: ["Poza A"], price: "1 zł", days: 10, access: U.ACCESS, guar: "", status: 48, fix: 14, license: "Licencja" });
-  assert.doesNotMatch(r.body, /komponent|\bK\d+\b/i);
-});
-
-test("CTA maila startowego: warunki i adres w jednym zdaniu, o NIP tylko gdy go brakuje", () => {
-  const f = { cNip: "1234563218", cMail: "klient@b-test.pl" };
-  assert.equal(U.startCta(f), "Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy i daj znać, czy mogę użyć tego adresu e-mail do rozliczenia przez Useme.");
-  assert.equal(U.startCta({ ...f, cDocMail: "a@b-test.pl" }), "Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy w odpowiedzi na tego maila.");
-  assert.match(U.startCta({ cKind: "firma_pl" }), /przez Useme\. Podeślij mi proszę również NIP firmy, żebym mógł przygotować umowę\.$/);
-  assert.doesNotMatch(U.startCta({ uDataInUseme: true }), /adresu|NIP/);
-  assert.doesNotMatch(U.startCta({}), /dostęp|instrukcj|[\u2013\u2014]/);
-});
 test("bez błędnego koła: opis bez potwierdzeń z formularza Useme, etap „Zlecenie założone” z nimi, raport bez listy przekazania", () => {
   const f = { ...FULL(), kLicDocs: false, uTermMatch: "" };
   assert.deepEqual(fields("opis", S(f)), [], "sam wariant licencji wystarcza do skopiowania opisu");
@@ -274,21 +325,33 @@ test("bez błędnego koła: opis bez potwierdzeń z formularza Useme, etap „Zl
   assert.ok(fields("handover", r).includes("uH1"));
   assert.deepEqual(fields("report", S(FULL())).sort(), ["cSite", "ePub", "shotsAfter", "shotsBefore", "uFiles", "uLiveLink", "uReportDesc"]);
 });
-test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez wymyślonych kroków", () => {
-  const o = { days: 10, plat: " shoper ", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
-  const b = U.accessMessage({ ...o, secured: true });
-  assert.match(b, /^Hej,\n\nUseme potwierdziło zabezpieczenie płatności\. Do rozpoczęcia prac potrzebuję dostępu do panelu sklepu\. Tutaj znajdziesz instrukcję utworzenia dla mnie osobnego konta:\n\n1\. /);
-  assert.match(b, /Ustawienia → Ogólne → Administratorzy sklepu/);
-  assert.match(b, /Imię i nazwisko: Jan Testowy\n.*Login: login-test\n.*E-mail: jan@astrix-test\.pl\n.*Rola: web developer \/ grafik/);
-  assert.match(b, /\n6\. Po utworzeniu konta prześlij mi login oraz tymczasowe hasło\. Zmienię je przy pierwszym logowaniu\.\n/);
-  assert.match(b, /jak-dodac-konto-administratora-sklepu\n\nTermin realizacji \(10 dni roboczych\) liczę od otrzymania dostępu\.\n\nDaj mi znać, gdy konto będzie gotowe\.\n\nPozdrawiam/);
-  assert.doesNotMatch(b, /utm_|[Zz]aproszeni|⟦|[\u2013\u2014]/);
+test("biblioteka instrukcji: Shoper z krokami w formie „wy”, inna platforma bez wymyślonych kroków", () => {
+  const o = { days: 10, plat: " shoper ", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Jan" };
+  assert.equal(U.accessMessage({ ...o, secured: false }), `Hej,
+
+dzięki za akceptację umowy w Useme. Żeby zacząć, potrzebuję osobnego konta w panelu sklepu:
+
+1. Zalogujcie się do panelu administracyjnego.
+2. Wejdźcie w Ustawienia → Ogólne → Administratorzy sklepu.
+3. Kliknijcie „Dodaj administratora”.
+4. Wpiszcie: Jan Testowy, login login-test, e-mail jan@astrix-test.pl, rola web developer / grafik.
+5. Wybierzcie grupę z uprawnieniami do edycji wyglądu i podpięcia analityki, ustawcie hasło tymczasowe i zapiszcie konto.
+6. Po utworzeniu konta prześlijcie mi mailem login i tymczasowe hasło. Zmienię je przy pierwszym logowaniu.
+
+Instrukcja ze zrzutami ekranu:
+https://www.shoper.pl/learn/artykul/jak-dodac-konto-administratora-sklepu
+
+Zaczynam, gdy dostęp działa, a Useme potwierdzi zabezpieczenie kwoty. Od tego momentu liczę 10 dni roboczych.
+
+Dacie znać, gdy konto będzie gotowe?
+
+Jan`);
   for (const plat of ["Shopify", "", "constructor"]) {
     const x = U.accessMessage({ ...o, plat });
-    assert.match(x, /Utwórz proszę dla mnie osobne konto na adres jan@astrix-test\.pl\. Nie wysyłaj mi swojego loginu ani hasła\./);
+    assert.match(x, /Żeby zacząć, potrzebuję osobnego konta w panelu sklepu na adres jan@astrix-test\.pl\. Nie wysyłajcie mi swojego loginu ani hasła\./);
     assert.doesNotMatch(x, /\n1\. |Ustawienia/);
   }
-  assert.match(U.accessMessage({ ...o, plat: "Shopify", accessLink: "https://instrukcja-test.pl/x" }), /instrukcję:\nhttps:\/\/instrukcja-test\.pl\/x\n/);
+  assert.match(U.accessMessage({ ...o, plat: "Shopify", accessLink: "https://instrukcja-test.pl/x" }), /hasła\.\n\nInstrukcja:\nhttps:\/\/instrukcja-test\.pl\/x\n/);
   assert.match(U.accessMessage({ ...o, login: "", name: "" }), /⟦Twoje imię i nazwisko.*⟧[\s\S]*⟦Twój login/);
   const w = (plat, chk = {}) => U.obstacles("access", { mode: "useme", f: { cPlat: plat }, chk, texts: { access: "x" } }).filter(x => x.label === "Instrukcja dostępu");
   assert.equal(w("Shoper").length, 0);
@@ -297,51 +360,29 @@ test("biblioteka instrukcji: Shoper z krokami i źródłem, inna platforma bez w
   assert.equal(w("Shopify", { u_access: "t" }).length, 0);
   for (const g of Object.values(U.GUIDES)) { assert.match(g.url, /^https:\/\/[^?]+$/); assert.match(g.checked, /^\d{2}\.\d{2}\.\d{4}$/); }
 });
-test("opis do formularza Useme: zwięzły, z każdym warunkiem, bez ucinania; limit blokuje", () => {
-  const f = { kDelay: "100", kGuarBasis: "brutto", kGuarDay: "robocze", kGuarCap: "limit", kGuarCapAmt: "500", kGuarHow: "zwrot przelewem w ciągu 7 dni od odbioru.", kLicVar: "std15" };
-  const scope = ["Nowa karta: czytelna hierarchia.", "Wdrożenie w panelu sklepu.", "Punkt zmieniony w zleceniu przez Kacpra, z warunkiem testowym XYZ."];
-  const o = { site: "https://www.sklep-test.pl/", plat: "Shoper", cards: "karty kategorii Sukienki", scope, out: ["inne podstrony", "SEO"], price: "1300,81 zł netto (1600 zł brutto)",
-    days: 10, access: "do panelu sklepu", guar: U.guaranteeText(f), guarShort: U.guaranteeShort(f), status: 48, fix: 14, license: U.licenseText(f), licenseShort: U.licenseShort(f) };
-  const b = U.describeShort(o).body;
-  for (const re of [/^Przedmiot: .*sklep sklep-test\.pl \(Shoper\), karty: karty kategorii Sukienki\. Rezultat: /, /\nZakres:\n• /, /\nPoza zakresem: inne podstrony; SEO\.\n/,
-    /\nCena: 1300,81 zł netto \(1600 zł brutto\), w całości przez Useme przed startem prac\.\n/, /\nTermin: 10 dni roboczych od zabezpieczenia płatności w Useme i otrzymania dostępów\.\n/,
-    /\nGwarancje: 100 zł brutto za dzień roboczy opóźnienia z mojej winy, maks\. łącznie 500 zł; rekompensata: zwrot przelewem w ciągu 7 dni od odbioru\. Status co 48 h, poprawki 14 dni od publikacji/,
-    /\nDostępy: osobny dostęp do panelu sklepu, bez haseł Zamawiającego\.\n/, /\nOddanie: raport po publikacji .*pliki i kod/, /\nLicencja: niewyłączna, 15 lat \(standard Useme\), .*bez abonamentu.*komponentów.*osób trzecich/])
-    assert.match(b, re);
-  for (const x of scope) assert.ok(b.includes("• " + x), "punkt w całości: " + x);
-  assert.doesNotMatch(b, /[\u2013\u2014]|⟦/);
-  assert.ok(U.countChars(b) < U.USEME_LIMIT);
-  // inny okres licencji, własna treść licencji, gwarancja bez limitu i dni kalendarzowe
-  assert.match(U.licenseShort({ kLicVar: "other", kLicPeriod: "bezterminowo" }), /^niewyłączna, okres: bezterminowo, na korzystanie/);
-  assert.equal(U.licenseShort({ kLicVar: "std15", xLic: "Licencja wyłączna, 5 lat." }), "Licencja wyłączna, 5 lat.");
-  assert.match(U.describeShort({ ...o, licenseShort: "Licencja wyłączna, 5 lat." }).body, /\nLicencja wyłączna, 5 lat\.$/);
-  assert.match(U.licenseShort({}), /⟦wariant licencji/);
-  assert.equal(U.guaranteeShort({ ...f, kGuarCap: "none", kGuarDay: "kalendarzowe", kGuarBasis: "netto", kDelay: "50" }),
-    "50 zł netto za dzień kalendarzowy opóźnienia z mojej winy, bez górnego limitu; rekompensata: zwrot przelewem w ciągu 7 dni od odbioru.");
-  // nic nie jest ucinane: długi opis zostaje cały, a przeszkoda blokuje opis do Useme
-  const long = U.describeShort({ ...o, cards: "x".repeat(2100) }).body;
+test("opis do formularza Useme: limit blokuje, nic nie jest ucinane", () => {
+  const long = U.describePkg(OPIS({ points: ["x".repeat(2100)] })).body;
   assert.ok(long.includes("x".repeat(2100)) && U.countChars(long) > U.USEME_LIMIT);
-  const ob = d => U.obstacles("opis", { mode: "useme", f: { kLicVar: "std15" }, chk: {}, texts: { useme: "x" }, desc: d }).filter(x => x.field === "uDescEdit").map(x => x.lvl).join(",");
+  const ob = d => U.obstacles("opis", { mode: "useme", f: { kLicVar: "std15", dPkg: "tempo" }, scopePkg: "tempo", chk: {}, texts: { useme: "x" }, desc: d }).filter(x => x.field === "uDescEdit").map(x => x.lvl).join(",");
   assert.equal(ob({ len: 2049, stale: false }), "block");
   assert.equal(ob({ len: 2048, stale: false }), "");
   assert.equal(ob({ len: 1500, stale: true }), "warn");
   assert.equal(U.countChars("ąę„”😀"), 5);
 });
-test("„Nadanie dostępu”: treść zależy od płatności, instrukcja ta sama, CTA zawsze", () => {
+test("„Nadanie dostępu”: treść zależy od płatności, instrukcja ta sama, pytanie na końcu zawsze", () => {
   for (const plat of ["Shoper", "Shopify"]) {
-    const o = { days: 10, plat, name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Pozdrawiam\nJan" };
+    const o = { days: 10, plat, name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Jan" };
     const before = U.accessMessage({ ...o, secured: false }), after = U.accessMessage({ ...o, secured: true });
     for (const m of [before, after]) {
       assert.ok(m.includes(U.accessText(o)), "instrukcja bez zmian");
-      assert.ok(m.endsWith("\n\nDaj mi znać, gdy konto będzie gotowe.\n\nPozdrawiam\nJan"));
-      assert.doesNotMatch(m, /[\u2013\u2014]|⟦/);
+      assert.ok(m.startsWith("Hej,\n\ndzięki za akceptację umowy w Useme. "));
+      assert.ok(m.endsWith("\n\nDacie znać, gdy konto będzie gotowe?\n\nJan"));
+      assert.doesNotMatch(m, /[\u2013\u2014]|⟦|\b(Ty|Tw[óo]j\w*|Ci|Cię)\b/);
       assert.deepEqual([...U.scanFinal(m, {})], []);
     }
-    assert.match(before, /^Hej,\n\nDzięki za akceptację umowy w Useme\. /);
-    assert.doesNotMatch(before, /potwierdziło/, "przed płatnością nie twierdzimy, że jest zabezpieczona");
-    assert.match(before, /Prace rozpocznę, gdy dostęp będzie działał, a Useme potwierdzi zabezpieczenie płatności\. Termin realizacji \(10 dni roboczych\) liczę od spełnienia obu tych warunków\./);
-    assert.match(after, /^Hej,\n\nUseme potwierdziło zabezpieczenie płatności\. /);
-    assert.doesNotMatch(after, /akceptację umowy|obu tych warunków/);
+    assert.match(before, /Zaczynam, gdy dostęp działa, a Useme potwierdzi zabezpieczenie kwoty\. Od tego momentu liczę 10 dni roboczych\./);
+    assert.match(after, /Useme potwierdziło już zabezpieczenie kwoty, więc zaczynam, gdy dostęp działa\. Od tego momentu liczę 10 dni roboczych\./);
+    assert.doesNotMatch(after, /potwierdzi zabezpieczenie/);
   }
 });
 test("przebieg: domyślna kolejność i wcześniejsza płatność, start tylko po obu warunkach", () => {
@@ -394,4 +435,27 @@ test("raport PDF: każdy brak blokuje osobno, komplet przechodzi, pliki .pdf na 
   // zrzuty nie są zapisywane, więc po odświeżeniu nie mogą blokować przekazania
   const h = Object.fromEntries(U.HANDLIST.map(([id]) => [id, true]));
   assert.deepEqual(fields("handover", S({ ...f, ...h }, { today: x.today })), []);
+});
+
+test("„Nadanie dostępu”: oba warianty w całości (przed płatnością i po niej)", () => {
+  const o = { days: 10, plat: "Shoper", name: "Jan Testowy", login: "login-test", invite: "jan@astrix-test.pl", hello: "Hej,", sign: "Jan" };
+  const head = `Hej,
+
+dzięki za akceptację umowy w Useme. Żeby zacząć, potrzebuję osobnego konta w panelu sklepu:
+
+1. Zalogujcie się do panelu administracyjnego.
+2. Wejdźcie w Ustawienia → Ogólne → Administratorzy sklepu.
+3. Kliknijcie „Dodaj administratora”.
+4. Wpiszcie: Jan Testowy, login login-test, e-mail jan@astrix-test.pl, rola web developer / grafik.
+5. Wybierzcie grupę z uprawnieniami do edycji wyglądu i podpięcia analityki, ustawcie hasło tymczasowe i zapiszcie konto.
+6. Po utworzeniu konta prześlijcie mi mailem login i tymczasowe hasło. Zmienię je przy pierwszym logowaniu.
+
+Instrukcja ze zrzutami ekranu:
+https://www.shoper.pl/learn/artykul/jak-dodac-konto-administratora-sklepu
+
+`, tail = "\n\nDacie znać, gdy konto będzie gotowe?\n\nJan";
+  assert.equal(U.accessMessage({ ...o, secured: false }), head + "Zaczynam, gdy dostęp działa, a Useme potwierdzi zabezpieczenie kwoty. Od tego momentu liczę 10 dni roboczych." + tail);
+  assert.equal(U.accessMessage({ ...o, secured: true }), head + "Useme potwierdziło już zabezpieczenie kwoty, więc zaczynam, gdy dostęp działa. Od tego momentu liczę 10 dni roboczych." + tail);
+  // brak etapu płatności (undefined) to wariant „przed płatnością”
+  assert.equal(U.accessMessage({ ...o }), U.accessMessage({ ...o, secured: false }));
 });

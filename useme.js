@@ -31,6 +31,50 @@
   }
   const mailOk = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(str(s));
 
+  // ---------- dni robocze (bez weekendów i polskich świąt ustawowych) ----------
+  // Święta: 1.01, 6.01, Wielkanoc i poniedziałek wielkanocny, 1.05, 3.05, Zielone Świątki (niedziela), Boże Ciało,
+  // 15.08, 1.11, 11.11, 24.12 (od 2025), 25.12, 26.12. Daty RRRR-MM-DD.
+  const pISO = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const iso = dt => dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+  function easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+      g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7,
+      m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, mo - 1, da);
+  }
+  const HOL = {};
+  function holidays(y) {
+    if (HOL[y]) return HOL[y];
+    const E = easter(y), rel = n => { const x = new Date(E); x.setDate(x.getDate() + n); return x; };
+    const L = [[1, 1], [1, 6], [5, 1], [5, 3], [8, 15], [11, 1], [11, 11], [12, 25], [12, 26]].map(([m, d]) => new Date(y, m - 1, d));
+    if (y >= 2025) L.push(new Date(y, 11, 24));
+    L.push(E, rel(1), rel(49), rel(60));
+    return HOL[y] = new Set(L.map(iso));
+  }
+  function isWorkday(dt) { const w = dt.getDay(); return w !== 0 && w !== 6 && !holidays(dt.getFullYear()).has(iso(dt)); }
+  function addWorkdays(s, n) { const d = pISO(s); let c = 0; while (c < n) { d.setDate(d.getDate() + 1); if (isWorkday(d)) c++; } return iso(d); }
+  // odwrotność addWorkdays: ostatni dzień startu, z którego n dni roboczych mieści się do podanej daty włącznie
+  function lastStartFor(end, n) { const d = pISO(end); let c = 0; while (c < n) { if (isWorkday(d)) c++; d.setDate(d.getDate() - 1); } return iso(d); }
+  // dni robocze po dniu a, do dnia b włącznie (0, gdy b nie jest późniejsze)
+  function workdaysBetween(a, b) { if (!a || !b || b <= a) return 0; const d = pISO(a); let c = 0; while (iso(d) < b) { d.setDate(d.getDate() + 1); if (isWorkday(d)) c++; } return c; }
+
+  // ---------- pakiety (ceny brutto) ----------
+  // Zlecenie zapisuje pełną kopię punktów wybranego pakietu (ST.scope.pkg), więc późniejsza zmiana tej listy nie rusza zapisanych zleceń.
+  const PKG_COMMON = "Krótkie teksty potrzebne do zmian i publikacja w sklepie.";
+  const P_SPEED = "Prędkość: lżejsze zdjęcia i szybsze wczytywanie na telefonie, bez gwarancji wyniku testów ani czasu ładowania.";
+  const P_CONV = "Konwersja: elementy ułatwiające zakup uzgodnione w planie, pomiar (Google Analytics 4 i/lub Microsoft Clarity).";
+  const P_LOOK = "Wygląd: czytelniejszy układ, najważniejsze informacje na wierzchu.";
+  const PACKAGES = {
+    komplet: { name: "Komplet", price: 800, points: [P_SPEED, P_CONV, P_LOOK, PKG_COMMON] },
+    sprzedaz: { name: "Sprzedaż", price: 550, points: [P_CONV, P_LOOK, PKG_COMMON] },
+    tempo: { name: "Tempo", price: 300, points: ["Lżejsze zdjęcia, doczytywane dopiero przy przewijaniu.", "Usunięcie zbędnych skryptów, o ile pozwala na to platforma.", "Test Google przed i po, bez gwarancji konkretnego wyniku.", PKG_COMMON] },
+    zakup: { name: "Zakup", price: 300, points: ["Przycisk „Do koszyka” zawsze pod ręką.", "Informacje o dostawie i zwrotach przy cenie.", "Pomiar, żeby było widać, co klienci robią na karcie.", PKG_COMMON] },
+    wyglad: { name: "Wygląd", price: 250, points: ["Czytelniejszy układ na telefonie.", "Najważniejsze rzeczy na wierzchu.", "Spójne odstępy, czcionki i przyciski.", PKG_COMMON] },
+  };
+  const pkgOf = k => Object.prototype.hasOwnProperty.call(PACKAGES, str(k)) ? PACKAGES[str(k)] : null;
+  // lista punktów do zapisania w zleceniu: id p1, p2, ... w kolejności pakietu
+  const pkgItems = k => { const p = pkgOf(k); return p ? p.points.map((t, i) => ({ id: "p" + (i + 1), on: true, t })) : []; };
+
   // Odwołania do własnej umowy. Znany zwrot zamieniamy, reszty nie usuwamy po cichu: idzie do sprawdzenia.
   const KNOWN = [
     [/zgodnie z listą komponentów w Załączniku nr 1/gi, "zgodnie z poniższą listą uzgodnionych komponentów"],
@@ -64,7 +108,12 @@
 
   // ---------- gwarancja terminowości (warunki zapisane przy zleceniu) ----------
   // Czego brakuje do obietnicy, którą można pokazać klientowi. Lista [pole, opis].
+  // Dwa warianty. "pct" (od 31.12.2026): procent ceny za dzień roboczy, najwyżej cała cena, zwrot przelewem w 7 dni od odbioru.
+  // "zl": kwota za dzień z własnymi zasadami; tak zostają zlecenia zapisane przed zmianą (brak kGuarMode = "zl", patrz fillMissing).
+  const guarPct = f => f.kGuarMode !== "zl";
+  const pctOf = f => parseInt(f.kGuarPct) > 0 ? parseInt(f.kGuarPct) : 0;
   function guaranteeMissing(f) {
+    if (guarPct(f)) return pctOf(f) ? [] : [["kGuarPct", "procent ceny za dzień opóźnienia"]];
     const m = [];
     if (!(parseInt(f.kDelay) > 0)) m.push(["kDelay", "kwota za dzień opóźnienia"]);
     if (!["brutto", "netto"].includes(f.kGuarBasis)) m.push(["kGuarBasis", "czy kwota należna klientowi jest brutto czy netto"]);
@@ -83,6 +132,32 @@
       : f.kGuarCap === "none" ? "bez górnego limitu" : M("limit albo brak limitu");
     const how = str(f.kGuarHow).replace(/[\s.]+$/, "") || M("sposób i termin rekompensaty");
     return `${amt}${basis} za każdy ${day} opóźnienia z mojej winy, ${cap}. Rekompensata: ${how}.`;
+  }
+  const pctTxt = f => (pctOf(f) || M("procent ceny za dzień opóźnienia, sekcja 3")) + "%";
+  // punkt w mailu startowym
+  function guaranteeMail(f) {
+    return guarPct(f) ? `za każdy dzień roboczy opóźnienia z mojej winy oddaję ${pctTxt(f)} ceny, maksymalnie całą cenę. Zwrot przelewam w ciągu 7 dni od odbioru.`
+      : guaranteeText(f);
+  }
+  // linia w opisie do Useme
+  function guaranteeOpis(f) {
+    return guarPct(f) ? `Za każdy dzień roboczy opóźnienia z winy Wykonawcy: ${pctTxt(f)} ceny, najwyżej cała cena, przelewem w 7 dni od odbioru.`
+      : "Za opóźnienie z winy Wykonawcy: " + guaranteeShort(f);
+  }
+  // Wyliczenie z dat, tylko informacja: opóźnienie z własnej winy potwierdza wykonawca. Czekanie na klienta (rundy: wysłany podgląd,
+  // odpowiedź klienta) przesuwa termin o dni robocze od dnia po wysłaniu do odpowiedzi włącznie. Runda bez odpowiedzi liczy się do dziś
+  // (najdalej do publikacji).
+  // o: { deadline, rounds: [{s, r}], pub, today, gross (grosze), f (pola zlecenia) }
+  function delayInfo(o) {
+    const rounds = (o.rounds || []).filter(x => x && x.s).map(x => ({ s: x.s, r: x.r || "", open: !x.r, days: workdaysBetween(x.s, x.r || (o.pub && o.pub < o.today ? o.pub : o.today)) }));
+    const wait = rounds.reduce((a, x) => a + x.days, 0);
+    if (!o.deadline) return { rounds, wait, adjusted: "", late: 0, amount: 0 };
+    const adjusted = addWorkdays(o.deadline, wait), end = o.pub || o.today, late = workdaysBetween(adjusted, end);
+    const f = o.f || {}, gross = o.gross || 0;
+    let amount = 0, capped = false;
+    if (guarPct(f)) { const full = Math.round(gross * pctOf(f) * late / 100); amount = Math.min(full, gross); capped = full > gross; }
+    else { const full = late * (parseInt(f.kDelay) || 0) * 100, cap = f.kGuarCap === "limit" && parseInt(f.kGuarCapAmt) > 0 ? parseInt(f.kGuarCapAmt) * 100 : Infinity; amount = Math.min(full, cap); capped = full > cap; }
+    return { rounds, wait, adjusted, late, amount, capped, final: !!o.pub };
   }
 
   // ---------- licencja (wariant zapisany przy zleceniu) ----------
@@ -125,36 +200,31 @@
     shoper: {
       name: "Shoper", checked: "21.12.2026", panelTested: false,
       url: "https://www.shoper.pl/learn/artykul/jak-dodac-konto-administratora-sklepu",
-      steps: o => `1. Zaloguj się do panelu administracyjnego sklepu.
-2. Przejdź do Ustawienia → Ogólne → Administratorzy sklepu.
-3. Kliknij „Dodaj administratora”.
-4. Uzupełnij dane:
-   • Imię i nazwisko: ${o.name || M("Twoje imię i nazwisko, sekcja 1")}
-   • Login: ${o.login || M("Twój login do paneli, sekcja 0")}
-   • E-mail: ${o.invite || M("Twój e-mail do konta w panelu, sekcja 0")}
-   • Rola: web developer / grafik
-5. Wybierz grupę z uprawnieniami potrzebnymi do edycji wyglądu sklepu, ustaw silne hasło i zapisz konto.
-6. Po utworzeniu konta prześlij mi login oraz tymczasowe hasło. Zmienię je przy pierwszym logowaniu.`,
+      steps: o => `1. Zalogujcie się do panelu administracyjnego.
+2. Wejdźcie w Ustawienia → Ogólne → Administratorzy sklepu.
+3. Kliknijcie „Dodaj administratora”.
+4. Wpiszcie: ${o.name || M("Twoje imię i nazwisko, sekcja 1")}, login ${o.login || M("Twój login do paneli, sekcja 0")}, e-mail ${o.invite || M("Twój e-mail do konta w panelu, sekcja 0")}, rola web developer / grafik.
+5. Wybierzcie grupę z uprawnieniami do edycji wyglądu i podpięcia analityki, ustawcie hasło tymczasowe i zapiszcie konto.
+6. Po utworzeniu konta prześlijcie mi mailem login i tymczasowe hasło. Zmienię je przy pierwszym logowaniu.`,
     },
   };
   const guideFor = plat => { const k = str(plat).toLowerCase(); return Object.prototype.hasOwnProperty.call(GUIDES, k) ? GUIDES[k] : null; };
-  // Prośba o osobne konto: treść zależy od platformy klienta.
+  // Prośba o osobne konto (forma „wy”): Shoper z krokami, inne platformy bez kroków, z opcjonalnym linkiem z sekcji 0.
   function accessText(o) {
-    const lead = `Do rozpoczęcia prac potrzebuję dostępu ${ACCESS}.`, g = guideFor(o.plat);
-    if (g) return `${lead} Tutaj znajdziesz instrukcję utworzenia dla mnie osobnego konta:\n\n${g.steps(o)}\n\nOficjalna instrukcja ze zrzutami ekranu:\n${g.url}`;
+    const g = guideFor(o.plat);
+    if (g) return `Żeby zacząć, potrzebuję osobnego konta w panelu sklepu:\n\n${g.steps(o)}\n\nInstrukcja ze zrzutami ekranu:\n${g.url}`;
     const mail = o.invite || M("Twój e-mail do konta w panelu, sekcja 0");
-    return `${lead} Utwórz proszę dla mnie osobne konto na adres ${mail}.${o.accessLink ? " Tutaj znajdziesz instrukcję:\n" + o.accessLink + "\n\n" : " "}Nie wysyłaj mi swojego loginu ani hasła.`;
+    return `Żeby zacząć, potrzebuję osobnego konta w panelu sklepu na adres ${mail}. Nie wysyłajcie mi swojego loginu ani hasła.${o.accessLink ? "\n\nInstrukcja:\n" + o.accessLink : ""}`;
   }
   // Umowa zawarta: osobny etap albo zabezpieczona płatność, bo Useme zabezpiecza wpłatę tylko do zaakceptowanego zlecenia.
   const signed = chk => !!(chk.u_contract || chk.u_secured);
-  const ACCESS_CTA = "Daj mi znać, gdy konto będzie gotowe.";
+  const ACCESS_CTA = "Dacie znać, gdy konto będzie gotowe?";
   // „Nadanie dostępu”: wysyłany po zawarciu umowy, przed płatnością albo po niej. o.secured = etap „Płatność zabezpieczona”.
   // Zasada terminu jest w obu wersjach ta sama (startOf): późniejszy z dwóch warunków.
   const accessMessage = o => {
-    const lead = o.secured ? "Useme potwierdziło zabezpieczenie płatności." : "Dzięki za akceptację umowy w Useme.";
-    const term = o.secured ? `Termin realizacji (${o.days} dni roboczych) liczę od otrzymania dostępu.`
-      : `Prace rozpocznę, gdy dostęp będzie działał, a Useme potwierdzi zabezpieczenie płatności. Termin realizacji (${o.days} dni roboczych) liczę od spełnienia obu tych warunków.`;
-    return `${o.hello}\n\n${lead} ${accessText(o)}\n\n${term}\n\n${ACCESS_CTA}\n\n${o.sign}`;
+    const term = o.secured ? `Useme potwierdziło już zabezpieczenie kwoty, więc zaczynam, gdy dostęp działa. Od tego momentu liczę ${o.days} dni roboczych.`
+      : `Zaczynam, gdy dostęp działa, a Useme potwierdzi zabezpieczenie kwoty. Od tego momentu liczę ${o.days} dni roboczych.`;
+    return `${o.hello}\n\ndzięki za akceptację umowy w Useme. ${accessText(o)}\n\n${term}\n\n${ACCESS_CTA}\n\n${o.sign}`;
   };
   // Start prac i termin: późniejsza z dwóch dat, tylko gdy oba etapy są zaznaczone i obie daty wpisane.
   const startOf = (f, chk) => chk.u_secured && chk.u_access && f.eStart && f.eAccess ? (f.eStart > f.eAccess ? f.eStart : f.eAccess) : "";
@@ -181,97 +251,53 @@
     if (o.platform > o.promised) return { state: "later", warn: true, msg: `Termin w Useme (${dmy(o.platform)}) jest późniejszy niż obiecany klientowi (${dmy(o.promised)}). Pilnuj daty obiecanej klientowi.` };
     return { state: "same", warn: false, msg: "Termin w Useme jest taki sam jak obiecany klientowi." };
   }
-  // Dane, o które trzeba jeszcze poprosić. Brak NIP nie przesądza o statusie klienta; dane wpisane wprost w Useme nie są wymagane ponownie.
-  function dataNeeded(f) {
-    if (f.uDataInUseme === true) return [];
-    const need = [], kind = f.cKind;
-    if (kind === "firma_pl" || !kind) { if (!nipOk(f.cNip)) need.push(kind ? "NIP firmy" : "NIP firmy (albo informację, że zamawiasz jako osoba prywatna)"); }
-    // osoba prywatna: pola wymagane w formularzu Useme (numer mieszkania i telefon są opcjonalne)
-    else if (kind === "osoba") { if (!str(f.cName)) need.push("imię i nazwisko"); if (!str(f.cCountry)) need.push("kraj zamieszkania"); if (!str(f.cAddr)) need.push("adres (ulica, numer domu, kod pocztowy, miejscowość)"); }
-    else if (kind === "firma_zagr") { if (!str(f.cName)) need.push("pełną nazwę firmy"); if (!str(f.cCountry)) need.push("kraj siedziby"); if (!str(f.cAddr)) need.push("adres firmy"); if (!str(f.cNip)) need.push("numer identyfikacji podatkowej (np. VAT UE)"); }
-    return need;
-  }
-  const joinPl = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " i " + a[a.length - 1];
-  // Krótka prośba do istniejącego wątku: tylko to, czego brakuje.
-  function askMessage(o) {
-    const need = dataNeeded(o.f);
-    // Adres do rozliczenia: pytanie o potwierdzenie tego, z którego klient pisze, zamiast prośby o kolejny.
-    const askMail = o.f.uDataInUseme !== true && !mailOk(o.f.cDocMail);
-    const first = [];
-    if (askMail) first.push(`Czy adres ${mailOk(o.f.cMail) ? str(o.f.cMail) : M("e-mail klienta, sekcja 2")} jest właściwym adresem do rozliczenia przez Useme?`);
-    if (need.length) first.push(`Podeślij proszę ${askMail ? "również " : ""}${joinPl(need)}.`);
-    if (!first.length) first.push(M("nic nie brakuje, ta wiadomość nie jest potrzebna"));
-    return { need, body: `${o.hello}\n\n${first.join(" ")}\n\n${o.sign}` };
-  }
-
-  // CTA maila startowego: warunki i adres do rozliczenia w jednej odpowiedzi, bez osobnego maila. O dane pyta tylko, gdy ich brakuje.
-  function startCta(f) {
-    const need = dataNeeded(f), askMail = f.uDataInUseme !== true && !mailOk(f.cDocMail);
-    return "Jeśli wszystko się zgadza, potwierdź proszę warunki współpracy" + (askMail ? " i daj znać, czy mogę użyć tego adresu e-mail do rozliczenia przez Useme." : " w odpowiedzi na tego maila.")
-      + (need.length ? ` Podeślij mi proszę również ${joinPl(need)}, żebym mógł przygotować umowę.` : "");
-  }
-
-  // ---------- opis zlecenia do Useme ----------
+  // ---------- opis zlecenia do Useme (to jest umowa) ----------
   const bullets = a => a.map(x => "• " + x).join("\n");
-  // Tytuł i opis zlecenia. Brakujące wartości przychodzą jako znaczniki ⟦…⟧ z formularza.
-  function describe(o) {
-    const flags = [];
-    const fix = a => a.map(x => { const r = cleanRefs(x); if (r.suspect) flags.push(r.text); return r.text; });
-    const scope = fix(o.scope), comp = o.comp ? fix(o.comp) : null;
-    const title = o.title || "Przeprojektowanie i wdrożenie karty produktu - " + o.shop;
-    const parts = [
-      "Przedmiot zlecenia",
-      `Przeprojektowanie i wdrożenie karty produktu w sklepie internetowym ${o.site}, działającym na platformie ${o.plat}.`,
-      `Rezultatem zlecenia będzie indywidualnie zaprojektowana i wdrożona karta produktu wraz z uzgodnionymi elementami optymalizacji.\nKarty produktów objęte wdrożeniem: ${o.cards}.`,
-      "Zakres prac\n" + bullets(scope),
-    ];
-    if (comp) parts.push("Uzgodnione komponenty\n" + bullets(comp));
-    parts.push(
-      "Poza zakresem zlecenia\n" + bullets(fix(o.out)),
-      `Wynagrodzenie i płatność\nCena: ${o.price}. Płatność w całości za pośrednictwem Useme przed rozpoczęciem realizacji.`,
-      `Termin realizacji\n${o.days} dni roboczych od spełnienia obu warunków: zabezpieczenia płatności przez Useme i otrzymania przez wykonawcę niezbędnych dostępów.`,
-      "Gwarancje\n" + [o.guar, `Informacja o postępach prac co ${o.status} godzin.`, `${o.fix} dni poprawek od publikacji, w ramach uzgodnionego zakresu.`].filter(Boolean).join("\n"),
-      `Dostępy\nZamawiający zapewnia wykonawcy osobny dostęp ${o.access || "do sklepu"}, w zakresie niezbędnym do realizacji zlecenia, bez przekazywania własnych haseł.`,
-      "Oddanie\nPo publikacji wykonawca przekazuje w Useme raport z realizacji (data publikacji, adres, zakres, opis, zrzuty przed i po) oraz pliki wynikowe i kod wdrożenia, bez danych dostępowych i danych kupujących.",
-      "Prawa autorskie\n" + o.license,
-    );
-    return { title, body: parts.join("\n\n"), flags };
+  const bareUrl = u => str(u).replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
+  // Prawa: standard 15 lat dosłownie, inny okres albo własna treść (xLic) podmieniają tylko tę linię.
+  function licenseOpis(f) {
+    if (str(f.xLic)) return "Prawa: " + str(f.xLic);
+    const tail = " na korzystanie i modyfikowanie, bez abonamentu. Wykonawca może ponownie używać własnej biblioteki komponentów. Elementy osób trzecich na ich licencjach.";
+    if (f.kLicVar === "std15") return "Prawa: licencja niewyłączna na 15 lat (standard Useme)" + tail;
+    if (f.kLicVar === "other") return `Prawa: licencja niewyłączna na okres: ${str(f.kLicPeriod) || M("okres licencji")},` + tail;
+    return "Prawa: " + M("wariant licencji, sekcja 3");
   }
-
-  // Opis do formularza Useme (limit znaków). Te same dane co w pełnej wersji: krótsze są tylko nagłówki i stałe formułki.
-  // Uzgodnione treści (zakres, wyłączenia, cena, gwarancja, licencja) idą bez zmian. Nic nie jest ucinane: za długi tekst blokuje kopiowanie.
+  // o: { site, plat, pkg (nazwa albo znacznik), points, price ("800 zł" albo znacznik), days, acceptDays, status, fix, guar (linia albo ""), license }
+  // Brakujące wartości przychodzą jako znaczniki ⟦…⟧. Nic nie jest ucinane: za długi tekst blokuje kopiowanie.
+  function describePkg(o) {
+    const flags = [];
+    const points = o.points.map(x => { const r = cleanRefs(x); if (r.suspect) flags.push(r.text); return r.text; });
+    const terms = [
+      `Cena: ${o.price} brutto, w całości z góry przez Useme.`,
+      `Termin: ${o.days} dni roboczych od zabezpieczenia kwoty w Useme i otrzymania dostępów (oba warunki).`,
+      o.guar,
+      `Na uwagi do podglądu Zamawiający ma ${o.acceptDays} dni robocze. Czas oczekiwania na uwagi i akceptację nie wlicza się do terminu.`,
+      `Informacja o postępach co ${o.status} godzin. Poprawki w ramach zakresu przez ${o.fix} dni od publikacji.`,
+      "Dostęp: osobne konto w panelu sklepu z potrzebnymi uprawnieniami, bez haseł Zamawiającego.",
+      "Oddanie: po publikacji raport w Useme (data, adres, zakres, opis, zrzuty przed i po), pliki wynikowe i kod, bez danych dostępowych i danych kupujących.",
+      o.license,
+    ].filter(Boolean);
+    const body = [
+      `Przedmiot: zmiany na karcie produktu w sklepie ${bareUrl(o.site) || M("adres sklepu")} (${o.plat}), pakiet ${o.pkg}. Obejmują wspólny szablon kart dla wszystkich produktów, bez osobnej przeróbki każdej karty.`,
+      "Zakres (w granicach możliwości platformy):\n" + bullets(points) + "\nElementy wymagające danych lub materiałów Zamawiającego wchodzą po ich dostarczeniu. Materiały muszą być prawdziwe i z prawem do użycia.",
+      "Poza zakresem: inne podstrony, migracja i zmiana szablonu ponad zakres, SEO, zdjęcia, filmy, masowe opisy, treści niezwiązane ze zmianami, integracje (CRM, ERP, mailing, rezerwacje) bez osobnej wyceny, reklamy, utrzymanie po okresie poprawek, logika koszyka, checkoutu i płatności.",
+      terms.join("\n"),
+    ].join("\n\n");
+    return { body, flags };
+  }
   const USEME_LIMIT = 2048;
   const countChars = t => [...String(t || "")].length;
-  function describeShort(o) {
-    const flags = [];
-    const fix = a => a.map(x => { const r = cleanRefs(x); if (r.suspect) flags.push(r.text); return r.text; });
-    const outs = fix(o.outShort || o.out).map(x => x.replace(/[.;\s]+$/, ""));
-    const parts = [
-      `Przedmiot: przeprojektowanie i wdrożenie karty produktu, sklep ${String(o.site).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} (${o.plat}), karty: ${o.cards}. Rezultat: opublikowana, zoptymalizowana karta.`,
-      "Zakres:\n" + bullets(fix(o.scopeShort || o.scope)),
-      "Poza zakresem: " + outs.join("; ") + ".",
-      `Cena: ${o.price}, w całości przez Useme przed startem prac.`,
-      `Termin: ${o.days} dni roboczych od zabezpieczenia płatności w Useme i otrzymania dostępów.`,
-      "Gwarancje: " + [o.guarShort || o.guar, `Status co ${o.status} h, poprawki ${o.fix} dni od publikacji w zakresie zlecenia.`].filter(Boolean).join(" "),
-      `Dostępy: osobny dostęp ${o.access || "do sklepu"}, bez haseł Zamawiającego.`,
-      "Oddanie: raport po publikacji (data, adres, zakres, opis, zrzuty przed i po), pliki i kod, bez danych dostępowych i kupujących.",
-      (lic => /^licencj/i.test(lic) ? lic : "Licencja: " + lic)(o.licenseShort || o.license),
-    ];
-    return { body: parts.join("\n"), flags };
-  }
 
   // ---------- przeszkody zależne od czynności ----------
   const ACTIONS = {
-    ask: "Dane do rozliczenia", prop: "Propozycja rozliczenia", offer: "Mail startowy (oferta)", opis: "Opis do Useme",
+    offer: "Mail startowy (oferta)", opis: "Opis do Useme",
     contract: "Gotowość do umowy w Useme", report: "Raport oddania", access: "Nadanie dostępu", start: "Rozpoczęcie prac", status: "Status prac", accept: "Projekt do akceptacji",
-    handover: "Przekazanie do odbioru w Useme", final: "Publikacja i odbiór", paid: "Potwierdzenie wypłaty", cta: "CTA sprzedażowe",
+    handover: "Przekazanie do odbioru w Useme", final: "Publikacja i odbiór", paid: "Potwierdzenie rozliczenia",
   };
   const GROUPS = {
-    ask: ["text"],
-    prop: ["price", "growth", "text"],
-    offer: ["contact", "price", "term", "scope", "guar", "agreeW", "growth", "text"],
-    opis: ["price", "term", "scope", "cards", "guar", "licVar", "growth", "flags", "desc", "text"],
-    contract: ["contact", "price", "term", "scope", "cards", "guar", "lic", "growth", "flags", "client", "docmail", "agree", "termForm"],
+    offer: ["contact", "pkg", "price", "term", "scope", "guar", "agreeW", "growth", "text"],
+    opis: ["pkg", "price", "term", "scope", "guar", "licVar", "growth", "flags", "desc", "text"],
+    contract: ["contact", "pkg", "price", "term", "scope", "guar", "lic", "growth", "flags", "client", "agree", "termForm"],
     access: ["contact", "term", "signed", "hasAccess", "termDate", "text"],
     start: ["access", "secured", "startDate", "termDate", "text"],
     status: ["text"], accept: ["text"],
@@ -279,7 +305,6 @@
     handover: ["pub", "url", "handlist", "termDate"],
     final: ["pub", "handed", "termDate", "text"],
     paid: ["paid", "accReminder", "text"],
-    cta: [],
   };
   // pola sprawdzane w wypełnionym formularzu Useme, czyli już po skopiowaniu opisu
   const FORM_CHECKS = ["kLicDocs", "uTermMatch"];
@@ -302,7 +327,7 @@
     const B = (fl, l, w) => add("block", fl, l, w), W = (fl, l, w) => add("warn", fl, l, w);
     const G = new Set(GROUPS[action] || []);
     const text = [S.texts && S.texts[action]].flat().filter(Boolean).join("\n");
-    if (action !== "cta" && f.cTestRec === true)
+    if (f.cTestRec === true)
       B("cTestRec", "Rekord testowy", "To zlecenie jest oznaczone jako rekord testowy. Wyłączenie trybu TEST nie robi z niego prawdziwego: dla prawdziwego klienta utwórz nowe zlecenie.");
     if (G.has("contact") && !mailOk(f.cMail)) B("cMail", "E-mail klienta", "Brak poprawnego e-maila klienta.");
     if (G.has("price")) {
@@ -310,12 +335,15 @@
       else if (str(f.uUsemeGross) && cTotal(f.uUsemeGross) !== S.price.gross)
         B("uUsemeGross", "Cena w Useme", `Kwota brutto z Useme (${money(cTotal(f.uUsemeGross))}) różni się od wyliczonej (${money(S.price.gross)}).`);
     }
+    if (G.has("pkg")) {
+      if (!pkgOf(f.dPkg)) B("dPkg", "Pakiet", "Nie wybrano pakietu. Pakiet ustawia cenę i zakres w mailach, opisie do Useme i raporcie.");
+      else if (S.scopePkg !== f.dPkg) W("scopeList", "Zakres", `Zakres w zleceniu nie pochodzi z pakietu ${PACKAGES[f.dPkg].name}. Wybierz pakiet ponownie albo sprawdź punkty zakresu.`);
+    }
     if (G.has("term") && !(parseInt(f.dDays) > 0)) B("dDays", "Termin", "Brak terminu realizacji w dniach roboczych.");
     // „scope”: Useme bez komponentów (20.12.2026), więc nic tu nie wymaga ich zaznaczania
-    if (G.has("cards") && !str(f.uCards)) B("uCards", "Karty produktów", "Nie określono, których kart produktów dotyczy wdrożenie.");
     if (G.has("flags")) (S.flags || []).forEach(x => B("scopeList", "Odwołanie do umowy", "W tekście zakresu jest odwołanie do własnej umowy: „" + String(x).slice(0, 90) + "”."));
     if (G.has("guar") && f.uGuarOn === true)
-      guaranteeMissing(f).forEach(([fl, what]) => B(fl, "Gwarancja", "Gwarancja jest obiecana, ale nie ustalono: " + what + ". Prośba o dane działa, finalna oferta czeka."));
+      guaranteeMissing(f).forEach(([fl, what]) => B(fl, "Gwarancja", "Gwarancja jest obiecana, ale nie ustalono: " + what + "."));
     // opis do Useme: wystarczy uzgodniony i uzupełniony wariant; zgodność z dokumentami dopiero przy etapie „Zlecenie założone”
     if (G.has("licVar")) licenseMissing(f, false).forEach(([fl, why]) => B(fl, "Licencja", why));
     if (G.has("lic")) licenseMissing(f).forEach(([fl, why]) => B(fl, "Licencja", why));
@@ -329,7 +357,7 @@
       if (!k) B("cKind", "Rodzaj klienta", "Ustal, czy klient to firma z Polski, firma zagraniczna czy osoba prywatna. Brak NIP tego nie przesądza.");
       // polska firma: wystarczą NIP i e-mail; dane firmy Useme uzupełnia z NIP, a Ty je sprawdzasz w formularzu
       if (k === "firma_pl") {
-        if (!str(f.cNip)) B("cNip", "NIP", "Firma z Polski: brak NIP. Poproś o niego mailem „Dane do rozliczenia”.");
+        if (!str(f.cNip)) B("cNip", "NIP", "Firma z Polski: brak NIP. Uzupełnij go z regulaminu sklepu (dane sprzedawcy).");
         else if (!nipOk(f.cNip)) B("cNip", "NIP", "NIP ma błędną sumę kontrolną.");
         else W("cNip", "Dane firmy", "Po wpisaniu NIP w Useme sprawdź dane firmy, które platforma uzupełni automatycznie.");
       }
@@ -347,8 +375,6 @@
         if (!str(f.cNip)) W("cNip", "Identyfikator podatkowy", "Firma zagraniczna: brak numeru identyfikacji podatkowej. Sprawdź, czego wymaga formularz Useme.");
       }
     }
-    if (G.has("docmail") && f.uDataInUseme !== true && !mailOk(f.cDocMail))
-      B("cDocMail", "E-mail do rozliczenia", "Klient nie potwierdził jeszcze adresu do rozliczenia przez Useme. Pyta o niego mail startowy. Gdy klient potwierdzi, kliknij „Klient potwierdził: ten sam co e-mail klienta” albo wpisz inny adres.");
     if (["offer", "access"].includes(action) && !chk.u_access && !guideFor(f.cPlat))
       W("cPlat", "Instrukcja dostępu", `Nie ma jeszcze sprawdzonej instrukcji dla platformy ${str(f.cPlat) || "(nie wpisano)"}. ${str(S.accessLink) ? "Mail „Nadanie dostępu” użyje linku z sekcji 0: sprawdź, czy dotyczy tej platformy." : "Mail „Nadanie dostępu” poprosi o konto bez podawania kroków."}${action === "offer" ? " Mail startowy zapowiada instrukcję, więc przygotuj ją, zanim umowa zostanie zawarta." : ""}`);
     if (G.has("hasAccess") && chk.u_access) W("chkList", "Dostęp", "Dostęp jest już oznaczony jako otrzymany, ten mail nie jest potrzebny.");
@@ -417,6 +443,7 @@
     return [o.client, o.account, o.thread || "", o.to, o.subject, o.body, o.files || 0].map(x => String(x == null ? "" : x)).join("\u0000");
   }
 
-  root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText,
-    licenseMissing, licenseText, licenseShort, guaranteeShort, ACCESS, GUIDES, guideFor, accessText, accessMessage, ACCESS_CTA, signed, stage, terms, startOf, dataNeeded, askMessage, startCta, describe, describeShort, USEME_LIMIT, countChars, ACTIONS, FORM_CHECKS, HANDLIST, obstacles, scanFinal, sendKey };
+  root.USEME = { RATE, RULES_URL, vat, money, nipOk, mailOk, cleanRefs, collisions, resolved, guaranteeMissing, guaranteeText, guaranteeMail, guaranteeOpis, delayInfo,
+    holidays, isWorkday, addWorkdays, lastStartFor, workdaysBetween, PACKAGES, PKG_COMMON, pkgOf, pkgItems,
+    licenseMissing, licenseText, licenseShort, licenseOpis, guaranteeShort, ACCESS, GUIDES, guideFor, accessText, accessMessage, ACCESS_CTA, signed, stage, terms, startOf, describePkg, bareUrl, USEME_LIMIT, countChars, ACTIONS, FORM_CHECKS, HANDLIST, obstacles, scanFinal, sendKey };
 })(globalThis);

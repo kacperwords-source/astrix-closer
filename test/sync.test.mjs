@@ -31,7 +31,7 @@ function db() {
   };
 }
 const env = () => ({ DB: db(), DEV_EMAIL: "test@example.com", ASSETS: { fetch: () => new Response("strona") } });
-const put = (e, id, base, data, app = 4) => worker.fetch(new Request("http://localhost:8787/api/clients/" + id,
+const put = (e, id, base, data, app = 5) => worker.fetch(new Request("http://localhost:8787/api/clients/" + id,
   { method: "PUT", headers: { "x-astrix": "1", "content-type": "application/json" }, body: JSON.stringify({ app, base, brand: "Fikcja TEST", data }) }), e);
 
 test("konflikt wersji: starsza wersja z drugiego urządzenia nie nadpisuje zapisu, serwer oddaje swoją do wyboru", async () => {
@@ -52,7 +52,7 @@ test("konflikt wersji: starsza wersja z drugiego urządzenia nie nadpisuje zapis
   assert.equal((await put(e, id, 0, { f: {} })).status, 409);
 });
 
-const putP = (e, base, data, app = 4) => worker.fetch(new Request("http://localhost:8787/api/profile",
+const putP = (e, base, data, app = 5) => worker.fetch(new Request("http://localhost:8787/api/profile",
   { method: "PUT", headers: { "x-astrix": "1", "content-type": "application/json" }, body: JSON.stringify({ app, base, data }) }), e);
 
 test("starsza wersja strony: zapis odrzucony (426), nowe pola zostają", async () => {
@@ -69,6 +69,9 @@ test("starsza wersja strony: zapis odrzucony (426), nowe pola zostają", async (
   assert.equal((await putP(e, pr, { f: { wName: "x" } }, 2)).status, 426);
   // wersja 3: karty sprzed autocomplete="off" (przeglądarka mogła przesunąć w nich pola)
   assert.equal((await putP(e, pr, { f: { wName: "x" } }, 3)).status, 426);
+  // wersja 4: karty sprzed pakietów (nie znają dPkg, kGuarMode, kGuarPct, eRounds, gGuarPct)
+  assert.equal((await putP(e, pr, { f: { wName: "x" } }, 4)).status, 426);
+  assert.equal((await put(e, id, rev, { f: { dMode: "useme" }, chk: {} }, 4)).status, 426);
   assert.deepEqual(JSON.parse(e.DB.profile.row.data), { f: { sInvite: "a@astrix-test.pl", gGuarDay: "" } });
 });
 
